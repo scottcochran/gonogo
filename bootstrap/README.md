@@ -66,6 +66,16 @@ On the Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_nod
 
 The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. To tear a cloud down, remove that line first.
 
+## Tear down and rebuild
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Before `tofu destroy` | Set `prevent_destroy = false` on the state bucket and the Elastic IP | Set `prevent_destroy = false` on the state bucket and the egress address. Keep the Workload Identity pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`, because a deleted pool's ID stays reserved for 30 days | Set `prevent_destroy = false` on the state account and the public IP. Use `tofu destroy`, not only `az group delete`: the custom role `langchain-cloud-ci-plan-refresh` lives at subscription level and survives the group |
+| After | Nothing left | APIs stay enabled (`disable_on_destroy = false`); the pool stays | `az group delete -n langchain-cloud-sandbox` removes the empty group. Key Vault stays soft-deleted for 7 days; the next apply recovers it |
+| Rebuild | Apply as above | Import the kept pool first: `tofu import google_iam_workload_identity_pool.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github` and `tofu import google_iam_workload_identity_pool_provider.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github/providers/github` | Apply as above |
+
+Turn `prevent_destroy` back on before committing.
+
 ## When nodes do not start
 
 | | Symptom | Where the reason is |
