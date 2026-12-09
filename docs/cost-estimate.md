@@ -80,7 +80,18 @@ The Azure subscription started as a Free Trial and was upgraded to pay-as-you-go
 - **4 vCPUs per region, in every VM family**, with no quota increases. Phase 1 fit only with the `apps` pool at 1 node and in-place upgrades (`-var apps_node_count=1 -var node_upgrade_max_unavailable=1`).
 - **A spending limit**, which disables the subscription when the credit runs out.
 
-Pay-as-you-go has no spending limit; set a budget alert instead. Its default quota in eastus2 is 10 vCPUs in the region and 10 in the Dsv7 family:
+Pay-as-you-go has no spending limit, so a budget alert is the only warning that a cluster was left running. `scripts/azure-budget.sh <usd>` creates `langchain-cloud-monthly`:
+
+| Setting | Value | Why |
+|---|---|---|
+| Scope | The subscription, filtered to `langchain-cloud-sandbox` and `langchain-cloud-sandbox-aks-nodes` | Counts the cluster's VMs and disks, which AKS puts in its own group; leaves out multi-cloud |
+| Lives | Outside OpenTofu, like the resource group | Survives `tofu destroy` and `az group delete`; keeps counting across rebuilds |
+| Alerts | 50%, 90% and 100% of actual spend; 100% of forecast | The forecast alert fires before the money is spent |
+| Sent to | `BUDGET_EMAIL` from `.env`, and subscription Owners | Azure requires an address at subscription scope; the address stays out of git |
+
+Created on 2026-12-09 at $25 a month. Azure evaluates budgets from cost data that lags usage by 8 to 24 hours, so an alert is a warning about yesterday, not a brake. At about $0.39 an hour, $25 is about 64 hours of phase 1. The subscription also holds multi-cloud's `multi-cloud-monthly`, $10 across the whole subscription, which this project's spend trips as well.
+
+Its default quota in eastus2 is 10 vCPUs in the region and 10 in the Dsv7 family:
 
 | Shape | vCPUs | During an upgrade | Fits in 10 |
 |---|---|---|---|
