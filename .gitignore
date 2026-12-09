@@ -1,0 +1,45 @@
+# Local API key files; never commit them. Move the key to .env or a secret store.
+claude.txt
+key.txt
+
+# Folder-scoped settings with account identifiers; copy .env.example to .env
+.env
+.direnv/
+
+# OpenTofu / Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# Saved plans
+tfplan
+*.tfplan
+
+# Backend settings with account identifiers; copy backend.hcl.example
+backend.hcl
+
+# Kubernetes credentials and exported certificate material (MM2 trust, see ADR 0007)
+kubeconfig*
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Helm
+charts/*/charts/
+*.tgz
+
+# macOS
+.DS_Store
+
+# Status snapshots; they contain account identifiers
+cloud-status-*.out

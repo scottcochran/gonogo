@@ -1,0 +1,71 @@
+# langchain-cloud
+
+One LangGraph multi-agent application, deployed the same way to AWS, Google Cloud and Azure. Each cloud has its own Kafka cluster. A three-way MirrorMaker 2 mesh copies the shared topics between them, so every cloud sees what the agents in every cloud did.
+
+It follows the structure of the sibling project `../multi-cloud` (OpenTofu per cloud, plan-only CI, manual applies), and replaces its serverless runtime with Kubernetes so that Kafka and the agents can run the same way everywhere.
+
+**Status:** design. The decisions are recorded in [docs/adr/](docs/adr/README.md); nothing is deployed yet. See [PLAN.md](PLAN.md) for the phases.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph AWS["AWS: EKS"]
+    A_API[agents api] --> A_K[(Kafka aws)]
+    A_K --> A_W[agents worker]
+    A_W --> A_K
+    A_MM[MM2]
+  end
+  subgraph GCP["GCP: GKE"]
+    G_API[agents api] --> G_K[(Kafka gcp)]
+    G_K --> G_W[agents worker]
+    G_W --> G_K
+    G_MM[MM2]
+  end
+  subgraph AZ["Azure: AKS"]
+    Z_API[agents api] --> Z_K[(Kafka azure)]
+    Z_K --> Z_W[agents worker]
+    Z_W --> Z_K
+    Z_MM[MM2]
+  end
+  G_K -.->|"shared.* over mTLS"| A_MM
+  Z_K -.->|"shared.* over mTLS"| A_MM
+  A_MM --> A_K
+  A_K -.->|"shared.* over mTLS"| G_MM
+  Z_K -.->|"shared.* over mTLS"| G_MM
+  G_MM --> G_K
+  A_K -.->|"shared.* over mTLS"| Z_MM
+  G_K -.->|"shared.* over mTLS"| Z_MM
+  Z_MM --> Z_K
+```
+
+- **In each cloud:** a managed Kubernetes cluster runs Kafka (Strimzi, KRaft), Postgres for agent checkpoints, and the agents: an `api` that accepts runs and a `worker` that executes the LangGraph graph. Agents call Claude through that cloud's own endpoint.
+- **Topics:** `local.*` topics stay in their cloud. `shared.*` topics are copied to the other two, where they appear as `aws.shared.*`, `gcp.shared.*` and `azure.shared.*`.
+- **Between clouds:** each cloud's MM2 pulls the other two clouds' shared topics over a public TLS listener that only accepts the other clouds' fixed egress addresses and client certificates.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `docs/adr/` | Architecture decision records |
+| `bootstrap/<cloud>` | One-time foundations: state, registry, network with a fixed egress IP, Kubernetes cluster, identities |
+| `modules/<cloud>` | Per-cluster cloud resources behind one interface: workload identities, buckets, DNS |
+| `stacks/<cloud>` | The root that applies a cloud's module |
+| `platform/kafka` | Helm chart for Kafka, topics, users and MirrorMaker 2 |
+| `topics/` | Provider-neutral topic specs, one file per topic |
+| `schema/` | JSON Schemas for the specs |
+| `charts/agents` | Helm chart for the application |
+| `app/` | The LangGraph application |
+| `scripts/` | Checks, image push, secrets, certificate sync, deploy |
+
+## Documentation
+
+- [PLAN.md](PLAN.md): goal, approach, decisions in brief, risks, phases and open decisions.
+- [docs/adr/](docs/adr/README.md): each decision with its context and the alternatives considered.
+- [CLAUDE.md](CLAUDE.md): conventions for working in this repository.
+
+## Requirements
+
+The same tools as multi-cloud (OpenTofu 1.13, Docker, jq, uv, direnv, and the AWS, Google Cloud and Azure CLIs), plus `kubectl`, `helm` and `kubeconform`. Versions are pinned when phase 1 starts.
+
+Copy `.env.example` to `.env` and fill it in; direnv loads it.
