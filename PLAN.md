@@ -41,7 +41,7 @@ Status snapshot, 2026-12-09:
 
 | Risk | Handling |
 | --- | --- |
-| **Cost.** Three control planes, dedicated Kafka nodes, NAT gateways and twelve load balancers cost several hundred dollars a month per cloud if left running. | Phase 1 records a per-cloud estimate before the first apply. Budget alerts in all three clouds. Tear down between sessions; the scripts make a full rebuild routine. |
+| **Cost.** Three control planes, dedicated Kafka nodes, NAT gateways and twelve load balancers cost several hundred dollars a month per cloud if left running. | Phase 1 records a per-cloud estimate before the first apply ([cost estimate](docs/cost-estimate.md)). Budget alerts in all three clouds. Tear down between sessions; the scripts make a full rebuild routine. |
 | **Brokers on the internet.** | IP allowlists, mTLS, read-only ACLs for remote users, no plaintext listener ([0007](docs/adr/0007-cross-cloud-connectivity.md)). |
 | **Certificate expiry stops the mesh.** | Expiry metrics and alerts; a rotation runbook in phase 3 ([0014](docs/adr/0014-observability-baseline.md)). |
 | **A mirror loop or a multi-hop chain.** | Topic class prefixes enforced by schema, and a fixed full-match filter. A phase 3 test checks that no `<alias>.<alias>.shared.*` topic ever appears. |
@@ -62,7 +62,7 @@ Status snapshot, 2026-12-09:
 
 ## Open decisions
 
-- Node sizes and the cost estimate per cloud (phase 1).
+- Node sizes and the cost estimate per cloud (phase 1). Drafted in [docs/cost-estimate.md](docs/cost-estimate.md); confirm before the first apply.
 - A shared custom root CA instead of per-flow certificate copies ([0007](docs/adr/0007-cross-cloud-connectivity.md)).
 - Whether Bedrock in AWS can use cross-Region inference profiles, given the single-Region rule ([0011](docs/adr/0011-model-access-claude-per-cloud.md)).
 - Where metrics and traces are stored and viewed ([0014](docs/adr/0014-observability-baseline.md)).

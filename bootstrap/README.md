@@ -1,6 +1,6 @@
 # bootstrap
 
-One root per cloud (`aws/`, `gcp/`, `azure/`) for the foundations that change rarely. Applied by hand, once, then on change. Nothing here yet; built in phase 1.
+One root per cloud (`aws/`, `gcp/`, `azure/`) for the foundations that change rarely. Applied by hand, once, then on change. Built in phase 1.
 
 Each root creates:
 
@@ -14,3 +14,45 @@ Each root creates:
 Outputs include the egress IP, which the other two clouds' Kafka allowlists need.
 
 Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md), [0007](../docs/adr/0007-cross-cloud-connectivity.md) and [0012](../docs/adr/0012-identity-and-secrets.md). Pattern: `../multi-cloud/bootstrap/`.
+
+## What each root creates
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| State | S3 bucket, lock file in the bucket | GCS bucket `<project>-langchain-cloud-tofu-state` | Storage account, keys disabled |
+| Registry | ECR `langchain-cloud` | Artifact Registry `langchain-cloud` | ACR Basic |
+| Network | VPC 10.30.0.0/16, private subnets in 3 zones | VPC subnet 10.40.0.0/20, pods 10.44.0.0/14 | VNet 10.50.0.0/16, pods on overlay 192.168.0.0/16 |
+| Egress IP | NAT gateway with an Elastic IP | Cloud NAT with a reserved address | NAT gateway with a static public IP |
+| Cluster | EKS, access entries | GKE Standard, regional, private nodes | AKS Free tier, Entra ID with Azure RBAC |
+| `system` pool | c7i-flex.large x1 | e2-medium x1 | D2s_v5 x1, critical add-ons only |
+| `apps` pool | m7i-flex.large x2 | e2-standard-2 x2 | D2s_v5 x2 |
+| `kafka` pool | m7i-flex.large, one group per zone | n2-standard-2, one pool over 3 zones | D2s_v5, one pool per zone |
+| Pod identity | EKS Pod Identity | Workload Identity Federation for GKE | AKS Workload Identity |
+| CI identity | IAM role, ReadOnlyAccess without secret reads | Service account, Viewer | Managed identity, Reader |
+
+AWS node types are Free Tier-eligible, because the AWS project is on the Free Plan ([cost estimate](../docs/cost-estimate.md#aws-free-plan)). Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
+
+## Apply
+
+One cloud at a time. Each root's first apply runs on local state, because the bucket it would use does not exist yet. An override file (ignored by git) swaps the backend for that one apply; then the state moves into the bucket.
+
+```sh
+cd bootstrap/<cloud>
+printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
+tofu init
+tofu plan -out tfplan
+tofu apply tfplan
+rm backend_override.tf
+cp backend.hcl.example backend.hcl   # fill in from the state output
+tofu init -backend-config=backend.hcl -migrate-state
+tofu plan                            # expect no changes
+$(tofu output -raw kubeconfig_command)
+kubectl get nodes
+```
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n langchain-cloud-sandbox -l eastus2` |
+| kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin` | `brew install Azure/kubelogin/kubelogin` |
+
+The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. To tear a cloud down, remove that line first.

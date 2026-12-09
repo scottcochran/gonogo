@@ -20,6 +20,7 @@ tfplan
 
 # Backend settings with account identifiers; copy backend.hcl.example
 backend.hcl
+*_override.tf
 
 # Kubernetes credentials and exported certificate material (MM2 trust, see ADR 0007)
 kubeconfig*

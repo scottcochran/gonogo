@@ -1,0 +1,87 @@
+# Cost estimate: phase 1
+
+What the `bootstrap/<cloud>` layers cost to run, per hour and per month, and what a short build-and-teardown session costs. PLAN.md asks for this estimate before the first apply.
+
+- Date: 2026-12-09
+- Shape: as written in `bootstrap/`, with Kafka pools at 0 nodes unless a row says otherwise.
+- Prices: on-demand list prices in us-east-2, us-east5 and eastus2, in US dollars. These are estimates, not quotes. Check them in each cloud's pricing calculator before relying on them.
+
+## Per hour, Kafka pools at 0
+
+| | AWS us-east-2 | GCP us-east5 | Azure eastus2 |
+|---|---|---|---|
+| Control plane | EKS: $0.10 | GKE regional: $0.10 | AKS Free tier: $0 |
+| `system` pool | c7i-flex.large x1: $0.085 | e2-medium x1: $0.03 | D2s_v5 x1: $0.10 |
+| `apps` pool | m7i-flex.large x2: $0.19 | e2-standard-2 x2: $0.13 | D2s_v5 x2: $0.19 |
+| NAT | NAT gateway: $0.045 | Cloud NAT, 3 VMs: about $0.005 | NAT gateway: $0.045 |
+| Egress IP | Elastic IP: $0.005 | Reserved address: $0.005 | Standard public IP: $0.005 |
+| Node disks | 3 x 40 GB gp3: about $0.01 | 3 x 50 GB pd-balanced: about $0.02 | 3 x 64 GB Premium SSD: about $0.04 |
+| Registry, state, secrets | ECR, S3: about $0 | Artifact Registry, GCS: about $0 | ACR Basic: $0.17 a day; storage, Key Vault: about $0 |
+| **Total per hour** | **about $0.44** | **about $0.30** | **about $0.39**, plus ACR's daily charge |
+
+All three together: about **$1.13 an hour**.
+
+Data through each NAT gateway adds about $0.045 per GB. The first build pulls 2 to 3 GB of images per cloud, about $0.10 each.
+
+## Per month, left running
+
+730 hours a month.
+
+| | AWS | GCP | Azure | Total |
+|---|---|---|---|---|
+| Kafka pools at 0 (phase 1) | about $320 | about $220 | about $290 | about $830 |
+| Kafka nodes added, 3 per cloud | m7i-flex.large x3: about $210 | n2-standard-2 x3: about $215 | D2s_v5 x3: about $210 | about $635 |
+| **Phase 2 shape** | **about $530** | **about $435** | **about $500** | **about $1,465** |
+
+Not included, because later phases add them:
+
+- Kafka broker volumes (phase 2);
+- the Kafka load balancers, one per broker plus a bootstrap per cloud (phase 3, ADR 0007);
+- cross-cloud data transfer for MM2 (phase 3);
+- model tokens on Bedrock, Vertex AI and Foundry (phase 5);
+- logs and metrics beyond the defaults (phase 6).
+
+## A build-and-teardown session
+
+| Session | Estimate |
+|---|---|
+| All three clouds up for one hour | about $1.20 |
+| A realistic session: about 1.5 to 2 hours of resources, counting create and destroy time, with some charges billing a partial hour as a full one | $2 to $4 |
+| One cloud at a time: apply, check `kubectl get nodes`, destroy | $0.50 to $1 per cloud |
+
+Phase 1 does not need all three clouds up at once; phase 3 does. Pay for the time each cloud is up, not for the overlap.
+
+Creation takes about 10 to 15 minutes for EKS and 5 to 10 minutes each for GKE and AKS. Deletion takes as long. Start the teardown before the hour is up.
+
+How billing counts time:
+
+- EC2, GKE and Azure VMs bill per second, or per minute.
+- The AWS and Azure NAT gateways and the EKS control plane bill a partial hour as a full hour. Treat each one as at least one hour.
+- ACR Basic bills per day, so even a short session pays a day.
+
+## AWS Free Plan
+
+The AWS project is on the Free Plan (`aws freetier get-account-plan-state`). Its credits pay for the AWS part, and the plan ends when they run out or after six months.
+
+The Free Plan launches only Free Tier-eligible instance types. In us-east-2 the ones big enough for EKS nodes are c7i-flex.large (2 vCPU, 4 GB) and m7i-flex.large (2 vCPU, 8 GB); t3.medium, t3.large and m7i.large are refused. EKS reports this as a node group stuck in CREATING, and the Auto Scaling activity shows the reason. List the eligible types with:
+
+```sh
+aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true
+```
+
+At about $0.44 an hour, the AWS part alone would use $100 of credits in about ten days.
+
+## Teardown
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Command | `tofu destroy` | `tofu destroy` | `az group delete -n langchain-cloud-sandbox` |
+| Blocks it | `prevent_destroy` on the state bucket and the Elastic IP | `prevent_destroy` on the state bucket and the reserved address | Nothing; deleting the group removes everything, including the AKS node group |
+| Comes back after | Nothing | The WIF pool ID `langchain-cloud-github` stays reserved for 30 days; a rebuild within that time fails | Key Vault stays soft-deleted for 7 days; the provider recovers it on the next apply |
+
+For a short trial:
+
+1. Keep state local. Skip `tofu init -migrate-state`, so that destroying the bucket does not destroy the state it holds.
+2. Remove `prevent_destroy` from the egress IP before `tofu destroy`. No allowlist names it until phase 3.
+
+Keeping the egress IPs between sessions keeps the addresses stable. Unattached, they cost about $3.65 a month each, about $11 for all three.
