@@ -27,7 +27,7 @@ Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003]
 | Cluster | EKS, access entries | GKE Standard, regional, private nodes | AKS Free tier, Entra ID with Azure RBAC |
 | Kubernetes | 1.36; AWS patches the control plane; node AMIs and minor upgrades by hand; standard support only | 1.36; patches from the REGULAR channel in a daily 07:00 UTC window, minor upgrades blocked until end of support | 1.36; patches from the `patch` upgrade channel |
 | `system` pool | c7i-flex.large x1 | n2-standard-2 x1 | D2s_v7 x1, critical add-ons only |
-| `apps` pool | m7i-flex.large x2 | n2-standard-2 x2 | D2s_v7 x2 (x1 on the Free Trial) |
+| `apps` pool | m7i-flex.large x2 | n2-standard-2 x2 | D2s_v7 x2 (x1 on an Azure Free Trial) |
 | `kafka` pool | m7i-flex.large, one group per zone | n2-standard-2, one pool over 3 zones | D2s_v7, one pool per zone |
 | Pod identity | EKS Pod Identity | Workload Identity Federation for GKE | AKS Workload Identity |
 | CI identity | IAM role, ReadOnlyAccess without secret reads | Service account, Viewer | Managed identity, Reader |
@@ -36,7 +36,7 @@ The node types follow what each account could actually launch on 2026-12-09:
 
 - AWS: Free Tier-eligible types, because the AWS project is on the Free Plan ([cost estimate](../docs/cost-estimate.md#aws-free-plan)).
 - GCP: N2, because us-east5 had no E2 capacity; whether to return to E2 in us-east1 is open in [0015](../docs/adr/0015-gcp-in-us-east1.md).
-- Azure: D2s_v7, because eastus2 does not offer D2s_v5 to this subscription ([cost estimate](../docs/cost-estimate.md#azure-free-trial)).
+- Azure: D2s_v7, because eastus2 does not offer D2s_v5 to this subscription ([cost estimate](../docs/cost-estimate.md#azure-subscription)).
 
 All three run the same Kubernetes minor version (`kubernetes_version`). To upgrade, raise it one minor at a time, AWS first ([0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md)). Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
 
@@ -63,7 +63,7 @@ kubectl get nodes
 | Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n langchain-cloud-sandbox -l eastus2` |
 | kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin` | `brew install Azure/kubelogin/kubelogin` |
 
-On the Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_node_count=1 -var node_upgrade_max_unavailable=1`. Upgrades of the system pool need a fifth vCPU and fail on the trial.
+On an Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_node_count=1 -var node_upgrade_max_unavailable=1`. Upgrades of the system pool need a fifth vCPU and fail on the trial.
 
 The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. To tear a cloud down, remove that line first.
 
@@ -84,3 +84,16 @@ Turn `prevent_destroy` back on before committing.
 | AWS | Node group stuck in `CREATING`, Auto Scaling group with 0 instances | `aws autoscaling describe-scaling-activities --auto-scaling-group-name <asg>` |
 | GCP | Cluster or node pool stuck in `PROVISIONING` | `gcloud compute instance-groups managed list-errors <group> --zone <zone>`; `ZONE_RESOURCE_POOL_EXHAUSTED` is a stockout. GKE fails the create after about 35 minutes and refuses deletion until then |
 | Azure | Apply fails on quota | `az vm list-usage -l eastus2`; `az vm list-skus -l eastus2 --size <size>` for sizes not offered |
+
+## CI
+
+`.github/workflows/plan.yml` plans each bootstrap layer on pull requests that change `bootstrap/`, `modules/` or `stacks/`, signed in as that cloud's read-only identity (`ci.tf`). It never applies. A cloud is planned once its state is in its bucket and these repository variables are set; until then its job is skipped with a note.
+
+| Variable | AWS | GCP | Azure |
+|---|---|---|---|
+| Identity | `AWS_PLAN_ROLE_ARN` = output `ci_plan_role_arn` | `GCP_WORKLOAD_IDENTITY_PROVIDER` = output `ci_workload_identity_provider`; `GCP_PLAN_SERVICE_ACCOUNT` = output `ci_plan_service_account` | `AZURE_PLAN_CLIENT_ID` = output `ci_plan_client_id`; `AZURE_TENANT_ID`; `AZURE_SUBSCRIPTION_ID` |
+| State | `AWS_STATE_BUCKET` = output `state_bucket`; `AWS_REGION` = `us-east-2` | `GCP_STATE_BUCKET` = output `state_bucket`; `GCP_PROJECT_ID` | `AZURE_STATE_STORAGE_ACCOUNT` = output `state_storage_account`; `AZURE_RESOURCE_GROUP` = `langchain-cloud-sandbox` |
+
+Set them with `gh variable set <NAME> --body "<value>"`. They name accounts but grant nothing, so they are variables, not secrets.
+
+GitHub must present the repository's immutable IDs in its tokens (`repo:<owner>@<id>/<name>@<id>:...`), which is what the identities trust. Check with `gh api repos/<owner>/langchain-cloud/actions/oidc/customization/sub`: `use_immutable_subject` must be `true`.

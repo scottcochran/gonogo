@@ -21,7 +21,7 @@ What the `bootstrap/<cloud>` layers cost to run, per hour and per month, and wha
 
 All three together: about **$1.25 an hour**.
 
-On the Azure Free Trial the `apps` pool has 1 node, not 2 (see below), and Azure costs about $0.29 an hour.
+On an Azure Free Trial the `apps` pool has 1 node, not 2 (see below), and Azure costs about $0.29 an hour.
 
 Data through each NAT gateway adds about $0.045 per GB. The first build pulls 2 to 3 GB of images per cloud, about $0.10 each.
 
@@ -73,14 +73,21 @@ aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true
 
 At about $0.44 an hour, the AWS part alone would use $100 of credits in about ten days.
 
-## Azure Free Trial
+## Azure subscription
 
-The Azure subscription is a Free Trial (quota id `FreeTrial_2014-09-01`) with its spending limit on. Two limits follow:
+The Azure subscription started as a Free Trial and was upgraded to pay-as-you-go on 2026-12-09 (quota id `PayAsYouGo_2014-09-01`). The trial had two limits worth knowing if a new subscription starts on one:
 
-- **4 vCPUs per region, in every VM family.** A Free Trial cannot get a quota increase; upgrading to pay-as-you-go keeps the remaining credit and allows one. Phase 1 fits by running the `apps` pool with 1 node and replacing nodes in place during upgrades. Phase 2's Kafka nodes do not fit.
-- **Not every size is offered.** eastus2 does not offer Standard_D2s_v5 to this subscription, so every pool uses Standard_D2s_v7, the same shape one generation newer. List what is offered with `az vm list-skus -l eastus2 --size Standard_D2s_v`.
+- **4 vCPUs per region, in every VM family**, with no quota increases. Phase 1 fit only with the `apps` pool at 1 node and in-place upgrades (`-var apps_node_count=1 -var node_upgrade_max_unavailable=1`).
+- **A spending limit**, which disables the subscription when the credit runs out.
 
-When the credit runs out, Azure disables the subscription and stops everything in it.
+Pay-as-you-go has no spending limit; set a budget alert instead. Its default quota in eastus2 is 10 vCPUs in the region and 10 in the Dsv7 family:
+
+| Shape | vCPUs | During an upgrade | Fits in 10 |
+|---|---|---|---|
+| Phase 1 (system 1, apps 2) | 6 | 8 | Yes |
+| Phase 2 (plus 3 Kafka nodes) | 12 | 14 | No: request 20 for "Total Regional vCPUs" and "Standard Dsv7 Family vCPUs" in eastus2 |
+
+Not every size is offered to every subscription. eastus2 did not offer Standard_D2s_v5 to this one, so every pool uses Standard_D2s_v7, the same shape one generation newer. List what is offered with `az vm list-skus -l eastus2 --size Standard_D2s_v`.
 
 ## GCP capacity
 
