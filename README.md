@@ -8,36 +8,9 @@ It follows the structure of the sibling project `../multi-cloud` (OpenTofu per c
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph AWS["AWS: EKS"]
-    A_API[agents api] --> A_K[(Kafka aws)]
-    A_K --> A_W[agents worker]
-    A_W --> A_K
-    A_MM[MM2]
-  end
-  subgraph GCP["GCP: GKE"]
-    G_API[agents api] --> G_K[(Kafka gcp)]
-    G_K --> G_W[agents worker]
-    G_W --> G_K
-    G_MM[MM2]
-  end
-  subgraph AZ["Azure: AKS"]
-    Z_API[agents api] --> Z_K[(Kafka azure)]
-    Z_K --> Z_W[agents worker]
-    Z_W --> Z_K
-    Z_MM[MM2]
-  end
-  G_K -.->|"shared.* over mTLS"| A_MM
-  Z_K -.->|"shared.* over mTLS"| A_MM
-  A_MM --> A_K
-  A_K -.->|"shared.* over mTLS"| G_MM
-  Z_K -.->|"shared.* over mTLS"| G_MM
-  G_MM --> G_K
-  A_K -.->|"shared.* over mTLS"| Z_MM
-  G_K -.->|"shared.* over mTLS"| Z_MM
-  Z_MM --> Z_K
-```
+[![A1 · One agent app in three clouds, joined by a MirrorMaker 2 mesh](diagrams/A1-architecture-2026.12.09.svg)](diagrams/A1-architecture-2026.12.09.svg)
+
+The inside of one mirror flow, and the rules that keep the mesh from looping, are in [A2](diagrams/A2-mm2-mesh-2026.12.09.svg). Both diagrams follow the viewer's light or dark theme; see [diagrams/](diagrams/README.md).
 
 - **In each cloud:** a managed Kubernetes cluster runs Kafka (Strimzi, KRaft), Postgres for agent checkpoints, and the agents: an `api` that accepts runs and a `worker` that executes the LangGraph graph. Agents call Claude through that cloud's own endpoint.
 - **Topics:** `local.*` topics stay in their cloud. `shared.*` topics are copied to the other two, where they appear as `aws.shared.*`, `gcp.shared.*` and `azure.shared.*`.
@@ -48,6 +21,7 @@ flowchart TB
 | Path | What it is |
 | --- | --- |
 | `docs/adr/` | Architecture decision records |
+| `diagrams/` | Generated SVG diagrams and their generator |
 | `bootstrap/<cloud>` | One-time foundations: state, registry, network with a fixed egress IP, Kubernetes cluster, identities |
 | `modules/<cloud>` | Per-cluster cloud resources behind one interface: workload identities, buckets, DNS |
 | `stacks/<cloud>` | The root that applies a cloud's module |

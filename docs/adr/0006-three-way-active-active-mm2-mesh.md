@@ -24,30 +24,9 @@ With three clusters each sending to the other two there are six directed flows. 
 
 **Topology.** Full mesh, active/active, with cluster aliases `aws`, `gcp`, `azure` (the `Kafka` resource names).
 
-```mermaid
-flowchart LR
-  subgraph AWS[aws]
-    KA[(Kafka aws)]
-    MA[MM2 in aws]
-  end
-  subgraph GCP[gcp]
-    KG[(Kafka gcp)]
-    MG[MM2 in gcp]
-  end
-  subgraph AZ[azure]
-    KZ[(Kafka azure)]
-    MZ[MM2 in azure]
-  end
-  KG -- shared.* --> MA
-  KZ -- shared.* --> MA
-  MA -- gcp.shared.* / azure.shared.* --> KA
-  KA -- shared.* --> MG
-  KZ -- shared.* --> MG
-  MG -- aws.shared.* / azure.shared.* --> KG
-  KA -- shared.* --> MZ
-  KG -- shared.* --> MZ
-  MZ -- aws.shared.* / gcp.shared.* --> KZ
-```
+[![A2 · The MirrorMaker 2 mesh: one flow from the inside](../../diagrams/A2-mm2-mesh-2026.12.09.svg)](../../diagrams/A2-mm2-mesh-2026.12.09.svg)
+
+The six flows across the three clouds are drawn in [A1](../../diagrams/A1-architecture-2026.12.09.svg).
 
 **Placement: consume remote, produce local.** Each cloud runs one Strimzi `KafkaMirrorMaker2`. Its Connect cluster uses the local Kafka as its target and holds two mirrors, one from each remote cluster. That gives three MM2 deployments and six flows.
 
