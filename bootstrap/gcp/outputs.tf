@@ -23,7 +23,7 @@ output "cluster_name" {
 }
 
 output "kubernetes_version" {
-  description = "Kubernetes version the control plane runs. The release channel moves it."
+  description = "Kubernetes version the control plane runs, including the patch."
   value       = google_container_cluster.this.master_version
 }
 

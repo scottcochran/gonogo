@@ -9,8 +9,10 @@
 #   which GKE maps to cluster admin.
 # - Pod credentials: Workload Identity Federation for GKE (ADR 0012). Pods see
 #   the GKE metadata server, never the node's service account.
-# - Versions: the REGULAR release channel upgrades the control plane and nodes
-#   in maintenance windows GKE picks.
+# - Versions: pinned to kubernetes_version's minor. The REGULAR release
+#   channel applies patches in maintenance windows GKE picks; a maintenance
+#   exclusion stops it from moving to the next minor until 1.36 leaves
+#   support. Raise kubernetes_version to upgrade.
 
 # ---------------------------------------------------------------------------
 # Node identity: a minimal service account, not the Compute Engine default
@@ -91,6 +93,25 @@ resource "google_container_cluster" "this" {
 
   release_channel {
     channel = "REGULAR"
+  }
+
+  # Patches only, in a daily window at 07:00 UTC (2-3 a.m. US Eastern). No
+  # automatic minor upgrades until this minor's end of support. The
+  # exclusion's start time is fixed so that the plan stays clean.
+  maintenance_policy {
+    daily_maintenance_window {
+      start_time = "07:00"
+    }
+
+    maintenance_exclusion {
+      exclusion_name = "pin-minor-version"
+      start_time     = "2026-12-09T00:00:00Z"
+
+      exclusion_options {
+        scope             = "NO_MINOR_UPGRADES"
+        end_time_behavior = "UNTIL_END_OF_SUPPORT"
+      }
+    }
   }
 
   workload_identity_config {

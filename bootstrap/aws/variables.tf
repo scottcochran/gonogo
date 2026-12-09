@@ -17,9 +17,9 @@ variable "vpc_cidr" {
 }
 
 variable "kubernetes_version" {
-  description = "EKS Kubernetes version. null takes EKS's default at creation; pin it after the first apply (ADR 0003)."
+  description = "EKS Kubernetes minor version. All three clusters run the same minor (ADR 0003); upgrade them together, AWS first."
   type        = string
-  default     = null
+  default     = "1.36"
 }
 
 variable "api_public_cidrs" {

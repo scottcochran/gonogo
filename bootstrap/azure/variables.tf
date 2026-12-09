@@ -37,9 +37,9 @@ variable "service_cidr" {
 }
 
 variable "kubernetes_version" {
-  description = "AKS Kubernetes version. null takes AKS's default at creation; the patch channel then keeps it current within that minor version (ADR 0003)."
+  description = "AKS Kubernetes minor version. All three clusters run the same minor (ADR 0003); the patch channel keeps it current within that minor."
   type        = string
-  default     = null
+  default     = "1.36"
 }
 
 variable "api_public_cidrs" {

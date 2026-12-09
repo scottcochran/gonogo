@@ -1,0 +1,169 @@
+name: Plan
+
+# Shows what a pull request would change in each cloud, without changing
+# anything (ADR 0002). Each job signs in with a short-lived token (OpenID
+# Connect) as the read-only identity that cloud's bootstrap layer creates
+# (bootstrap/<cloud>/ci.tf); no cloud secrets are stored in GitHub. Applying
+# stays a manual step.
+#
+# The identifiers below are repository variables, not secrets. They are kept
+# out of the code because they name the accounts. A cloud whose variables are
+# not set yet is skipped with a note, not failed: its bootstrap state must be
+# in its bucket (bootstrap/README.md, "Apply") before CI can read it.
+#
+# The identities trust pull requests and the main branch only. A manual run
+# on any other branch is refused at sign-in.
+
+on:
+  pull_request:
+    paths:
+      - "bootstrap/**"
+      - "modules/**"
+      - "stacks/**"
+      - ".github/workflows/plan.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # to request the sign-in token; grants nothing in the repository
+
+concurrency:
+  group: plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: plan (${{ matrix.cloud }} ${{ matrix.layer }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        cloud: [aws, gcp, azure]
+        # Add stacks here when stacks/<cloud> exists.
+        layer: [bootstrap]
+
+    env:
+      DIR: ${{ matrix.layer }}/${{ matrix.cloud }}
+
+    steps:
+      # --- Is this cloud set up for CI? -----------------------------------
+
+      - name: Check repository variables
+        id: setup
+        env:
+          AWS_READY: ${{ vars.AWS_PLAN_ROLE_ARN != '' && vars.AWS_STATE_BUCKET != '' }}
+          GCP_READY: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GCP_STATE_BUCKET != '' }}
+          AZURE_READY: ${{ vars.AZURE_PLAN_CLIENT_ID != '' && vars.AZURE_STATE_STORAGE_ACCOUNT != '' }}
+        run: |
+          case "${{ matrix.cloud }}" in
+            aws) ready="$AWS_READY" ;;
+            gcp) ready="$GCP_READY" ;;
+            azure) ready="$AZURE_READY" ;;
+          esac
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [ "$ready" != "true" ]; then
+            {
+              echo "## Plan for ${{ matrix.cloud }} ${{ matrix.layer }}"
+              echo
+              echo "Skipped: the repository variables for ${{ matrix.cloud }} are not set."
+              echo "See bootstrap/README.md, section \"CI\"."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+
+      # --- Sign in, one cloud per job -------------------------------------
+
+      - name: Sign in to AWS
+        if: steps.setup.outputs.ready == 'true' && matrix.cloud == 'aws'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sign in to Google Cloud
+        if: steps.setup.outputs.ready == 'true' && matrix.cloud == 'gcp'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAN_SERVICE_ACCOUNT }}
+
+      # Azure needs no sign-in step: OpenTofu requests the token itself, for
+      # the provider and for the state backend.
+      - name: Configure Azure sign-in
+        if: steps.setup.outputs.ready == 'true' && matrix.cloud == 'azure'
+        run: |
+          {
+            echo "ARM_USE_OIDC=true"
+            echo "ARM_USE_AZUREAD=true"
+            echo "ARM_CLIENT_ID=${{ vars.AZURE_PLAN_CLIENT_ID }}"
+            echo "ARM_TENANT_ID=${{ vars.AZURE_TENANT_ID }}"
+            echo "ARM_SUBSCRIPTION_ID=${{ vars.AZURE_SUBSCRIPTION_ID }}"
+          } >> "$GITHUB_ENV"
+
+      # --- Where each layer keeps its state -------------------------------
+
+      # backend.tf holds the key or prefix; backend.hcl adds the names that
+      # identify the account.
+      - name: Backend settings
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          case "${{ matrix.cloud }}" in
+            aws)
+              printf 'bucket = "%s"\nregion = "%s"\n' \
+                "${{ vars.AWS_STATE_BUCKET }}" "${{ vars.AWS_REGION }}" > "$DIR/backend.hcl"
+              ;;
+            gcp)
+              printf 'bucket = "%s"\n' "${{ vars.GCP_STATE_BUCKET }}" > "$DIR/backend.hcl"
+              echo "GOOGLE_PROJECT=${{ vars.GCP_PROJECT_ID }}" >> "$GITHUB_ENV"
+              ;;
+            azure)
+              printf 'resource_group_name  = "%s"\nstorage_account_name = "%s"\n' \
+                "${{ vars.AZURE_RESOURCE_GROUP }}" "${{ vars.AZURE_STATE_STORAGE_ACCOUNT }}" > "$DIR/backend.hcl"
+              ;;
+          esac
+
+      # --- Plan -----------------------------------------------------------
+
+      - name: Init
+        if: steps.setup.outputs.ready == 'true'
+        run: tofu -chdir="$DIR" init -input=false -lockfile=readonly -backend-config=backend.hcl
+
+      # The identity is read-only, so the plan cannot take the state lock.
+      # Exit code 2 means "there are changes", which is a result, not a failure.
+      - name: Plan
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          set +e
+          tofu -chdir="$DIR" plan -input=false -lock=false -no-color -detailed-exitcode -out=tfplan
+          code=$?
+          set -e
+
+          {
+            echo "## Plan for ${{ matrix.cloud }} ${{ matrix.layer }}"
+            echo
+            case "$code" in
+              0) echo "No changes." ;;
+              2) echo "Changes to apply:" ;;
+              *) echo "The plan failed; see the job log." ;;
+            esac
+            if [ "$code" -eq 2 ]; then
+              echo
+              echo '```'
+              tofu -chdir="$DIR" show -no-color tfplan | head -c 60000
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$code" -eq 1 ]; then exit 1; fi
