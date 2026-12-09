@@ -14,7 +14,7 @@ RG = 64           # vertical gap between card rows inside a cluster (room for ar
 CLOUDS = [
     # alias, cloud label, cluster label, model platform, egress
     ("aws", "AWS · us-east-2", "EKS", "Amazon Bedrock", "NAT gateway Elastic IP"),
-    ("gcp", "Google Cloud · us-east5", "GKE Standard", "Vertex AI, region global", "Cloud NAT reserved address"),
+    ("gcp", "Google Cloud · us-east1", "GKE Standard", "Vertex AI, region global", "Cloud NAT reserved address"),
     ("azure", "Azure · resource group location", "AKS", "Microsoft Foundry", "NAT Gateway static IP"),
 ]
 ALIASES = [c[0] for c in CLOUDS]

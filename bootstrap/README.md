@@ -1,6 +1,6 @@
 # bootstrap
 
-One root per cloud (`aws/`, `gcp/`, `azure/`) for the foundations that change rarely. Applied by hand, once, then on change. Nothing here yet; built in phase 1.
+One root per cloud (`aws/`, `gcp/`, `azure/`) for the foundations that change rarely. Applied by hand, once, then on change. Built in phase 1.
 
 Each root creates:
 
@@ -13,4 +13,73 @@ Each root creates:
 
 Outputs include the egress IP, which the other two clouds' Kafka allowlists need.
 
-Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md), [0007](../docs/adr/0007-cross-cloud-connectivity.md) and [0012](../docs/adr/0012-identity-and-secrets.md). Pattern: `../multi-cloud/bootstrap/`.
+Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md), [0015](../docs/adr/0015-gcp-in-us-east1.md), [0007](../docs/adr/0007-cross-cloud-connectivity.md) and [0012](../docs/adr/0012-identity-and-secrets.md). Pattern: `../multi-cloud/bootstrap/`.
+
+## What each root creates
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Region | us-east-2 | us-east1 ([0015](../docs/adr/0015-gcp-in-us-east1.md)) | eastus2, from the resource group |
+| State | S3 bucket, lock file in the bucket | GCS bucket `<project>-langchain-cloud-tofu-state` | Storage account, keys disabled |
+| Registry | ECR `langchain-cloud` | Artifact Registry `langchain-cloud` | ACR Basic |
+| Network | VPC 10.30.0.0/16, private subnets in 3 zones | VPC subnet 10.40.0.0/20, pods 10.44.0.0/14 | VNet 10.50.0.0/16, pods on overlay 192.168.0.0/16 |
+| Egress IP | NAT gateway with an Elastic IP | Cloud NAT with a reserved address | NAT gateway with a static public IP |
+| Cluster | EKS, access entries | GKE Standard, regional, private nodes | AKS Free tier, Entra ID with Azure RBAC |
+| `system` pool | c7i-flex.large x1 | n2-standard-2 x1 | D2s_v7 x1, critical add-ons only |
+| `apps` pool | m7i-flex.large x2 | n2-standard-2 x2 | D2s_v7 x2 (x1 on the Free Trial) |
+| `kafka` pool | m7i-flex.large, one group per zone | n2-standard-2, one pool over 3 zones | D2s_v7, one pool per zone |
+| Pod identity | EKS Pod Identity | Workload Identity Federation for GKE | AKS Workload Identity |
+| CI identity | IAM role, ReadOnlyAccess without secret reads | Service account, Viewer | Managed identity, Reader |
+
+The node types follow what each account could actually launch on 2026-12-09:
+
+- AWS: Free Tier-eligible types, because the AWS project is on the Free Plan ([cost estimate](../docs/cost-estimate.md#aws-free-plan)).
+- GCP: N2, because us-east5 had no E2 capacity; whether to return to E2 in us-east1 is open in [0015](../docs/adr/0015-gcp-in-us-east1.md).
+- Azure: D2s_v7, because eastus2 does not offer D2s_v5 to this subscription ([cost estimate](../docs/cost-estimate.md#azure-free-trial)).
+
+Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
+
+## Apply
+
+One cloud at a time. Each root's first apply runs on local state, because the bucket it would use does not exist yet. An override file (ignored by git) swaps the backend for that one apply; then the state moves into the bucket.
+
+```sh
+cd bootstrap/<cloud>
+printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
+tofu init
+tofu plan -out tfplan
+tofu apply tfplan
+rm backend_override.tf
+cp backend.hcl.example backend.hcl   # fill in from the state output
+tofu init -backend-config=backend.hcl -migrate-state
+tofu plan                            # expect no changes
+$(tofu output -raw kubeconfig_command)
+kubectl get nodes
+```
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n langchain-cloud-sandbox -l eastus2` |
+| kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin` | `brew install Azure/kubelogin/kubelogin` |
+
+On the Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_node_count=1 -var node_upgrade_max_unavailable=1`. Upgrades of the system pool need a fifth vCPU and fail on the trial.
+
+The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. To tear a cloud down, remove that line first.
+
+## Tear down and rebuild
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Before `tofu destroy` | Set `prevent_destroy = false` on the state bucket and the Elastic IP | Set `prevent_destroy = false` on the state bucket and the egress address. Keep the Workload Identity pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`, because a deleted pool's ID stays reserved for 30 days | Set `prevent_destroy = false` on the state account and the public IP. Use `tofu destroy`, not only `az group delete`: the custom role `langchain-cloud-ci-plan-refresh` lives at subscription level and survives the group |
+| After | Nothing left | APIs stay enabled (`disable_on_destroy = false`); the pool stays | `az group delete -n langchain-cloud-sandbox` removes the empty group. Key Vault stays soft-deleted for 7 days; the next apply recovers it |
+| Rebuild | Apply as above | Import the kept pool first: `tofu import google_iam_workload_identity_pool.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github` and `tofu import google_iam_workload_identity_pool_provider.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github/providers/github` | Apply as above |
+
+Turn `prevent_destroy` back on before committing.
+
+## When nodes do not start
+
+| | Symptom | Where the reason is |
+|---|---|---|
+| AWS | Node group stuck in `CREATING`, Auto Scaling group with 0 instances | `aws autoscaling describe-scaling-activities --auto-scaling-group-name <asg>` |
+| GCP | Cluster or node pool stuck in `PROVISIONING` | `gcloud compute instance-groups managed list-errors <group> --zone <zone>`; `ZONE_RESOURCE_POOL_EXHAUSTED` is a stockout. GKE fails the create after about 35 minutes and refuses deletion until then |
+| Azure | Apply fails on quota | `az vm list-usage -l eastus2`; `az vm list-skus -l eastus2 --size <size>` for sizes not offered |

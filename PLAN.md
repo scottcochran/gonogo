@@ -25,6 +25,7 @@ Status snapshot, 2026-12-09:
 | Decision records | ADRs in `docs/adr/`, superseded rather than edited | [0001](docs/adr/0001-record-architecture-decisions.md) |
 | Structure | multi-cloud's OpenTofu layers, state, CI and naming, prefix `langchain-cloud` | [0002](docs/adr/0002-follow-the-multi-cloud-structure.md) |
 | Runtime | EKS, GKE Standard and AKS; supersedes multi-cloud's runtime decision for this project | [0003](docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md) |
+| GCP Region | `us-east1`, after GKE stockouts in `us-east5`; Vertex AI stays on the `global` endpoint | [0015](docs/adr/0015-gcp-in-us-east1.md) |
 | Kafka | Strimzi in KRaft mode in each cluster, 3 dual-role nodes, mTLS, no auto-created topics | [0004](docs/adr/0004-kafka-per-cloud-with-strimzi-kraft.md) |
 | Topics | `local.*` never mirrored, `shared.*` mirrored; one spec rendered into every cluster | [0005](docs/adr/0005-topic-classes-local-and-shared.md) |
 | Mirroring | Full mesh, active/active, MM2 at the target, `DefaultReplicationPolicy`, filter `shared\..*` | [0006](docs/adr/0006-three-way-active-active-mm2-mesh.md) |
@@ -41,7 +42,7 @@ Status snapshot, 2026-12-09:
 
 | Risk | Handling |
 | --- | --- |
-| **Cost.** Three control planes, dedicated Kafka nodes, NAT gateways and twelve load balancers cost several hundred dollars a month per cloud if left running. | Phase 1 records a per-cloud estimate before the first apply. Budget alerts in all three clouds. Tear down between sessions; the scripts make a full rebuild routine. |
+| **Cost.** Three control planes, dedicated Kafka nodes, NAT gateways and twelve load balancers cost several hundred dollars a month per cloud if left running. | Phase 1 records a per-cloud estimate before the first apply ([cost estimate](docs/cost-estimate.md)). Budget alerts in all three clouds. Tear down between sessions; the scripts make a full rebuild routine. |
 | **Brokers on the internet.** | IP allowlists, mTLS, read-only ACLs for remote users, no plaintext listener ([0007](docs/adr/0007-cross-cloud-connectivity.md)). |
 | **Certificate expiry stops the mesh.** | Expiry metrics and alerts; a rotation runbook in phase 3 ([0014](docs/adr/0014-observability-baseline.md)). |
 | **A mirror loop or a multi-hop chain.** | Topic class prefixes enforced by schema, and a fixed full-match filter. A phase 3 test checks that no `<alias>.<alias>.shared.*` topic ever appears. |
@@ -62,7 +63,7 @@ Status snapshot, 2026-12-09:
 
 ## Open decisions
 
-- Node sizes and the cost estimate per cloud (phase 1).
+- Node sizes and the cost estimate per cloud (phase 1). Drafted in [docs/cost-estimate.md](docs/cost-estimate.md); confirm before the first apply.
 - A shared custom root CA instead of per-flow certificate copies ([0007](docs/adr/0007-cross-cloud-connectivity.md)).
 - Whether Bedrock in AWS can use cross-Region inference profiles, given the single-Region rule ([0011](docs/adr/0011-model-access-claude-per-cloud.md)).
 - Where metrics and traces are stored and viewed ([0014](docs/adr/0014-observability-baseline.md)).

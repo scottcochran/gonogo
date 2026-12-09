@@ -5,7 +5,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | # | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](0002-follow-the-multi-cloud-structure.md) | Follow the multi-cloud structure | Accepted |
+| [0002](0002-follow-the-multi-cloud-structure.md) | Follow the multi-cloud structure | Accepted; GCP Region superseded by 0015 |
 | [0003](0003-run-on-managed-kubernetes-in-each-cloud.md) | Run on managed Kubernetes in each cloud | Accepted |
 | [0004](0004-kafka-per-cloud-with-strimzi-kraft.md) | Kafka per cloud with Strimzi in KRaft mode | Accepted |
 | [0005](0005-topic-classes-local-and-shared.md) | Topic classes: local and shared, from one spec | Accepted |
@@ -18,10 +18,11 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0012](0012-identity-and-secrets.md) | Identity and secrets | Proposed |
 | [0013](0013-delivery-one-image-one-chart-manual-helm.md) | Delivery: one image, one chart per concern, Helm applied by hand | Proposed |
 | [0014](0014-observability-baseline.md) | Observability baseline | Proposed |
+| [0015](0015-gcp-in-us-east1.md) | Run the GCP infrastructure in us-east1 | Accepted |
 
 ## How the decisions fit together
 
-- **Platform.** 0002 and 0003 decide where things run.
+- **Platform.** 0002, 0003 and 0015 decide where things run.
 - **Data plane.** 0004 to 0008: Kafka in each cloud, which topics cross clouds, how they cross, over what network, and in what format.
 - **Application.** 0009 to 0011: the app, its state and its model.
 - **Operations.** 0012 to 0014: identity, delivery and monitoring.

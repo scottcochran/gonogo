@@ -36,6 +36,8 @@ The inside of one mirror flow, and the rules that keep the mesh from looping, ar
 
 - [PLAN.md](PLAN.md): goal, approach, decisions in brief, risks, phases and open decisions.
 - [docs/adr/](docs/adr/README.md): each decision with its context and the alternatives considered.
+- [docs/credentials.md](docs/credentials.md): how people, kubectl, CI and workloads sign in to each cloud, and where credentials live.
+- [docs/cost-estimate.md](docs/cost-estimate.md): what the clusters cost per hour and per month, and how to tear them down.
 - [CLAUDE.md](CLAUDE.md): conventions for working in this repository.
 
 ## Requirements
