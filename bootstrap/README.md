@@ -25,6 +25,7 @@ Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003]
 | Network | VPC 10.30.0.0/16, private subnets in 3 zones | VPC subnet 10.40.0.0/20, pods 10.44.0.0/14 | VNet 10.50.0.0/16, pods on overlay 192.168.0.0/16 |
 | Egress IP | NAT gateway with an Elastic IP | Cloud NAT with a reserved address | NAT gateway with a static public IP |
 | Cluster | EKS, access entries | GKE Standard, regional, private nodes | AKS Free tier, Entra ID with Azure RBAC |
+| Kubernetes | 1.36; AWS patches the control plane; node AMIs and minor upgrades by hand; standard support only | 1.36; patches from the REGULAR channel in a daily 07:00 UTC window, minor upgrades blocked until end of support | 1.36; patches from the `patch` upgrade channel |
 | `system` pool | c7i-flex.large x1 | n2-standard-2 x1 | D2s_v7 x1, critical add-ons only |
 | `apps` pool | m7i-flex.large x2 | n2-standard-2 x2 | D2s_v7 x2 (x1 on the Free Trial) |
 | `kafka` pool | m7i-flex.large, one group per zone | n2-standard-2, one pool over 3 zones | D2s_v7, one pool per zone |
@@ -37,7 +38,7 @@ The node types follow what each account could actually launch on 2026-12-09:
 - GCP: N2, because us-east5 had no E2 capacity; whether to return to E2 in us-east1 is open in [0015](../docs/adr/0015-gcp-in-us-east1.md).
 - Azure: D2s_v7, because eastus2 does not offer D2s_v5 to this subscription ([cost estimate](../docs/cost-estimate.md#azure-free-trial)).
 
-Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
+All three run the same Kubernetes minor version (`kubernetes_version`). To upgrade, raise it one minor at a time, AWS first ([0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md)). Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
 
 ## Apply
 

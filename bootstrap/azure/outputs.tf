@@ -39,7 +39,7 @@ output "cluster_name" {
 }
 
 output "kubernetes_version" {
-  description = "Kubernetes version the cluster runs. Pin kubernetes_version to its minor version."
+  description = "Kubernetes version the cluster runs, including the patch."
   value       = azurerm_kubernetes_cluster.this.current_kubernetes_version
 }
 

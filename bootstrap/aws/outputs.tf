@@ -23,7 +23,7 @@ output "cluster_name" {
 }
 
 output "kubernetes_version" {
-  description = "Kubernetes version the cluster runs. Pin kubernetes_version to it."
+  description = "Kubernetes version the cluster runs."
   value       = aws_eks_cluster.this.version
 }
 

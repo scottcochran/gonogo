@@ -31,9 +31,9 @@ variable "services_cidr" {
 }
 
 variable "kubernetes_version" {
-  description = "Minimum GKE control plane version. null takes the release channel's default; the channel upgrades it from there (ADR 0003)."
+  description = "GKE Kubernetes minor version. All three clusters run the same minor (ADR 0003). A maintenance exclusion stops the release channel from moving past it; patches still apply."
   type        = string
-  default     = null
+  default     = "1.36"
 }
 
 variable "api_public_cidrs" {
