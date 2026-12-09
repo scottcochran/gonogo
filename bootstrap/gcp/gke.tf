@@ -54,6 +54,7 @@ resource "google_container_cluster" "this" {
   initial_node_count       = 1
 
   node_config {
+    machine_type    = var.system_machine_type
     service_account = google_service_account.node.email
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
   }

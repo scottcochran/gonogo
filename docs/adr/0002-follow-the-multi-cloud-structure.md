@@ -1,6 +1,6 @@
 # 0002. Follow the multi-cloud structure
 
-- Status: Accepted
+- Status: Accepted. The GCP Region in "Accounts and Regions" is superseded by [0015](0015-gcp-in-us-east1.md).
 - Date: 2026-12-09
 
 ## Context

@@ -4,22 +4,24 @@ What the `bootstrap/<cloud>` layers cost to run, per hour and per month, and wha
 
 - Date: 2026-12-09
 - Shape: as written in `bootstrap/`, with Kafka pools at 0 nodes unless a row says otherwise.
-- Prices: on-demand list prices in us-east-2, us-east5 and eastus2, in US dollars. These are estimates, not quotes. Check them in each cloud's pricing calculator before relying on them.
+- Prices: on-demand list prices in us-east-2, us-east1 and eastus2, in US dollars. These are estimates, not quotes. Check them in each cloud's pricing calculator before relying on them.
 
 ## Per hour, Kafka pools at 0
 
-| | AWS us-east-2 | GCP us-east5 | Azure eastus2 |
+| | AWS us-east-2 | GCP us-east1 | Azure eastus2 |
 |---|---|---|---|
 | Control plane | EKS: $0.10 | GKE regional: $0.10 | AKS Free tier: $0 |
-| `system` pool | c7i-flex.large x1: $0.085 | e2-medium x1: $0.03 | D2s_v5 x1: $0.10 |
-| `apps` pool | m7i-flex.large x2: $0.19 | e2-standard-2 x2: $0.13 | D2s_v5 x2: $0.19 |
+| `system` pool | c7i-flex.large x1: $0.085 | n2-standard-2 x1: $0.10 | D2s_v7 x1: about $0.10 |
+| `apps` pool | m7i-flex.large x2: $0.19 | n2-standard-2 x2: $0.19 | D2s_v7 x2: about $0.19 |
 | NAT | NAT gateway: $0.045 | Cloud NAT, 3 VMs: about $0.005 | NAT gateway: $0.045 |
 | Egress IP | Elastic IP: $0.005 | Reserved address: $0.005 | Standard public IP: $0.005 |
 | Node disks | 3 x 40 GB gp3: about $0.01 | 3 x 50 GB pd-balanced: about $0.02 | 3 x 64 GB Premium SSD: about $0.04 |
 | Registry, state, secrets | ECR, S3: about $0 | Artifact Registry, GCS: about $0 | ACR Basic: $0.17 a day; storage, Key Vault: about $0 |
-| **Total per hour** | **about $0.44** | **about $0.30** | **about $0.39**, plus ACR's daily charge |
+| **Total per hour** | **about $0.44** | **about $0.42** | **about $0.39**, plus ACR's daily charge |
 
-All three together: about **$1.13 an hour**.
+All three together: about **$1.25 an hour**.
+
+On the Azure Free Trial the `apps` pool has 1 node, not 2 (see below), and Azure costs about $0.29 an hour.
 
 Data through each NAT gateway adds about $0.045 per GB. The first build pulls 2 to 3 GB of images per cloud, about $0.10 each.
 
@@ -29,9 +31,9 @@ Data through each NAT gateway adds about $0.045 per GB. The first build pulls 2 
 
 | | AWS | GCP | Azure | Total |
 |---|---|---|---|---|
-| Kafka pools at 0 (phase 1) | about $320 | about $220 | about $290 | about $830 |
-| Kafka nodes added, 3 per cloud | m7i-flex.large x3: about $210 | n2-standard-2 x3: about $215 | D2s_v5 x3: about $210 | about $635 |
-| **Phase 2 shape** | **about $530** | **about $435** | **about $500** | **about $1,465** |
+| Kafka pools at 0 (phase 1) | about $320 | about $305 | about $290 | about $915 |
+| Kafka nodes added, 3 per cloud | m7i-flex.large x3: about $210 | n2-standard-2 x3: about $215 | D2s_v7 x3: about $210 | about $635 |
+| **Phase 2 shape** | **about $530** | **about $520** | **about $500** | **about $1,550** |
 
 Not included, because later phases add them:
 
@@ -45,7 +47,7 @@ Not included, because later phases add them:
 
 | Session | Estimate |
 |---|---|
-| All three clouds up for one hour | about $1.20 |
+| All three clouds up for one hour | about $1.35 |
 | A realistic session: about 1.5 to 2 hours of resources, counting create and destroy time, with some charges billing a partial hour as a full one | $2 to $4 |
 | One cloud at a time: apply, check `kubectl get nodes`, destroy | $0.50 to $1 per cloud |
 
@@ -70,6 +72,19 @@ aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true
 ```
 
 At about $0.44 an hour, the AWS part alone would use $100 of credits in about ten days.
+
+## Azure Free Trial
+
+The Azure subscription is a Free Trial (quota id `FreeTrial_2014-09-01`) with its spending limit on. Two limits follow:
+
+- **4 vCPUs per region, in every VM family.** A Free Trial cannot get a quota increase; upgrading to pay-as-you-go keeps the remaining credit and allows one. Phase 1 fits by running the `apps` pool with 1 node and replacing nodes in place during upgrades. Phase 2's Kafka nodes do not fit.
+- **Not every size is offered.** eastus2 does not offer Standard_D2s_v5 to this subscription, so every pool uses Standard_D2s_v7, the same shape one generation newer. List what is offered with `az vm list-skus -l eastus2 --size Standard_D2s_v`.
+
+When the credit runs out, Azure disables the subscription and stops everything in it.
+
+## GCP capacity
+
+GCP's limit on 2026-12-09 was capacity, not quota: us-east5 had no E2 or N2 machines to give, and GKE spent 35 minutes per attempt before failing the create. The GCP layer moved to us-east1 ([0015](adr/0015-gcp-in-us-east1.md)). GKE bills its control plane while it waits.
 
 ## Teardown
 

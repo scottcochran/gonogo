@@ -1,9 +1,9 @@
 # Inputs for the GCP bootstrap layer. Defaults are the sandbox shape (ADR 0003).
 
 variable "region" {
-  description = "Google Cloud region for regional resources. The same region as multi-cloud."
+  description = "Google Cloud region for regional resources. us-east1, not multi-cloud's us-east5 (ADR 0015)."
   type        = string
-  default     = "us-east5"
+  default     = "us-east1"
 }
 
 variable "name" {
@@ -42,16 +42,20 @@ variable "api_public_cidrs" {
   default     = ["0.0.0.0/0"]
 }
 
+# N2, not E2: chosen on 2026-12-09 when us-east5 had no E2 capacity. The
+# region has since moved to us-east1 (ADR 0015); going back to the cheaper E2
+# types there is an open question in that ADR.
+
 variable "system_machine_type" {
-  description = "Machine type of the system node pool (cluster add-ons, operators)."
+  description = "Machine type of the system node pool (cluster add-ons, operators), and of the temporary default pool GKE creates with the cluster."
   type        = string
-  default     = "e2-medium"
+  default     = "n2-standard-2"
 }
 
 variable "apps_machine_type" {
   description = "Machine type of the apps node pool (agents, MM2, Postgres)."
   type        = string
-  default     = "e2-standard-2"
+  default     = "n2-standard-2"
 }
 
 variable "apps_zone_count" {

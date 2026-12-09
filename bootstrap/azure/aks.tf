@@ -163,7 +163,9 @@ resource "azurerm_kubernetes_cluster_node_pool" "this" {
   }
 
   upgrade_settings {
-    max_surge = "10%"
+    # The provider takes one or the other.
+    max_surge       = var.node_upgrade_max_unavailable == null ? var.node_upgrade_max_surge : null
+    max_unavailable = var.node_upgrade_max_unavailable
   }
 
   tags = local.tags

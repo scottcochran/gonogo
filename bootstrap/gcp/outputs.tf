@@ -28,8 +28,8 @@ output "kubernetes_version" {
 }
 
 output "kubeconfig_command" {
-  description = "Adds the cluster to your kubeconfig. Needs gke-gcloud-auth-plugin."
-  value       = "gcloud container clusters get-credentials ${google_container_cluster.this.name} --region ${var.region} --project ${local.project_id}"
+  description = "Adds the cluster to your kubeconfig as context langchain-cloud-gcp. Needs gke-gcloud-auth-plugin on PATH."
+  value       = "gcloud container clusters get-credentials ${google_container_cluster.this.name} --region ${var.region} --project ${local.project_id} && kubectl config rename-context gke_${local.project_id}_${var.region}_${google_container_cluster.this.name} ${var.name}-gcp"
 }
 
 output "network" {
