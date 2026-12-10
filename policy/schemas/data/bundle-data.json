@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Policy bundle data",
+  "description": "The whole data document of the built policy bundle, as OPA merged it (ADR 0027). scripts/check.sh validates the built data against this, not the YAML files, so what is checked is what OPA will read. No extra keys are allowed at any level here: a new table must add its shape in the same change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["langchain_cloud"],
+  "properties": {
+    "langchain_cloud": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "contract", "scales", "vocabulary"],
+      "properties": {
+        "build": {
+          "description": "Written by scripts/build-policy.sh. The policy digest names the bundle on every decision and briefing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest"],
+          "properties": {
+            "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+          }
+        },
+        "contract": {
+          "description": "The version of the decision schemas (ADR 0026).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version"],
+          "properties": {
+            "version": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "scales": {
+          "description": "The order of each CAP level, lowest first (ADR 0019).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["severity", "certainty", "urgency"],
+          "properties": {
+            "severity": { "$ref": "#/$defs/scale" },
+            "certainty": { "$ref": "#/$defs/scale" },
+            "urgency": { "$ref": "#/$defs/scale" }
+          }
+        },
+        "vocabulary": {
+          "description": "Every fixed list of names shared by policy, the schemas and the app.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "admission_stages", "categories", "domains", "kinds", "lead_times", "meets", "methods",
+            "modes", "outcomes", "profiles", "relations", "release_outcomes", "requirements",
+            "responses", "roles", "statuses", "tiers", "verdicts"
+          ],
+          "properties": {
+            "admission_stages": { "$ref": "#/$defs/names" },
+            "categories": { "$ref": "#/$defs/names" },
+            "domains": { "$ref": "#/$defs/names" },
+            "kinds": { "$ref": "#/$defs/names" },
+            "lead_times": { "$ref": "#/$defs/names" },
+            "meets": { "$ref": "#/$defs/names" },
+            "methods": { "$ref": "#/$defs/names" },
+            "modes": { "$ref": "#/$defs/names" },
+            "outcomes": { "$ref": "#/$defs/names" },
+            "profiles": { "$ref": "#/$defs/names" },
+            "relations": { "$ref": "#/$defs/names" },
+            "release_outcomes": { "$ref": "#/$defs/names" },
+            "requirements": { "$ref": "#/$defs/names" },
+            "responses": { "$ref": "#/$defs/names" },
+            "roles": { "$ref": "#/$defs/names" },
+            "statuses": { "$ref": "#/$defs/names" },
+            "tiers": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "verdicts": { "$ref": "#/$defs/names" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "names": {
+      "description": "A list of distinct names. A YAML word misread as a boolean or null fails here.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "scale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "unranked"],
+      "properties": {
+        "order": { "$ref": "#/$defs/names" },
+        "unranked": { "$ref": "#/$defs/names" }
+      }
+    }
+  }
+}

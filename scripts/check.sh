@@ -12,16 +12,20 @@
 #   2. tofu validate for every bootstrap layer and stack
 #   3. Module tests (*.tftest.hcl)
 #   4. Topic specs against schema/topic.schema.json (ADR 0005)
-#   5. GitHub Actions workflows (actionlint)
-#   6. Diagrams: the committed SVGs match what their sources generate
-#   7. Relative links in Markdown files resolve
-#   8. Shell script syntax, and shellcheck when it is installed
+#   5. Policy (ADR 0027): the allowed built-ins, format, strict compile,
+#      the negation rule, lint, tests, full coverage, the bundle build and
+#      the built data against its schema
+#   6. GitHub Actions workflows (actionlint)
+#   7. Diagrams: the committed SVGs match what their sources generate
+#   8. Relative links in Markdown files resolve
+#   9. Shell script syntax, and shellcheck when it is installed
 #
 # A step whose inputs do not exist yet says so and passes. Helm, kubeconform
 # and event schema checks join when charts/ and schema/ have content.
 #
-# Requires: tofu, uv (for uvx) and python3. Written for bash 3.2, the version
-# macOS ships.
+# Requires: tofu, uv (for uvx), python3 and curl. OPA and Regal are fetched at
+# their pinned versions by scripts/get-policy-tools.sh. Written for bash 3.2,
+# the version macOS ships.
 
 set -euo pipefail
 
@@ -30,12 +34,17 @@ cd "$ROOT"
 
 step() { printf '\n== %s ==\n' "$1"; }
 
-for tool in tofu uv uvx python3; do
+for tool in tofu uv uvx python3 curl; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "$tool is required but not installed" >&2
     exit 1
   fi
 done
+
+# One scratch directory for every step that writes files. The working tree is
+# never touched.
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
 
 # In CI every directory starts uninitialised; share one provider download
 # between them.
@@ -79,6 +88,90 @@ else
   echo "no topic schema or specs yet"
 fi
 
+step "Policy"
+if [ -d policy/bundle ]; then
+  # The pinned OPA and Regal, never whatever is on PATH: policy is tested on
+  # the version that serves it (platform/versions.yaml, ADR 0026).
+  scripts/get-policy-tools.sh
+  opa="$ROOT/.tools/bin/opa"
+  regal="$ROOT/.tools/bin/regal"
+  caps=policy/capabilities.json
+
+  scripts/policy-capabilities.sh --check
+
+  "$opa" fmt --list --fail policy/bundle
+  echo "format ok"
+
+  # Strict mode, only the allowed built-ins, and only input fields that the
+  # package's schema declares.
+  "$opa" check --strict --bundle --capabilities "$caps" --schema policy/schemas \
+    policy/bundle policy/testdata
+  echo "check ok"
+
+  python3 - <<'PY'
+# In policy rules, "not" may only be written as "not <name> in <set>". Rego
+# makes "not" over a call or a comparison of a missing field undefined, not
+# true, so a finding with no level would drop out of a rule without a sound
+# (policy/README.md, canary_test.rego). Tests are free to negate.
+import pathlib
+import re
+import sys
+
+allowed = re.compile(r"not [a-z_][a-z0-9_]* in [a-z_][a-z0-9_.]*")
+strings = re.compile(r'"(?:\\.|[^"\\])*"|`[^`]*`')
+bad = []
+for path in sorted(pathlib.Path("policy/bundle").rglob("*.rego")):
+    if path.name.endswith("_test.rego"):
+        continue
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        code = strings.sub('""', line).split("#", 1)[0].strip()
+        if re.search(r"\bnot\b", code) and not allowed.fullmatch(code):
+            bad.append(f"{path}:{number}: {line.strip()}")
+for b in bad:
+    print("negation:", b)
+if bad:
+    sys.exit('write these as set membership: "not <name> in <set>"')
+print("negation ok")
+PY
+
+  (cd policy && "$regal" lint bundle)
+
+  "$opa" test --bundle --capabilities "$caps" --schema policy/schemas \
+    --fail-on-empty --var-values policy/bundle policy/testdata
+
+  # Every line of every rule and test must run. The canary directory is left
+  # out: its rules are written to stay undefined.
+  if ! "$opa" test --bundle --capabilities "$caps" --coverage --threshold 100 \
+    --ignore canary policy/bundle policy/testdata >/dev/null 2>"$scratch/coverage.err"; then
+    cat "$scratch/coverage.err"
+    "$opa" test --bundle --capabilities "$caps" --coverage --format=json \
+      --ignore canary policy/bundle policy/testdata >"$scratch/coverage.json" || true
+    python3 - "$scratch/coverage.json" <<'PY'
+# Name the lines that no test ran.
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    files = json.load(f).get("files", {})
+for name, report in sorted(files.items()):
+    for gap in report.get("not_covered") or []:
+        print(f"not covered: {name}:{gap['start']['row']}-{gap['end']['row']}")
+PY
+    exit 1
+  fi
+  echo "coverage 100%"
+
+  # Build the bundle, then check the data as OPA merged it, not as it was
+  # typed (ADR 0027).
+  digest="$(scripts/build-policy.sh "$scratch/policy")"
+  echo "bundle builds: $digest"
+  uvx --quiet check-jsonschema==0.33.0 --check-metaschema policy/schemas/data/*.json
+  uvx --quiet check-jsonschema==0.33.0 --schemafile policy/schemas/data/bundle-data.json \
+    "$scratch/policy/data.json"
+else
+  echo "no policy yet"
+fi
+
 step "Workflows"
 if ls .github/workflows/*.yml >/dev/null 2>&1; then
   # actionlint runs shellcheck on each run: block when shellcheck is
@@ -93,8 +186,6 @@ step "Diagrams"
 # Regenerate into a scratch copy, so the working tree is never touched, and
 # compare with what is committed. The pinned interpreter keeps coordinates
 # stable (diagrams/README.md).
-scratch="$(mktemp -d)"
-trap 'rm -rf "$scratch"' EXIT
 cp -R diagrams "$scratch/diagrams"
 uv run --quiet --no-project --python 3.9 python "$scratch/diagrams/gen-diagrams.py" >"$scratch/gen.log"
 if grep -q 'WARNING\|ERROR' "$scratch/gen.log"; then

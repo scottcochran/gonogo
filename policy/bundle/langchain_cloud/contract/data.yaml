@@ -1,0 +1,6 @@
+# contract: the version of the input and output schemas in policy/schemas/.
+#
+# Raise it when a schema changes in a way that breaks a caller. The app image
+# and the policy image are deployed separately, and the app refuses to become
+# ready on a contract version it was not built for (ADR 0026).
+version: 1

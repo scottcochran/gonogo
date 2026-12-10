@@ -1,0 +1,35 @@
+# versions.yaml: the one place upstream versions are pinned, the same for all
+# three clouds (ADR 0013).
+#
+# tools: command-line tools that scripts/check.sh and CI run. The OPA version
+# here is also the version of the sidecar image (ADR 0026), so policy is
+# tested on the version that serves it. scripts/get-policy-tools.sh downloads
+# exactly these release files and refuses one whose SHA-256 differs from the
+# value under checksums.
+#
+# To move a pin: change the version, replace every checksum for that tool from
+# the release's own checksum files, run scripts/policy-capabilities.sh --write,
+# then scripts/check.sh. The canary tests in policy/ show whether an OPA
+# behaviour the policy relies on has changed.
+#
+# A shell script reads this file line by line. Keep one "key: value" a line,
+# with no quotes, and keep every key unique in the file.
+#
+# Chart versions for Strimzi, CloudNativePG, External Secrets and the AWS Load
+# Balancer Controller join under "charts" when the platform layer is built.
+
+tools:
+  opa: 1.23.2
+  regal: 0.43.0
+
+# Keys are the release file names. OPA publishes no static build for Intel
+# macOS, so that one is the dynamic build.
+checksums:
+  opa_darwin_arm64_static: be2c309fcc165ff6a8b265ff04b5e96be8b7898c9e3f655542d3a40999479088
+  opa_darwin_amd64: 69ba51f90105339b3803f57a855d01f8db1480616cd2a35d5630c3063aac1358
+  opa_linux_amd64_static: 287fd4055e516c612d6beaf04d29413cdea2c3bcbac57d8e0b385f83ec025c5b
+  opa_linux_arm64_static: 180f52928b6463ea98c00888bcc2b099cfe2a0bbe1ba167d30c3fe9a1ea050cb
+  regal_Darwin_arm64: 23a6e4ef62f288c53e65d770e9325e6d8a9c35ca3f33f6ffb5943c1f381ef540
+  regal_Darwin_x86_64: f33fc0ac70b6a5783b92c324123c314f7ff127bb970cf1e3dde807925cd821b7
+  regal_Linux_x86_64: 5e7d030064e307d54e6ffa3d85b8d9052d3d40b7afa10262c86c886f8a76559d
+  regal_Linux_arm64: d4fd44a191d5b12a5ab980f56d7eddfed0718129c43d1ede5e8dbc9d217fdcb8

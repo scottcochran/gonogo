@@ -1,0 +1,78 @@
+package langchain_cloud.cells_test
+
+import data.langchain_cloud.contract
+import data.langchain_cloud.lib.levels_test
+import data.langchain_cloud.scales
+import data.langchain_cloud.vocabulary
+
+# The completeness check (ADR 0040). A table test whose list of cases is
+# empty passes in OPA, so a table could lose every test without a failure.
+# Each test here compares the cells in the data with the cells the tests
+# name, in both directions, and refuses an empty set on either side.
+#
+# A pull request that adds a table adds its check here.
+
+test_every_level_in_the_data_is_tested_and_the_reverse if {
+	in_data := {[scale, level] | some scale, entry in scales; some level in entry.order}
+	count(in_data) > 0
+	tested := {[scale, level] | some scale, order in levels_test.expected_order; some level in order}
+	count(tested) > 0
+	in_data - tested == set()
+	tested - in_data == set()
+}
+
+test_the_scales_are_the_three_cap_scales if {
+	object.keys(scales) == {"severity", "certainty", "urgency"}
+}
+
+test_unknown_is_the_only_unranked_level[scale] if {
+	some scale in {"severity", "certainty", "urgency"}
+	scales[scale].unranked == ["Unknown"]
+}
+
+# Every list in the vocabulary, written out a second time.
+expected_vocabulary := {
+	"profiles": ["travel", "camping", "event", "mission", "emergency-response"],
+	"modes": ["drive", "cycle", "walk"],
+	"domains": [
+		"advisories",
+		"weather",
+		"hazards",
+		"access-and-traffic",
+		"health",
+		"security",
+		"seasonal-and-historical",
+	],
+	"kinds": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
+	"categories": [
+		"Geo", "Met", "Safety", "Security", "Rescue", "Fire",
+		"Health", "Env", "Transport", "Infra", "CBRNE", "Other",
+	],
+	"responses": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
+	"methods": ["mapped", "extracted"],
+	"relations": ["on-plan", "in-margin"],
+	"meets": ["destination", "ingress", "egress"],
+	"tiers": [1, 2, 3, 4],
+	"requirements": ["required", "one-of", "expected", "optional"],
+	"statuses": ["answered", "empty", "stale", "unreachable", "not-covered", "link-only"],
+	"lead_times": ["near", "far"],
+	"verdicts": ["proceed", "insufficient-information", "do-not-proceed"],
+	"outcomes": ["assessed", "emergency", "not-assessed"],
+	"roles": ["intake", "extract", "classify", "narrate"],
+	"admission_stages": ["request", "plan", "envelope"],
+	"release_outcomes": ["release", "regenerate", "release-without-summary", "withhold"],
+}
+
+test_each_vocabulary_list_is_as_expected[name] if {
+	some name, expected in expected_vocabulary
+	vocabulary[name] == expected
+}
+
+test_the_vocabulary_has_no_untested_list if {
+	count(expected_vocabulary) > 0
+	object.keys(vocabulary) == object.keys(expected_vocabulary)
+}
+
+test_the_contract_version_is_stated if {
+	contract.version == 1
+}

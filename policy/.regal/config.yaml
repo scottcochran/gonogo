@@ -1,0 +1,46 @@
+# Regal lint configuration for policy/bundle. Run from policy/:
+#   regal lint bundle
+# scripts/check.sh does so with the pinned Regal (platform/versions.yaml).
+
+project:
+  roots:
+    - bundle
+
+# Lint against the same built-ins the policy may call (ADR 0026).
+capabilities:
+  from:
+    file: capabilities.json
+
+rules:
+  idiomatic:
+    # Every decision point is an entrypoint and says so with an annotation.
+    # There is no decision point yet; turn this back on with the first one.
+    no-defined-entrypoint:
+      level: ignore
+    # Table tests name their cases with sprintf. Template strings are a recent
+    # addition to Rego; sprintf is the form every OPA 1.x reads.
+    prefer-string-interpolation:
+      level: ignore
+    # Suggests strings.count, which is not an allowed built-in, so Regal skips
+    # it with a notice on every run. Say so once, here.
+    use-strings-count:
+      level: ignore
+  imports:
+    # Regal resolves references against Rego files. The policy's tables are
+    # data.yaml files, which it does not read, so each data root is named
+    # here. A new data directory under bundle/langchain_cloud adds a line to
+    # both lists. The fixtures are a second bundle, policy/testdata.
+    unresolved-import:
+      except-imports:
+        - data.langchain_cloud.contract
+        - data.langchain_cloud.scales
+        - data.langchain_cloud.vocabulary
+    unresolved-reference:
+      except-paths:
+        - data.langchain_cloud.contract
+        - data.langchain_cloud.contract.**
+        - data.langchain_cloud.scales
+        - data.langchain_cloud.scales.**
+        - data.langchain_cloud.vocabulary
+        - data.langchain_cloud.vocabulary.**
+        - data.fixtures.**

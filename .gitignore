@@ -30,6 +30,9 @@ kubeconfig*
 *.p12
 *.jks
 
+# OPA and Regal at their pinned versions, fetched by scripts/get-policy-tools.sh
+.tools/
+
 # Python
 .venv/
 __pycache__/

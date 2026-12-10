@@ -1,0 +1,29 @@
+# capabilities.allow: the built-in functions policy may call (ADR 0026).
+#
+# One name a line, then a # and the reason it is needed. Anything not listed
+# here does not compile. scripts/policy-capabilities.sh turns this list into
+# capabilities.json and refuses a name that reads the clock, the network or a
+# random source, or that can print.
+#
+# Add a line only for a built-in that a rule or a test uses, in the pull
+# request that uses it.
+
+# Operators. Rego compiles ==, :=, <, -, "in" and the rest to these names.
+assign                # :=
+eq                    # = (unification)
+equal                 # ==
+gt                    # >
+gte                   # >=
+lt                    # <
+lte                   # <=
+minus                 # - on numbers and on sets; levels.unranked
+internal.member_2     # "x in xs"
+internal.member_3     # "k, v in xs"
+
+# Tests.
+internal.test_case    # table tests: test_name[note]
+sprintf               # the note that names a table test's case
+
+# Collections.
+count                 # sizes of sets, in the completeness check and the verdict
+object.keys           # the keys of a data table, in the completeness check

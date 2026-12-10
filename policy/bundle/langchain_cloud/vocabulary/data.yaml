@@ -1,0 +1,50 @@
+# vocabulary: every fixed list of names that policy, the schemas and the app
+# share. One list here, so that a name is spelt once.
+#
+# scripts/check.sh compares these lists with the enums in the JSON Schemas.
+# cells_test.rego states each list a second time; a change here must be made
+# there in the same commit (ADR 0040).
+#
+# Every value is quoted. "None" and "on-plan" would be read as strings anyway,
+# but quoting leaves nothing to a YAML parser's judgement.
+
+# Activity profiles (ADR 0016). The last two are held (ADR 0030).
+profiles: ["travel", "camping", "event", "mission", "emergency-response"]
+
+# Travel modes of a leg, first version (ADR 0017).
+modes: ["drive", "cycle", "walk"]
+
+# Assessment domains, one specialist each (ADR 0018).
+domains:
+  - "advisories"
+  - "weather"
+  - "hazards"
+  - "access-and-traffic"
+  - "health"
+  - "security"
+  - "seasonal-and-historical"
+
+# Finding fields (ADR 0019). categories and responses are CAP 1.2's lists.
+kinds: ["alert", "advisory", "closure", "incident", "observation", "baseline"]
+categories: ["Geo", "Met", "Safety", "Security", "Rescue", "Fire", "Health", "Env", "Transport", "Infra", "CBRNE", "Other"]
+responses: ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"]
+methods: ["mapped", "extracted"]
+relations: ["on-plan", "in-margin"]
+meets: ["destination", "ingress", "egress"]
+
+# Authority tiers, 1 the highest (ADR 0021).
+tiers: [1, 2, 3, 4]
+
+# Source requirements and the status policy gives each source (ADR 0029).
+requirements: ["required", "one-of", "expected", "optional"]
+statuses: ["answered", "empty", "stale", "unreachable", "not-covered", "link-only"]
+lead_times: ["near", "far"]
+
+# Verdict classes (ADR 0030) and what a run ended as (ADR 0020).
+verdicts: ["proceed", "insufficient-information", "do-not-proceed"]
+outcomes: ["assessed", "emergency", "not-assessed"]
+
+# Model roles (ADR 0018), admission stages (ADR 0026), release outcomes (ADR 0028).
+roles: ["intake", "extract", "classify", "narrate"]
+admission_stages: ["request", "plan", "envelope"]
+release_outcomes: ["release", "regenerate", "release-without-summary", "withhold"]
