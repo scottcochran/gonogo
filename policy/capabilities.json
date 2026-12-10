@@ -5,6 +5,33 @@
       "decl": {
         "args": [
           {
+            "of": {
+              "type": "any"
+            },
+            "type": "set"
+          },
+          {
+            "of": {
+              "type": "any"
+            },
+            "type": "set"
+          }
+        ],
+        "result": {
+          "of": {
+            "type": "any"
+          },
+          "type": "set"
+        },
+        "type": "function"
+      },
+      "infix": "&",
+      "name": "and"
+    },
+    {
+      "decl": {
+        "args": [
+          {
             "type": "any"
           },
           {
@@ -228,6 +255,34 @@
           {
             "of": [
               {
+                "dynamic": {
+                  "type": "any"
+                },
+                "type": "array"
+              },
+              {
+                "of": {
+                  "type": "any"
+                },
+                "type": "set"
+              }
+            ],
+            "type": "any"
+          }
+        ],
+        "result": {
+          "type": "any"
+        },
+        "type": "function"
+      },
+      "name": "min"
+    },
+    {
+      "decl": {
+        "args": [
+          {
+            "of": [
+              {
                 "type": "number"
               },
               {
@@ -277,6 +332,24 @@
       "decl": {
         "args": [
           {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "result": {
+          "type": "number"
+        },
+        "type": "function"
+      },
+      "infix": "*",
+      "name": "mul"
+    },
+    {
+      "decl": {
+        "args": [
+          {
             "dynamic": {
               "key": {
                 "type": "any"
@@ -302,6 +375,64 @@
       "decl": {
         "args": [
           {
+            "of": {
+              "type": "any"
+            },
+            "type": "set"
+          },
+          {
+            "of": {
+              "type": "any"
+            },
+            "type": "set"
+          }
+        ],
+        "result": {
+          "of": {
+            "type": "any"
+          },
+          "type": "set"
+        },
+        "type": "function"
+      },
+      "infix": "|",
+      "name": "or"
+    },
+    {
+      "decl": {
+        "args": [
+          {
+            "of": [
+              {
+                "dynamic": {
+                  "type": "any"
+                },
+                "type": "array"
+              },
+              {
+                "of": {
+                  "type": "any"
+                },
+                "type": "set"
+              }
+            ],
+            "type": "any"
+          }
+        ],
+        "result": {
+          "dynamic": {
+            "type": "any"
+          },
+          "type": "array"
+        },
+        "type": "function"
+      },
+      "name": "sort"
+    },
+    {
+      "decl": {
+        "args": [
+          {
             "type": "string"
           },
           {
@@ -317,6 +448,20 @@
         "type": "function"
       },
       "name": "sprintf"
+    },
+    {
+      "decl": {
+        "args": [
+          {
+            "type": "string"
+          }
+        ],
+        "result": {
+          "type": "number"
+        },
+        "type": "function"
+      },
+      "name": "time.parse_rfc3339_ns"
     }
   ],
   "features": [

@@ -1,0 +1,160 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "travel",
+    "envelope": {
+      "window": {
+        "start": "2026-07-06T12:00:00Z"
+      }
+    }
+  },
+  "decision": {
+    "ok": true,
+    "rules": [
+      "sources.plan.table"
+    ],
+    "lead_times": [
+      {
+        "domain": "advisories",
+        "lead_time": "near"
+      },
+      {
+        "domain": "weather",
+        "lead_time": "near"
+      },
+      {
+        "domain": "hazards",
+        "lead_time": "far"
+      },
+      {
+        "domain": "access-and-traffic",
+        "lead_time": "far"
+      },
+      {
+        "domain": "health",
+        "lead_time": "near"
+      },
+      {
+        "domain": "security",
+        "lead_time": "near"
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "lead_time": "near"
+      }
+    ],
+    "ask": [
+      {
+        "source": "us-state-travel-advisories",
+        "domain": "advisories",
+        "requirement": "expected",
+        "max_age_hours": 24
+      },
+      {
+        "source": "us-nws-alerts",
+        "domain": "weather",
+        "requirement": "required",
+        "max_age_hours": 1
+      },
+      {
+        "source": "us-nws-forecast",
+        "domain": "weather",
+        "requirement": "required",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-nhc-outlooks",
+        "domain": "weather",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-usgs-earthquakes",
+        "domain": "hazards",
+        "requirement": "expected",
+        "max_age_hours": 1
+      },
+      {
+        "source": "us-nifc-wildfires",
+        "domain": "hazards",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-usgs-water",
+        "domain": "hazards",
+        "requirement": "optional",
+        "max_age_hours": 3
+      },
+      {
+        "source": "gdacs-alerts",
+        "domain": "hazards",
+        "requirement": "optional",
+        "max_age_hours": 3
+      },
+      {
+        "source": "us-dot-work-zones",
+        "domain": "access-and-traffic",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-nps-alerts",
+        "domain": "access-and-traffic",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-cdc-health-alerts",
+        "domain": "health",
+        "requirement": "required",
+        "max_age_hours": 24
+      },
+      {
+        "source": "us-airnow",
+        "domain": "health",
+        "requirement": "expected",
+        "max_age_hours": 3
+      },
+      {
+        "source": "us-cdc-travel-notices",
+        "domain": "health",
+        "requirement": "optional",
+        "max_age_hours": 24
+      },
+      {
+        "source": "us-dhs-ntas",
+        "domain": "security",
+        "requirement": "required",
+        "max_age_hours": 24
+      },
+      {
+        "source": "us-state-travel-advisories",
+        "domain": "security",
+        "requirement": "expected",
+        "max_age_hours": 24
+      },
+      {
+        "source": "us-nws-climate-normals",
+        "domain": "seasonal-and-historical",
+        "requirement": "expected",
+        "max_age_hours": 720
+      },
+      {
+        "source": "us-noaa-storm-events",
+        "domain": "seasonal-and-historical",
+        "requirement": "expected",
+        "max_age_hours": 720
+      },
+      {
+        "source": "us-fema-disaster-declarations",
+        "domain": "seasonal-and-historical",
+        "requirement": "optional",
+        "max_age_hours": 720
+      }
+    ],
+    "link_only": [
+      "us-co-road-conditions"
+    ]
+  }
+}

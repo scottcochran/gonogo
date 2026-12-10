@@ -5,13 +5,18 @@
 #     "rfc3339-validator==0.1.4",
 # ]
 # ///
-"""check-schemas.py: hold the app's JSON Schemas to account.
+"""check-schemas.py: hold the JSON Schemas to account.
 
 The plan, the finding and the briefing are contracts between the app, the
 policy and the web app (ADR 0017, 0019, 0020). A schema that quietly accepts
 too much is worse than none, and a schema can lose a rule without any valid
 document noticing. So this script checks the schemas themselves, then proves
 on examples that each rule still rejects what it should.
+
+Each policy decision point also has two schemas, for what it is asked and
+what it answers (ADR 0026), in policy/schemas/decisions. They are held to the
+same strictness, and the golden cases in policy/testdata are checked against
+them.
 
 Usage:
   uv run --locked --script scripts/check-schemas.py --data <dir>/data.json
@@ -32,6 +37,14 @@ Checks, in order:
      so it cannot be rejected for an unrelated reason or fail to parse.
   6. Every required key, in every schema, is removed by some case. A key that
      stops being required then fails a case; a new one needs a case.
+  7. Every decision point that has rules has an input and an output schema.
+     Each is strict and names its lists as in 2 and 3, and stands alone: no
+     "$id", and no "$ref" to another file, because OPA reads these schemas
+     too and cannot follow one.
+  8. Every golden case is {input, decision}. Its decision passes the output
+     schema. Its decision is the point's default exactly when its input fails
+     the input schema: the default is the answer to what should never have
+     been asked, and to nothing else. Each point has a case of each kind.
 
 The versions above are pinned, with hashes, in check-schemas.py.lock. To move
 them, edit the list and run: uv lock --script scripts/check-schemas.py
@@ -51,6 +64,9 @@ from referencing.exceptions import Unresolvable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "app" / "schemas"
+DECISIONS = ROOT / "policy" / "schemas" / "decisions"
+FIXTURES = ROOT / "policy" / "testdata" / "fixtures"
+RULES = ROOT / "policy" / "bundle" / "langchain_cloud"
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 FILE_NAME = re.compile(r"^(?P<name>[a-z][a-z0-9-]*)\.v(?P<version>[1-9][0-9]*)\.schema\.json$")
 ENFORCED_FORMATS = {"date", "date-time"}
@@ -148,8 +164,50 @@ def leaves(error):
         yield from leaves(inner)
 
 
+def lint(path, schema, resolver, data, required):
+    """Checks 2 and 3 on one schema: strictness and names. Also notes where
+    every required key is."""
+    for pointer, sub, test in walk(schema):
+        where = f"{relative(path)}#{pointer}"
+        if sub.get("type") == "object" and sub.get("additionalProperties") is not False:
+            problem(where, 'an object must set "additionalProperties": false')
+        if sub.get("type") == "array" and "items" not in sub and "prefixItems" not in sub:
+            problem(where, 'an array must say what it holds, with "items"')
+        if "format" in sub and sub["format"] not in ENFORCED_FORMATS:
+            problem(where, f'the format {sub["format"]!r} is not enforced; use a pattern')
+        if "$ref" in sub:
+            try:
+                resolver.lookup(sub["$ref"])
+            except Unresolvable:
+                problem(where, f'"$ref" does not resolve: {sub["$ref"]}')
+
+        names = sub.get("enum") if "enum" in sub else None
+        if names is None and isinstance(sub.get("const"), str):
+            names = [sub["const"]]
+        listed, fixed = sub.get("x-vocabulary"), sub.get("x-fixed-by")
+        if names is None:
+            if listed is not None or fixed is not None:
+                problem(where, "x-vocabulary and x-fixed-by belong beside an enum or a const")
+        elif (listed is None) == (fixed is None):
+            problem(where, "a list of names needs x-vocabulary or x-fixed-by, and not both")
+        elif listed is not None:
+            expected = vocabulary(data, listed)
+            if expected is None:
+                problem(where, f"the policy data has no list at {listed}")
+            elif "enum" in sub and names != expected:
+                problem(where, f"the enum differs from {listed}: {names} is not {expected}")
+            elif "enum" not in sub and names[0] not in expected:
+                problem(where, f"{names[0]!r} is not in {listed}: {expected}")
+        elif not isinstance(fixed, str) or not fixed.strip():
+            problem(where, "x-fixed-by must name the standard that fixes the list")
+
+        if not test:
+            for key in sub.get("required", []):
+                required[(id(sub), key)] = f"{where}/required: {key}"
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Check the JSON Schemas in app/schemas.")
+    parser = argparse.ArgumentParser(description="Check the JSON Schemas in app/schemas and policy/schemas/decisions.")
     parser.add_argument("--data", required=True, type=pathlib.Path,
                         help="the built policy data, from scripts/build-policy.sh")
     args = parser.parse_args()
@@ -199,44 +257,7 @@ def main():
     # 2 and 3. Strictness and names. Also note where every required key is.
     required = {}  # (id of the subschema, key) -> where it is written
     for identifier, (path, schema) in schemas.items():
-        resolver = registry.resolver(base_uri=identifier)
-        for pointer, sub, test in walk(schema):
-            where = f"{relative(path)}#{pointer}"
-            if sub.get("type") == "object" and sub.get("additionalProperties") is not False:
-                problem(where, 'an object must set "additionalProperties": false')
-            if sub.get("type") == "array" and "items" not in sub and "prefixItems" not in sub:
-                problem(where, 'an array must say what it holds, with "items"')
-            if "format" in sub and sub["format"] not in ENFORCED_FORMATS:
-                problem(where, f'the format {sub["format"]!r} is not enforced; use a pattern')
-            if "$ref" in sub:
-                try:
-                    resolver.lookup(sub["$ref"])
-                except Unresolvable:
-                    problem(where, f'"$ref" does not resolve: {sub["$ref"]}')
-
-            names = sub.get("enum") if "enum" in sub else None
-            if names is None and isinstance(sub.get("const"), str):
-                names = [sub["const"]]
-            listed, fixed = sub.get("x-vocabulary"), sub.get("x-fixed-by")
-            if names is None:
-                if listed is not None or fixed is not None:
-                    problem(where, "x-vocabulary and x-fixed-by belong beside an enum or a const")
-            elif (listed is None) == (fixed is None):
-                problem(where, "a list of names needs x-vocabulary or x-fixed-by, and not both")
-            elif listed is not None:
-                expected = vocabulary(data, listed)
-                if expected is None:
-                    problem(where, f"the policy data has no list at {listed}")
-                elif "enum" in sub and names != expected:
-                    problem(where, f"the enum differs from {listed}: {names} is not {expected}")
-                elif "enum" not in sub and names[0] not in expected:
-                    problem(where, f"{names[0]!r} is not in {listed}: {expected}")
-            elif not isinstance(fixed, str) or not fixed.strip():
-                problem(where, "x-fixed-by must name the standard that fixes the list")
-
-            if not test:
-                for key in sub.get("required", []):
-                    required[(id(sub), key)] = f"{where}/required: {key}"
+        lint(path, schema, registry.resolver(base_uri=identifier), data, required)
     if problems:
         return
 
@@ -322,6 +343,80 @@ def main():
 
     print(f"{len(schemas)} schemas, {examples} valid examples, {cases} invalid cases, "
           f"{len(required)} required keys each with a case")
+
+    decisions(data, formats)
+
+
+def decisions(data, formats):
+    """Checks 7 and 8: the decision points' schemas and golden cases."""
+    points = data["vocabulary"]["decision_points"]
+    found = {}  # point -> {"input": validator, "output": validator}
+    for path in sorted(DECISIONS.rglob("*.json")):
+        where = relative(path)
+        point = ".".join(path.parent.relative_to(DECISIONS).parts)
+        if point not in points:
+            problem(where, f"{point!r} is not a decision point: {points}")
+            continue
+        if path.stem not in ("input", "output"):
+            problem(where, "a decision point has input.json and output.json, and nothing else")
+            continue
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        if schema.get("$schema") != DRAFT:
+            problem(where, f'"$schema" must be {DRAFT}')
+        if "$id" in schema:
+            problem(where, 'no "$id": a decision schema stands alone')
+        try:
+            Draft202012Validator.check_schema(schema)
+        except SchemaError as error:
+            problem(where, f"not a valid schema: {error.message}")
+            continue
+        for pointer, sub, _ in walk(schema):
+            if "$ref" in sub and not sub["$ref"].startswith("#/"):
+                problem(f"{where}#{pointer}", f'"$ref" must stay in this file: {sub["$ref"]}')
+        alone = Registry().with_resource("urn:this", Resource.from_contents(schema))
+        lint(path, schema, alone.resolver(base_uri="urn:this"), data, {})
+        found.setdefault(point, {})[path.stem] = Draft202012Validator(schema, format_checker=formats)
+    for point in points:
+        rules = RULES.joinpath(*point.split(".")).glob("*.rego")
+        has_rules = any(not rule.name.endswith("_test.rego") for rule in rules)
+        have = set(found.get(point, {}))
+        if (has_rules or have) and have != {"input", "output"}:
+            problem(relative(DECISIONS.joinpath(*point.split("."))),
+                    f"the decision point {point} needs input.json and output.json")
+    if problems:
+        return
+
+    fixtures = 0
+    for point, validators in found.items():
+        default = f"{point}.default"
+        directory = FIXTURES.joinpath(*point.split("."))
+        kinds = set()
+        for path in sorted(directory.glob("*/data.json")):
+            fixtures += 1
+            where = relative(path)
+            case = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(case, dict) or set(case) != {"input", "decision"}:
+                problem(where, "a golden case is {input, decision}")
+                continue
+            for error in validators["output"].iter_errors(case["decision"]):
+                problem(where, f"decision /{'/'.join(map(str, error.absolute_path))}: {error.message}")
+            rules = case["decision"].get("rules") if isinstance(case["decision"], dict) else None
+            is_default = rules == [default]
+            if not is_default and isinstance(rules, list) and default in rules:
+                problem(where, f"{default} stands alone, or the answer is not the default")
+            errors = list(validators["input"].iter_errors(case["input"]))
+            if is_default and not errors:
+                problem(where, f"the input is valid, and the answer is {default}: a rule has a gap")
+            if not is_default:
+                for error in errors:
+                    problem(where, f"input /{'/'.join(map(str, error.absolute_path))}: {error.message}")
+            kinds.add("default" if is_default else "judged")
+        if kinds != {"default", "judged"}:
+            problem(relative(directory), "a decision point needs a golden case that is judged and one that is not")
+    if problems:
+        return
+
+    print(f"{len(found)} decision points with schemas, {fixtures} golden cases")
 
 
 if __name__ == "__main__":

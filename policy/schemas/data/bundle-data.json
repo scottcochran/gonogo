@@ -9,7 +9,7 @@
     "langchain_cloud": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["build", "contract", "scales", "vocabulary"],
+      "required": ["build", "contract", "lead_time", "profiles", "registry", "scales", "vocabulary"],
       "properties": {
         "build": {
           "description": "Written by scripts/build-policy.sh. The policy digest names the bundle on every decision and briefing.",
@@ -27,6 +27,69 @@
           "required": ["version"],
           "properties": {
             "version": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "lead_time": {
+          "description": "For each domain, how many hours ahead a plan may start and still be near (ADR 0029).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["horizon_hours"],
+          "properties": {
+            "horizon_hours": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "access-and-traffic", "advisories", "hazards", "health", "seasonal-and-historical",
+                "security", "weather"
+              ],
+              "properties": {
+                "access-and-traffic": { "$ref": "#/$defs/hours" },
+                "advisories": { "$ref": "#/$defs/hours" },
+                "hazards": { "$ref": "#/$defs/hours" },
+                "health": { "$ref": "#/$defs/hours" },
+                "seasonal-and-historical": { "$ref": "#/$defs/hours" },
+                "security": { "$ref": "#/$defs/hours" },
+                "weather": { "$ref": "#/$defs/hours" }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "description": "The tables each activity profile selects (ADR 0016). So far: source requirements.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["camping", "emergency-response", "event", "mission", "travel"],
+          "properties": {
+            "camping": { "$ref": "#/$defs/profile" },
+            "emergency-response": { "$ref": "#/$defs/profile" },
+            "event": { "$ref": "#/$defs/profile" },
+            "mission": { "$ref": "#/$defs/profile" },
+            "travel": { "$ref": "#/$defs/profile" }
+          }
+        },
+        "registry": {
+          "description": "The attributes of each source that policy reads (ADR 0027). Provisional until sources/ exists.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provisional", "sources"],
+          "properties": {
+            "provisional": { "type": "boolean" },
+            "sources": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["tier", "domains", "max_age_hours", "link_only"],
+                "properties": {
+                  "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+                  "domains": { "$ref": "#/$defs/names" },
+                  "max_age_hours": { "$ref": "#/$defs/hours" },
+                  "link_only": { "type": "boolean" }
+                }
+              }
+            }
           }
         },
         "scales": {
@@ -90,6 +153,60 @@
     }
   },
   "$defs": {
+    "hours": {
+      "description": "A whole number of hours, at least one.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirements"],
+      "properties": {
+        "requirements": {
+          "description": "Which sources must answer, for each domain and lead time (ADR 0029).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "access-and-traffic", "advisories", "hazards", "health", "seasonal-and-historical",
+            "security", "weather"
+          ],
+          "properties": {
+            "access-and-traffic": { "$ref": "#/$defs/requirement_cells" },
+            "advisories": { "$ref": "#/$defs/requirement_cells" },
+            "hazards": { "$ref": "#/$defs/requirement_cells" },
+            "health": { "$ref": "#/$defs/requirement_cells" },
+            "seasonal-and-historical": { "$ref": "#/$defs/requirement_cells" },
+            "security": { "$ref": "#/$defs/requirement_cells" },
+            "weather": { "$ref": "#/$defs/requirement_cells" }
+          }
+        }
+      }
+    },
+    "requirement_cells": {
+      "description": "One domain: its rows when the plan is near, and when it is far.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["near", "far"],
+      "properties": {
+        "near": { "$ref": "#/$defs/requirement_rows" },
+        "far": { "$ref": "#/$defs/requirement_rows" }
+      }
+    },
+    "requirement_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requirement", "sources", "min_tier", "max_age_hours"],
+        "properties": {
+          "requirement": { "enum": ["required", "one-of", "expected", "optional"] },
+          "sources": { "$ref": "#/$defs/names" },
+          "min_tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "max_age_hours": { "$ref": "#/$defs/hours" }
+        }
+      }
+    },
     "names": {
       "description": "A list of distinct names. A YAML word misread as a boolean or null fails here.",
       "type": "array",

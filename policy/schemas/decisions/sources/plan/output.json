@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source plan: decision",
+  "description": "The answer of data.langchain_cloud.sources.plan.decision. When ok is false there is no plan and the run fails (ADR 0026).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ok", "rules", "lead_times", "ask", "link_only"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "rules": {
+      "description": "The rules that produced the answer.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/rule_id" }
+    },
+    "lead_times": {
+      "description": "Each domain's lead time, in the order of the domains.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "lead_time"],
+        "properties": {
+          "domain": {
+            "enum": [
+              "advisories",
+              "weather",
+              "hazards",
+              "access-and-traffic",
+              "health",
+              "security",
+              "seasonal-and-historical"
+            ],
+            "x-vocabulary": "vocabulary.domains"
+          },
+          "lead_time": { "enum": ["near", "far"], "x-vocabulary": "vocabulary.lead_times" }
+        }
+      }
+    },
+    "ask": {
+      "description": "One line for each source in each requirement row, in the table's order. A source that serves two domains appears twice.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "domain", "requirement", "max_age_hours"],
+        "properties": {
+          "source": { "$ref": "#/$defs/source_id" },
+          "domain": {
+            "enum": [
+              "advisories",
+              "weather",
+              "hazards",
+              "access-and-traffic",
+              "health",
+              "security",
+              "seasonal-and-historical"
+            ],
+            "x-vocabulary": "vocabulary.domains"
+          },
+          "requirement": {
+            "enum": ["required", "one-of", "expected", "optional"],
+            "x-vocabulary": "vocabulary.requirements"
+          },
+          "max_age_hours": {
+            "description": "How old a cached result may be and still count for this row.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "link_only": {
+      "description": "Sources to list for the user to check by hand. Never asked.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/source_id" }
+    }
+  },
+  "$comment": "A plan covers every domain. No plan is empty.",
+  "if": { "required": ["ok"], "properties": {"ok": {"const": true}} },
+  "then": { "properties": {"lead_times": {"minItems": 7, "maxItems": 7}} },
+  "else": {
+    "properties": { "lead_times": {"maxItems": 0}, "ask": {"maxItems": 0}, "link_only": {"maxItems": 0} }
+  },
+  "$defs": {
+    "source_id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+    "rule_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$", "maxLength": 128 }
+  }
+}

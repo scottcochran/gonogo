@@ -21,7 +21,7 @@ Status snapshot, 2026-12-10:
 - Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)).
 - ADRs 0001 to 0007 and 0015 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
 - ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7. The rest are Proposed, and are to be confirmed before their phase.
-- Phase 7 has started. The policy tooling exists ([policy/](policy/README.md)): pinned OPA and Regal, the allowed built-ins, the level comparison and the checks. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). No decision point, application or web code exists yet.
+- Phase 7 has started. The policy tooling exists ([policy/](policy/README.md)): pinned OPA and Regal, the allowed built-ins, the level comparison and the checks. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). Two of the seven decision points exist, the source plan and the sufficiency check, with requirement tables for the five profiles; their values are provisional. No other decision point, and no application or web code, exists yet.
 
 ## Design decisions
 

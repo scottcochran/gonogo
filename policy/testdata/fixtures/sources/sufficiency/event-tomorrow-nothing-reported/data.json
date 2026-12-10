@@ -1,0 +1,206 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "event",
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z"
+      }
+    },
+    "sources": []
+  },
+  "decision": {
+    "sufficient": false,
+    "rules": [
+      "sources.sufficiency.short"
+    ],
+    "domains": [
+      {
+        "domain": "advisories",
+        "lead_time": "near",
+        "sufficient": true,
+        "failed": [],
+        "absent": [
+          "us-state-travel-advisories"
+        ]
+      },
+      {
+        "domain": "weather",
+        "lead_time": "near",
+        "sufficient": false,
+        "failed": [
+          {
+            "requirement": "required",
+            "sources": [
+              "us-nws-alerts"
+            ]
+          },
+          {
+            "requirement": "required",
+            "sources": [
+              "us-nws-forecast"
+            ]
+          }
+        ],
+        "absent": [
+          "us-nhc-outlooks"
+        ]
+      },
+      {
+        "domain": "hazards",
+        "lead_time": "near",
+        "sufficient": false,
+        "failed": [
+          {
+            "requirement": "required",
+            "sources": [
+              "us-usgs-earthquakes"
+            ]
+          }
+        ],
+        "absent": [
+          "us-nifc-wildfires",
+          "us-usgs-water",
+          "us-airnow",
+          "gdacs-alerts"
+        ]
+      },
+      {
+        "domain": "access-and-traffic",
+        "lead_time": "near",
+        "sufficient": false,
+        "failed": [
+          {
+            "requirement": "one-of",
+            "sources": [
+              "us-dot-work-zones",
+              "us-nps-alerts"
+            ]
+          }
+        ],
+        "absent": []
+      },
+      {
+        "domain": "health",
+        "lead_time": "near",
+        "sufficient": false,
+        "failed": [
+          {
+            "requirement": "required",
+            "sources": [
+              "us-cdc-health-alerts"
+            ]
+          },
+          {
+            "requirement": "required",
+            "sources": [
+              "us-airnow"
+            ]
+          }
+        ],
+        "absent": []
+      },
+      {
+        "domain": "security",
+        "lead_time": "near",
+        "sufficient": false,
+        "failed": [
+          {
+            "requirement": "required",
+            "sources": [
+              "us-dhs-ntas"
+            ]
+          }
+        ],
+        "absent": [
+          "us-state-travel-advisories"
+        ]
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "lead_time": "near",
+        "sufficient": true,
+        "failed": [],
+        "absent": [
+          "us-nws-climate-normals",
+          "us-noaa-storm-events"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-airnow",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-co-road-conditions",
+        "status": "link-only"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nps-alerts",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nws-alerts",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nws-forecast",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-usgs-water",
+        "status": "unreachable"
+      }
+    ],
+    "relied_on": []
+  }
+}
