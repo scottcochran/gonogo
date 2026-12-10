@@ -1,7 +1,13 @@
 package langchain_cloud.cells_test
 
 import data.langchain_cloud.contract
+import data.langchain_cloud.lead_time
+import data.langchain_cloud.lead_time_test
 import data.langchain_cloud.lib.levels_test
+import data.langchain_cloud.profiles
+import data.langchain_cloud.profiles_test
+import data.langchain_cloud.registry
+import data.langchain_cloud.registry_test
 import data.langchain_cloud.scales
 import data.langchain_cloud.vocabulary
 
@@ -114,4 +120,64 @@ test_a_role_may_suggest_every_label_but_one if {
 
 test_the_contract_version_is_stated if {
 	contract.version == 1
+}
+
+# ---- Source requirements (ADR 0029) --------------------------------------------
+
+requirement_cells_in_data contains [profile, domain, band] if {
+	some profile, tables in profiles
+	some domain, bands in tables.requirements
+	some band, _ in bands
+}
+
+test_every_requirement_cell_is_tested_and_the_reverse if {
+	count(requirement_cells_in_data) > 0
+	tested := {[profile, domain, band] |
+		some profile, domains in profiles_test.expected_requirements
+		some domain, bands in domains
+		some band, _ in bands
+	}
+	count(tested) > 0
+	requirement_cells_in_data - tested == set()
+	tested - requirement_cells_in_data == set()
+}
+
+# A profile, a domain or a lead time added to the vocabulary needs its cells.
+test_there_is_a_requirement_cell_for_every_profile_domain_and_lead_time if {
+	wanted := {[profile, domain, band] |
+		some profile in vocabulary.profiles
+		some domain in vocabulary.domains
+		some band in vocabulary.lead_times
+	}
+	count(wanted) == 70
+	requirement_cells_in_data == wanted
+}
+
+test_every_horizon_is_tested_and_the_reverse if {
+	in_data := object.keys(lead_time.horizon_hours)
+	count(in_data) > 0
+	tested := object.keys(lead_time_test.expected_horizon_hours)
+	count(tested) > 0
+	in_data == tested
+	in_data == {domain | some domain in vocabulary.domains}
+}
+
+test_every_registry_source_is_tested_and_the_reverse if {
+	in_data := object.keys(registry.sources)
+	count(in_data) > 0
+	tested := object.keys(registry_test.expected_registry)
+	count(tested) > 0
+	in_data - tested == set()
+	tested - in_data == set()
+}
+
+# The tables each profile has. A pull request that adds a table to the
+# profiles adds its name here, and its completeness check above.
+test_the_profiles_are_the_vocabularys if {
+	object.keys(profiles) == {profile | some profile in vocabulary.profiles}
+}
+
+test_each_profile_has_exactly_these_tables[profile] if {
+	some profile in vocabulary.profiles
+	object.keys(profiles[profile]) == {"requirements"}
 }

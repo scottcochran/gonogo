@@ -1,0 +1,12 @@
+{
+  "input": {},
+  "decision": {
+    "sufficient": false,
+    "rules": [
+      "sources.sufficiency.default"
+    ],
+    "domains": [],
+    "sources": [],
+    "relied_on": []
+  }
+}

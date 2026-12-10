@@ -18,7 +18,8 @@
 #   6. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
 #      schemas are strict, their lists of names match the policy vocabulary,
 #      their valid examples pass and every invalid case is rejected by the
-#      rule it names
+#      rule it names. The schemas of each policy decision (ADR 0026) are
+#      held to the same, and the golden cases are checked against them
 #   7. GitHub Actions workflows (actionlint)
 #   8. Diagrams: the committed SVGs match what their sources generate
 #   9. Relative links in Markdown files resolve

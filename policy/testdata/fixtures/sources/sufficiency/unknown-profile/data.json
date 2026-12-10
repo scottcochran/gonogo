@@ -1,0 +1,141 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "holiday",
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z"
+      }
+    },
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-airnow",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nps-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-forecast",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-usgs-water",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      }
+    ]
+  },
+  "decision": {
+    "sufficient": false,
+    "rules": [
+      "sources.sufficiency.default"
+    ],
+    "domains": [],
+    "sources": [],
+    "relied_on": []
+  }
+}

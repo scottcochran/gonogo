@@ -13,10 +13,6 @@ capabilities:
 
 rules:
   idiomatic:
-    # Every decision point is an entrypoint and says so with an annotation.
-    # There is no decision point yet; turn this back on with the first one.
-    no-defined-entrypoint:
-      level: ignore
     # Table tests name their cases with sprintf. Template strings are a recent
     # addition to Rego; sprintf is the form every OPA 1.x reads.
     prefer-string-interpolation:
@@ -25,6 +21,17 @@ rules:
     # it with a notice on every run. Say so once, here.
     use-strings-count:
       level: ignore
+  style:
+    # A decision point builds each set once, at package level, and its
+    # functions read them: the negation rule in policy/README.md asks for
+    # sets. Passing every set to every function would hide that there is one
+    # of each. Shared code in lib/ is still held to the rule, so it reads
+    # only its arguments and the data tables. A new decision point adds its
+    # directory here.
+    external-reference:
+      ignore:
+        files:
+          - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
   imports:
     # Regal resolves references against Rego files. The policy's tables are
     # data.yaml files, which it does not read, so each data root is named
@@ -33,12 +40,21 @@ rules:
     unresolved-import:
       except-imports:
         - data.langchain_cloud.contract
+        - data.langchain_cloud.lead_time
+        - data.langchain_cloud.profiles
+        - data.langchain_cloud.registry
         - data.langchain_cloud.scales
         - data.langchain_cloud.vocabulary
     unresolved-reference:
       except-paths:
         - data.langchain_cloud.contract
         - data.langchain_cloud.contract.**
+        - data.langchain_cloud.lead_time
+        - data.langchain_cloud.lead_time.**
+        - data.langchain_cloud.profiles
+        - data.langchain_cloud.profiles.**
+        - data.langchain_cloud.registry
+        - data.langchain_cloud.registry.**
         - data.langchain_cloud.scales
         - data.langchain_cloud.scales.**
         - data.langchain_cloud.vocabulary

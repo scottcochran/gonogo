@@ -1,0 +1,16 @@
+# lead_time: how far ahead a plan may start and still be "near", per domain
+# (ADR 0029). PROVISIONAL first values.
+#
+# Lead time is the time from the decision to the start of the envelope's
+# window. At or inside a domain's horizon the plan is near for that domain,
+# and its live sources are required. Beyond it the plan is far: forecasts are
+# not yet meaningful, and baselines and standing advisories are required
+# instead (ADR 0025).
+horizon_hours:
+  "advisories": 720
+  "weather": 168
+  "hazards": 72
+  "access-and-traffic": 72
+  "health": 336
+  "security": 336
+  "seasonal-and-historical": 168

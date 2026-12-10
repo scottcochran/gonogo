@@ -1,0 +1,268 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "camping",
+    "envelope": {
+      "window": {
+        "start": "2026-09-01T12:00:00Z"
+      }
+    },
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-airnow",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nps-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-forecast",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-water",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      }
+    ]
+  },
+  "decision": {
+    "sufficient": true,
+    "rules": [
+      "sources.sufficiency.every-domain"
+    ],
+    "domains": [
+      {
+        "domain": "advisories",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "weather",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "hazards",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "access-and-traffic",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "health",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "security",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "lead_time": "far",
+        "sufficient": true,
+        "failed": [],
+        "absent": []
+      }
+    ],
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "status": "empty"
+      },
+      {
+        "id": "us-airnow",
+        "status": "empty"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "status": "empty"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "status": "empty"
+      },
+      {
+        "id": "us-co-road-conditions",
+        "status": "link-only"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "status": "empty"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "status": "empty"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "status": "empty"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "status": "empty"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "status": "empty"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "status": "empty"
+      },
+      {
+        "id": "us-nps-alerts",
+        "status": "empty"
+      },
+      {
+        "id": "us-nws-alerts",
+        "status": "empty"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "status": "empty"
+      },
+      {
+        "id": "us-nws-forecast",
+        "status": "empty"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "status": "empty"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "status": "empty"
+      },
+      {
+        "id": "us-usgs-water",
+        "status": "empty"
+      }
+    ],
+    "relied_on": [
+      "us-dhs-ntas",
+      "us-noaa-storm-events",
+      "us-nws-climate-normals"
+    ]
+  }
+}

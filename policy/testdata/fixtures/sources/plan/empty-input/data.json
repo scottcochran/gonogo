@@ -1,0 +1,12 @@
+{
+  "input": {},
+  "decision": {
+    "ok": false,
+    "rules": [
+      "sources.plan.default"
+    ],
+    "lead_times": [],
+    "ask": [],
+    "link_only": []
+  }
+}

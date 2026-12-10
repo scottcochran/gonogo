@@ -1,0 +1,52 @@
+# registry: the attributes of each source that policy reads (ADR 0027).
+#
+# PROVISIONAL. Written by hand until sources/ exists. Phase 8 replaces this
+# file with one generated from the source registry (ADR 0021), after each
+# source's terms are checked, and some ids and numbers will change.
+#
+#   tier           the source's authority, 1 the highest (ADR 0021)
+#   domains        the assessment domains it serves
+#   max_age_hours  how old a result may be and still count (ADR 0029)
+#   link_only      true for a source that is listed for the user to check by
+#                  hand and is never asked, so it never counts
+#
+# There is no coverage here. Policy cannot do geometry: the app reports
+# whether each source covers the envelope (ADR 0029).
+provisional: true
+sources:
+  # Department of State travel advisories.
+  us-state-travel-advisories: {tier: 1, domains: ["advisories", "security"], max_age_hours: 24, link_only: false}
+  # National Weather Service alerts.
+  us-nws-alerts: {tier: 1, domains: ["weather"], max_age_hours: 1, link_only: false}
+  # National Weather Service forecasts.
+  us-nws-forecast: {tier: 1, domains: ["weather"], max_age_hours: 6, link_only: false}
+  # National Hurricane Center outlooks.
+  us-nhc-outlooks: {tier: 1, domains: ["weather"], max_age_hours: 6, link_only: false}
+  # USGS earthquakes.
+  us-usgs-earthquakes: {tier: 1, domains: ["hazards"], max_age_hours: 1, link_only: false}
+  # USGS water conditions.
+  us-usgs-water: {tier: 1, domains: ["hazards"], max_age_hours: 3, link_only: false}
+  # Wildfire incidents and perimeters.
+  us-nifc-wildfires: {tier: 1, domains: ["hazards"], max_age_hours: 6, link_only: false}
+  # AirNow air quality.
+  us-airnow: {tier: 1, domains: ["hazards", "health"], max_age_hours: 3, link_only: false}
+  # GDACS disaster alerts.
+  gdacs-alerts: {tier: 2, domains: ["hazards"], max_age_hours: 3, link_only: false}
+  # National Park Service alerts.
+  us-nps-alerts: {tier: 1, domains: ["access-and-traffic"], max_age_hours: 6, link_only: false}
+  # Work zone feeds.
+  us-dot-work-zones: {tier: 1, domains: ["access-and-traffic"], max_age_hours: 6, link_only: false}
+  # Colorado road conditions, for the user to check by hand.
+  us-co-road-conditions: {tier: 1, domains: ["access-and-traffic"], max_age_hours: 1, link_only: true}
+  # CDC health alerts.
+  us-cdc-health-alerts: {tier: 1, domains: ["health"], max_age_hours: 24, link_only: false}
+  # CDC travel health notices.
+  us-cdc-travel-notices: {tier: 1, domains: ["health"], max_age_hours: 24, link_only: false}
+  # National Terrorism Advisory System bulletins.
+  us-dhs-ntas: {tier: 1, domains: ["security"], max_age_hours: 24, link_only: false}
+  # Climate normals.
+  us-nws-climate-normals: {tier: 1, domains: ["seasonal-and-historical"], max_age_hours: 720, link_only: false}
+  # Storm events database.
+  us-noaa-storm-events: {tier: 1, domains: ["seasonal-and-historical"], max_age_hours: 720, link_only: false}
+  # Disaster declarations.
+  us-fema-disaster-declarations: {tier: 1, domains: ["seasonal-and-historical"], max_age_hours: 720, link_only: false}

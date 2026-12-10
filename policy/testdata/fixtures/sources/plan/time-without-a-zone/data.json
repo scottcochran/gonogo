@@ -1,0 +1,20 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00",
+    "profile": "travel",
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z"
+      }
+    }
+  },
+  "decision": {
+    "ok": false,
+    "rules": [
+      "sources.plan.default"
+    ],
+    "lead_times": [],
+    "ask": [],
+    "link_only": []
+  }
+}

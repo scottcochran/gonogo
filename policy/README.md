@@ -2,7 +2,9 @@
 
 The rules that decide what a briefing says. Open Policy Agent (OPA) runs them as a sidecar in every `api` and `worker` pod, and the app asks at seven fixed points ([0026](../docs/adr/0026-policy-engine-opa-sidecar.md)). The model never decides a verdict; these files do ([0030](../docs/adr/0030-verdict-thresholds.md)).
 
-Built in phase 7. So far: the tooling, the level comparison and the shared vocabulary. The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). The seven decision points follow, one or two per change.
+Built in phase 7. So far: the tooling, the level comparison, the shared vocabulary, and two of the seven decision points: the source plan and the sufficiency check ([0029](../docs/adr/0029-source-requirements-policy.md)), with the tables they read. The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). The other five decision points follow, one or two per change.
+
+**The values in the tables are provisional.** The requirement rows, the lead-time horizons and the source registry are first drafts, written to be cautious. They are the project owner's to set ([0030](../docs/adr/0030-verdict-thresholds.md)). The registry is written by hand until `sources/` exists in phase 8, and says so in `data.langchain_cloud.registry.provisional`.
 
 Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../docs/adr/0031-emergency-planning-policy.md). Tested as [0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md) asks. Read them before changing anything here. For how the parts fit together and what the app and the policy promise each other, see [docs/policy.md](../docs/policy.md).
 
@@ -14,12 +16,16 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | `bundle/.manifest` | One root, `langchain_cloud`, and Rego version 1 |
 | `bundle/langchain_cloud/<name>/<name>.rego` | A package, with `<name>_test.rego` beside it. Tests are left out of the built bundle |
 | `bundle/langchain_cloud/<table>/data.yaml` | A data table, read as `data.langchain_cloud.<table>` |
+| `bundle/langchain_cloud/sources/plan/`, `sources/sufficiency/` | Two decision points: which sources to ask, and whether enough answered |
+| `bundle/langchain_cloud/profiles/<profile>/<table>/data.yaml` | A profile's tables. So far `requirements`: what must answer, by domain and lead time |
+| `bundle/langchain_cloud/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours |
+| `bundle/langchain_cloud/lib/requirements/` | Lead times and requirement rows, read the same way by both source decisions |
 | `bundle/langchain_cloud/lib/levels/` | The one place CAP levels are compared |
 | `bundle/langchain_cloud/cells/` | The completeness check |
 | `bundle/langchain_cloud/canary/` | Tests of OPA itself: the behaviours this design relies on |
-| `testdata/` | A second bundle, root `fixtures`: recorded inputs and the decisions expected for them |
+| `testdata/fixtures/<point>/<case>/data.json` | Golden cases: an `input` and the `decision` expected for it. A second bundle, root `fixtures`, never shipped |
 | `schemas/data/` | JSON Schemas for the data, checked against the data as OPA built it |
-| `schemas/decisions/` | To come: one input and one output schema per decision point |
+| `schemas/decisions/<point>/input.json`, `output.json` | What a decision point is asked, and what it answers. OPA reads the first when it compiles the package |
 | `capabilities.allow` | The built-in functions policy may call, each with its reason |
 | `capabilities.json` | Generated from the list above. Do not edit |
 | `.regal/config.yaml` | Lint settings |
@@ -29,6 +35,10 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 **Decisions are repeatable.** The time comes in as `input.now`. Policy cannot read the clock, the network or a random source, and cannot print: those built-ins are not in `capabilities.allow`, so a rule that calls one does not compile. To use a new built-in, add a line with its reason and run `scripts/policy-capabilities.sh --write`. The script refuses the forbidden ones.
 
 **Every decision has a cautious default.** Each decision point is one package with one rule, `decision`, and a `default` that is the safe answer ([0026](../docs/adr/0026-policy-engine-opa-sidecar.md)). The positive branch of a decision states every one of its own conditions. It never relies on the branches above it having stayed silent.
+
+**A decision reads only what its input schema declares.** Each decision package names its input schema in a `# METADATA` comment, and the compile step rejects a read of any other field. The schemas are closed: the app sends each point the facts that point's schema lists, and nothing else.
+
+**The cautious answer is the one that is left.** A status, a class or a pass is established by a positive test. What no test establishes falls to the cautious name: a source whose facts do not add up is `unreachable`, never `answered`.
 
 **Compare levels only through `lib/levels`.** Severity, urgency and certainty are ordinal ([0019](../docs/adr/0019-findings-in-cap-vocabulary.md)). `Unknown`, a misspelt level and a missing level have no rank. They are never below a threshold and never at or above one.
 
@@ -46,6 +56,9 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | Every table has a check in `cells_test.rego` | A table test with no cases passes in OPA. The check compares the cells in the data with the cells the tests name, both ways, and refuses an empty set |
 | After the `some` lines, a table test holds assertions only | A condition that filters rows drops cases without a failure |
 | Every line runs | `scripts/check.sh` requires 100% coverage. The canary directory is left out, because its rules are written to stay undefined |
+| A filter that picks cases has its count stated | Cases picked out of a table by a condition can come to none. A test beside them states how many there are |
+| Every decision point has golden cases, and both kinds | One generic test runs every case in `testdata/fixtures/<point>/`. `scripts/check-schemas.py` checks each case against the point's schemas: the default answer goes with an input the schema rejects, and with no other |
+| Tests of the shipped tables do not swap the data | A rule the shipped tables cannot show, such as a row that asks for more authority than its source has, is tested apart, with a table of its own (`sufficiency_rules_test.rego`) |
 
 ## Adding a data table
 
@@ -53,6 +66,14 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 2. Add its shape to `schemas/data/bundle-data.json`. That schema allows no extra keys, so the build fails until this is done.
 3. Add the table's path to both lists in `.regal/config.yaml`. Regal does not read YAML.
 4. Write its tests with expected values typed out, and add its check to `cells_test.rego`.
+
+## Adding a decision point
+
+1. Add `bundle/langchain_cloud/<point>/<point>.rego`: one package, one rule `decision` marked `entrypoint: true`, a `default` that is the cautious answer, and a rule id of `<point>.default` in it.
+2. Add `schemas/decisions/<point>/input.json` and `output.json`. Each stands alone: no `$id`, and `$ref` only within the file, because OPA cannot follow a reference to another file. Name the input schema in the package's `# METADATA` comment. Put a condition (`if`, `then`) on the object itself, not under `allOf`: OPA's type checker cannot read a schema with no `type`.
+3. Add golden cases under `testdata/fixtures/<point>/`, at least one judged and one that gets the default, and the generic test that runs them.
+4. Write the tests. Where a table drives the decision, drive the tests from the table typed out in its test file, not from the data.
+5. If the package builds its sets at package level and its functions read them, add its file to `external-reference` in `.regal/config.yaml`. The reason is written there.
 
 ## Running the checks
 

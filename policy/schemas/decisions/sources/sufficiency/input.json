@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sufficiency: input",
+  "description": "What the app sends to data.langchain_cloud.sources.sufficiency.decision (ADR 0029): the source plan's input, and the facts about each source asked. A source the plan named and this list leaves out counts as unreachable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["now", "profile", "envelope", "sources"],
+  "properties": {
+    "now": {
+      "description": "The time of the decision. Policy has no clock; this is the only one.",
+      "$ref": "#/$defs/time"
+    },
+    "profile": {
+      "enum": ["travel", "camping", "event", "mission", "emergency-response"],
+      "x-vocabulary": "vocabulary.profiles"
+    },
+    "envelope": {
+      "description": "The part of the envelope this decision reads. The shapes stay with the app: policy cannot do geometry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window"],
+      "properties": {
+        "window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start"],
+          "properties": {
+            "start": {
+              "description": "When the envelope's window opens. Lead time runs from now to this.",
+              "$ref": "#/$defs/time"
+            }
+          }
+        }
+      }
+    },
+    "sources": {
+      "description": "One report for each source asked. Two reports for one source cancel out: that source is unreachable.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/report" }
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "An instant in UTC, to the second, written with Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "format": "date-time"
+    },
+    "source_id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+    "report": {
+      "description": "The facts about one source. Policy names its status from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "covered", "reached"],
+      "properties": {
+        "id": { "$ref": "#/$defs/source_id" },
+        "covered": { "description": "Whether the source's coverage includes the envelope.", "type": "boolean" },
+        "reached": {
+          "description": "Whether it returned a valid response. A timeout, an error or an empty body is not one.",
+          "type": "boolean"
+        },
+        "fetched": {
+          "description": "When the result was retrieved. A cached result keeps its first time.",
+          "$ref": "#/$defs/time"
+        },
+        "reported": {
+          "description": "findings, or nothing where the response says there is nothing for the area.",
+          "enum": ["findings", "nothing"],
+          "x-vocabulary": "vocabulary.reports"
+        }
+      },
+      "$comment": "Only a source that was reached has a time and a report. The rule is written here and not under allOf, which OPA's type checker cannot read without a type.",
+      "if": { "required": ["reached"], "properties": {"reached": {"const": true}} },
+      "then": { "required": ["fetched", "reported"] },
+      "else": { "properties": {"fetched": {"not": {}}, "reported": {"not": {}}} }
+    }
+  }
+}

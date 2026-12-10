@@ -16,8 +16,10 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | The contract version | Built, at 1 |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
-| The seven decision points, with their input and output schemas | To come |
-| Thresholds, margins, source requirements, prompts and fixed text | To come |
+| The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
+| Source requirements for the five profiles, the lead-time horizons, and a registry of sources written by hand | Built. The values are provisional |
+| The other five decision points: admission, prompt, emergency plan, verdict, release | To come |
+| Thresholds, margins, prompts and fixed text | To come |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
 ## The parts
@@ -28,7 +30,7 @@ Open Policy Agent (OPA) evaluates rules written in Rego over data. The policy is
 | --- | --- | --- |
 | Data tables | The numbers and names: level orders, thresholds, margins, required sources, prompts. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.langchain_cloud.scales` | `policy/bundle/langchain_cloud/<table>/` |
 | Rules | The logic that reads the tables and decides. One Rego package per decision point | `policy/bundle/langchain_cloud/<name>/` |
-| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels | `policy/bundle/langchain_cloud/lib/` |
+| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, and the reading of lead times and requirement rows | `policy/bundle/langchain_cloud/lib/` |
 | Tests | Beside the code they test, in `_test.rego` files. Left out of the built bundle | The same directories |
 | Fixtures | Recorded inputs and the decisions expected for them. A second bundle, never shipped | `policy/testdata/` |
 | Schemas | The shape of the data, and of every question and answer | `policy/schemas/` |
@@ -86,6 +88,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | The completeness check, `cells_test.rego` | A table cell with no test. A table test with no cases passes in OPA |
 | Full coverage | A line of a rule that no test runs |
 | The data schema, applied to the built bundle | A table with no declared shape, or a YAML value that was read as something else |
+| Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other |
 | Canary tests | A change in OPA's own behaviour when the pinned version moves |
 
 ## The contract with the app
@@ -102,7 +105,7 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 
 **The shapes are enforced from both sides.** The app validates its input against the schema before it asks, and the answer after. On the policy side, each package names its input schema, and the compile step then rejects a rule that reads a field the schema does not declare. A missing or misspelt field is the commonest way to get a wrong answer from a correct policy; this closes it at both ends.
 
-**The app passes facts, never earlier decisions.** It sends one input document that grows through the run. The verdict reads the sufficiency and emergency decisions inside policy. A field lost between two calls cannot change a verdict.
+**The app passes facts, never earlier decisions.** It keeps one set of facts that grows through the run, and sends each decision point the part that point's schema declares. The schemas are closed, so nothing else goes. The verdict reads the sufficiency and emergency decisions inside policy, so its schema includes the facts those two read. A field lost between two calls cannot change a verdict.
 
 **The current time is an input.** The app passes `input.now`. Policy has no clock, so the same input always gives the same decision, and a decision can be replayed later.
 
@@ -117,6 +120,31 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 The digest is the SHA-256 of the bundle's source files, with tests left out. [`scripts/build-policy.sh`](../scripts/build-policy.sh) computes it and writes it into the bundle twice: as the manifest's revision, which OPA reports with each decision, and as a data document the app reads. It is not the image digest.
 
 **At start, the app checks both.** If the digest is not the one the chart names, or the contract version is not the one the app was built for, the pod does not become ready. A new policy arrives as a new image and a rollout, never under a running pod, so a run finishes on the policy it started with.
+
+## How the source decisions work
+
+Two decision points share one table ([0029](adr/0029-source-requirements-policy.md)). For each profile, domain and lead time it lists rows: a requirement, the sources it names, the lowest authority that counts and the oldest result that counts.
+
+**Lead time is per domain.** Each domain has a horizon in hours. A plan that starts at or inside it is `near` for that domain; beyond it, `far`. A plan five days ahead is near for weather and far for hazards and roads.
+
+**The source plan** returns every source of every current row, in the table's order, with how it is required and how old its result may be. It also lists the link-only sources, which are shown to the user and never asked.
+
+**The sufficiency check** is sent facts about each source and names its status from them.
+
+| Status | When |
+| --- | --- |
+| `link-only` | The registry says so. Nothing reported of it matters |
+| `not-covered` | The app says its coverage does not include the envelope |
+| `stale` | It was reached, and its result is older than the strictest maximum age that applies: the registry's, and that of every current row that names it |
+| `answered` | It was reached, the result is within age, and it reported findings |
+| `empty` | The same, and it reported that there is nothing for the area |
+| `unreachable` | Everything else: not reported, reported twice, not reached, a time that does not parse or lies after `now`, a source the registry does not have |
+
+A source counts when it is `answered` or `empty` and has the authority its row asks for. A `required` row needs every source it names to count. A `one-of` row needs one. An `expected` source that does not count is listed as absent and fails nothing. The check walks the table, not the app's list, so a required source the app never mentions fails its domain.
+
+The answer names each domain as sufficient or not, the rows that failed with the sources they are short of, every source's status for the briefing's ledger, and the sources relied on, whose ages bound how long the briefing is valid ([0020](adr/0020-briefing-contract.md)).
+
+The default, not sufficient with no detail, is the answer when the input cannot be judged at all: a time that does not parse, or a profile the table does not have.
 
 ## A run, in order
 
