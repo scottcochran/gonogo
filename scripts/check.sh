@@ -142,16 +142,23 @@ PY
 
   (cd policy && "$regal" lint bundle)
 
+  # OPA gives each test five seconds unless told otherwise. A table test over
+  # every row of the requirement tables is one test, and tests run side by
+  # side, so on a small CI runner it can pass that with nothing wrong. A
+  # minute still stops a rule that never finishes.
+  limit=60s
+
   "$opa" test --bundle --capabilities "$caps" --schema policy/schemas \
-    --fail-on-empty --var-values policy/bundle policy/testdata
+    --fail-on-empty --var-values --timeout "$limit" policy/bundle policy/testdata
 
   # Every line of every rule and test must run. The canary directory is left
   # out: its rules are written to stay undefined.
   if ! "$opa" test --bundle --capabilities "$caps" --coverage --threshold 100 \
-    --ignore canary policy/bundle policy/testdata >/dev/null 2>"$scratch/coverage.err"; then
+    --timeout "$limit" --ignore canary policy/bundle policy/testdata \
+    >/dev/null 2>"$scratch/coverage.err"; then
     cat "$scratch/coverage.err"
     "$opa" test --bundle --capabilities "$caps" --coverage --format=json \
-      --ignore canary policy/bundle policy/testdata >"$scratch/coverage.json" || true
+      --timeout "$limit" --ignore canary policy/bundle policy/testdata >"$scratch/coverage.json" || true
     python3 - "$scratch/coverage.json" <<'PY'
 # Name the lines that no test ran.
 import json

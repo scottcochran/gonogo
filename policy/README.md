@@ -86,7 +86,7 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | Format | `opa fmt --list --fail policy/bundle` |
 | Strict compile | `opa check --strict --bundle --capabilities policy/capabilities.json --schema policy/schemas policy/bundle policy/testdata` |
 | Lint | `regal lint bundle`, from `policy/` |
-| Tests | `opa test --bundle --capabilities policy/capabilities.json policy/bundle policy/testdata` |
+| Tests | `opa test --bundle --capabilities policy/capabilities.json --timeout 60s policy/bundle policy/testdata`. OPA's default of five seconds a test is too short for a table test over every row on a small CI runner |
 | Build, and the policy digest | `scripts/build-policy.sh <out-dir>` |
 
 Use `.tools/bin/opa`, not an `opa` from Homebrew or a shell alias. The version matters: one behaviour the first design relied on differed between OPA 1.10 and 1.23.
