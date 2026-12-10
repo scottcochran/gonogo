@@ -1,0 +1,22 @@
+# emergency plan for the travel profile: what every briefing's emergency
+# plan must contain (ADR 0031). A trip by road to a town, city or region.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   egress.alternate          whether a second way out is required. It must be
+#                             open, and must not depend on the stretch of the
+#                             first most likely to close
+#   facilities                for each kind: whether one is required, how far
+#                             away it may be, and the lowest authority of the
+#                             list it comes from, 1 the highest. A kind that
+#                             is not required is still looked for and shown
+#   check_in_max_gap_hours    the longest the plan may go without a check-in,
+#                             from the window's start to a last one at or
+#                             after its end
+egress:
+  alternate: true
+facilities:
+  "hospital": {required: true, max_distance_km: 100, min_tier: 2}
+  "shelter": {required: false, max_distance_km: 50, min_tier: 4}
+  "station": {required: false, max_distance_km: 50, min_tier: 4}
+check_in_max_gap_hours: 24

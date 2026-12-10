@@ -17,6 +17,7 @@ gte                   # >=
 lt                    # <
 lte                   # <=
 minus                 # - on numbers and on sets; levels.unranked
+plus                  # + : tests step one metre past a distance
 mul                   # * : hours to nanoseconds, for ages and lead times
 and                   # & : what two sets share, in the checks on the tables
 or                    # | : the union of two sets
@@ -30,6 +31,7 @@ sprintf               # the note that names a table test's case
 # Collections.
 count                 # sizes of sets, in the completeness check and the verdict
 object.keys           # the keys of a data table, in the completeness check
+object.union          # tests: a whole input with one part changed
 min                   # the strictest of several maximum ages
 sort                  # lists in a decision come out in one order
 

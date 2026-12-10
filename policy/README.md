@@ -2,9 +2,9 @@
 
 The rules that decide what a briefing says. Open Policy Agent (OPA) runs them as a sidecar in every `api` and `worker` pod, and the app asks at seven fixed points ([0026](../docs/adr/0026-policy-engine-opa-sidecar.md)). The model never decides a verdict; these files do ([0030](../docs/adr/0030-verdict-thresholds.md)).
 
-Built in phase 7. So far: the tooling, the level comparison, the shared vocabulary, and two of the seven decision points: the source plan and the sufficiency check ([0029](../docs/adr/0029-source-requirements-policy.md)), with the tables they read. The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). The other five decision points follow, one or two per change.
+Built in phase 7. So far: the tooling, the level comparison, the shared vocabulary, and three of the seven decision points, with the tables they read: the source plan and the sufficiency check ([0029](../docs/adr/0029-source-requirements-policy.md)), and the emergency plan check ([0031](../docs/adr/0031-emergency-planning-policy.md)). The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). The other four decision points follow, one or two per change.
 
-**The values in the tables are provisional.** The requirement rows, the lead-time horizons and the source registry are first drafts, written to be cautious. They are the project owner's to set ([0030](../docs/adr/0030-verdict-thresholds.md)). The registry is written by hand until `sources/` exists in phase 8, and says so in `data.langchain_cloud.registry.provisional`.
+**The values in the tables are provisional.** The requirement rows, the lead-time horizons, the source registry, the emergency tables, the emergency numbers and the wording of the fixed sentences are first drafts, written to be cautious. A person checks every emergency number against the country's own authority, and reads every fixed sentence, before the app is opened to the public ([0031](../docs/adr/0031-emergency-planning-policy.md)). They are the project owner's to set ([0030](../docs/adr/0030-verdict-thresholds.md)). The registry is written by hand until `sources/` exists in phase 8, and says so in `data.langchain_cloud.registry.provisional`.
 
 Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../docs/adr/0031-emergency-planning-policy.md). Tested as [0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md) asks. Read them before changing anything here. For how the parts fit together and what the app and the policy promise each other, see [docs/policy.md](../docs/policy.md).
 
@@ -17,9 +17,12 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | `bundle/langchain_cloud/<name>/<name>.rego` | A package, with `<name>_test.rego` beside it. Tests are left out of the built bundle |
 | `bundle/langchain_cloud/<table>/data.yaml` | A data table, read as `data.langchain_cloud.<table>` |
 | `bundle/langchain_cloud/sources/plan/`, `sources/sufficiency/` | Two decision points: which sources to ask, and whether enough answered |
-| `bundle/langchain_cloud/profiles/<profile>/<table>/data.yaml` | A profile's tables. So far `requirements`: what must answer, by domain and lead time |
+| `bundle/langchain_cloud/emergency/` | A decision point: whether the emergency plan holds what the profile requires, and whether every way out is lost |
+| `bundle/langchain_cloud/profiles/<profile>/<table>/data.yaml` | A profile's tables. So far `requirements`: what must answer, by domain and lead time. And `emergency`: what the emergency plan must contain |
 | `bundle/langchain_cloud/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours |
+| `bundle/langchain_cloud/numbers/`, `text/` | Emergency telephone numbers by country, and the fixed sentences a briefing carries |
 | `bundle/langchain_cloud/lib/requirements/` | Lead times and requirement rows, read the same way by both source decisions |
+| `bundle/langchain_cloud/lib/phone/`, `lib/units/` | The lookup of emergency numbers, and the units written once: an hour, a kilometre |
 | `bundle/langchain_cloud/lib/levels/` | The one place CAP levels are compared |
 | `bundle/langchain_cloud/cells/` | The completeness check |
 | `bundle/langchain_cloud/canary/` | Tests of OPA itself: the behaviours this design relies on |
@@ -46,7 +49,11 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 
 **Names are spelt once.** Fixed lists (profiles, domains, verdict classes and the rest) live in `vocabulary/data.yaml`. Quote every value in YAML. The app's schemas repeat these lists, and `scripts/check.sh` fails when a schema's list differs from the one here. To add a name, change the list, `cells_test.rego` and the schema in the same commit.
 
-**Durations and distances are integers** with the unit in the key: `max_age_hours`, `radius_km`.
+**Durations and distances are integers** with the unit in the key: `max_age_hours`, `max_distance_km`. Convert only through `lib/units`.
+
+**Fixed text is data, word for word.** A sentence a briefing shows comes from `text/data.yaml`, chosen by a rule. A rule never builds a sentence, and no model writes one ([0031](../docs/adr/0031-emergency-planning-policy.md)). The test types every sentence out again, so no word changes without being read twice.
+
+**Quote country codes.** YAML 1.1 reads a bare `NO`, Norway's code, as false. The pinned OPA does not, and a canary says so, but the numbers table quotes its keys all the same.
 
 ## Rules for testing policy
 

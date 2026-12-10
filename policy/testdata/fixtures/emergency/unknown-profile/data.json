@@ -1,0 +1,68 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "holiday",
+    "place": {
+      "country": "US"
+    },
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": false
+        },
+        {
+          "role": "alternate",
+          "lost": false,
+          "independent": true
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 42000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      },
+      {
+        "kind": "shelter",
+        "distance_m": 8000,
+        "source": "us-fema-open-shelters",
+        "fetched": "2026-07-01T09:00:00Z"
+      },
+      {
+        "kind": "station",
+        "distance_m": 900,
+        "source": "osm-facilities",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": false
+    },
+    "check_ins": [
+      "2026-07-03T00:00:00Z",
+      "2026-07-03T12:00:00Z",
+      "2026-07-04T00:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ]
+  },
+  "decision": {
+    "complete": false,
+    "rules": [
+      "emergency.default"
+    ],
+    "egress_lost": false,
+    "missing": [],
+    "absent": [],
+    "numbers": [],
+    "instructions": []
+  }
+}

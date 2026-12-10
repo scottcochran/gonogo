@@ -1,0 +1,14 @@
+{
+  "input": {},
+  "decision": {
+    "complete": false,
+    "rules": [
+      "emergency.default"
+    ],
+    "egress_lost": false,
+    "missing": [],
+    "absent": [],
+    "numbers": [],
+    "instructions": []
+  }
+}

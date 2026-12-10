@@ -493,7 +493,8 @@
         },
         "distance_m": 22400,
         "duration_minutes": 42,
-        "lost": true
+        "lost": true,
+        "independent": true
       }
     ],
     "data_date": "2026-06-30"
@@ -528,6 +529,20 @@
         "service": "Emergency services",
         "number": "911",
         "country": "US"
+      }
+    ],
+    "instructions": [
+      {
+        "key": "call-first",
+        "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+      },
+      {
+        "key": "coverage-gaps",
+        "text": "A source reports places on this plan with no phone coverage. They are shown on the map."
+      },
+      {
+        "key": "tell-someone",
+        "text": "Tell someone who is not going where you will be and when you will check in. Agree what they will do if you do not."
       }
     ],
     "triggers": [

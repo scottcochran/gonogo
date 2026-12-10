@@ -1,6 +1,7 @@
 package langchain_cloud.lib.requirements
 
 import data.langchain_cloud.lead_time
+import data.langchain_cloud.lib.units
 import data.langchain_cloud.profiles
 import data.langchain_cloud.vocabulary
 
@@ -9,9 +10,6 @@ import data.langchain_cloud.vocabulary
 #
 # The functions take their times as arguments and do not read input, so each
 # decision point's own schema says what it reads.
-
-# One hour, in the nanoseconds that time.parse_rfc3339_ns returns.
-hour_ns := 3600000000000
 
 # bands: each domain's lead time, "near" or "far". Lead time runs from the
 # decision (now) to the start of the envelope's window (start). A time that
@@ -24,9 +22,9 @@ bands(now, start) := {domain: band |
 }
 
 # At the horizon exactly, the plan is near.
-band_of(horizon_hours, lead_ns) := "near" if lead_ns <= horizon_hours * hour_ns
+band_of(horizon_hours, lead_ns) := "near" if lead_ns <= horizon_hours * units.hour_ns
 
-band_of(horizon_hours, lead_ns) := "far" if lead_ns > horizon_hours * hour_ns
+band_of(horizon_hours, lead_ns) := "far" if lead_ns > horizon_hours * units.hour_ns
 
 # cells: for a profile, the requirement rows of each domain at its lead time.
 # A profile the table does not have gives no cells.

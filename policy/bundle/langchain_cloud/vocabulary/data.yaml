@@ -59,6 +59,18 @@ failure_reasons: ["policy-unavailable"]
 route_roles: ["primary", "alternate"]
 facilities: ["hospital", "shelter", "station"]
 
+# The parts of an emergency plan that policy checks (ADR 0031), in the order
+# they are reported. The three facilities appear here under the same names.
+# A part with no rule that establishes it is always missing.
+emergency_elements:
+  - "egress-primary"
+  - "egress-alternate"
+  - "hospital"
+  - "shelter"
+  - "station"
+  - "numbers"
+  - "check-ins"
+
 # Guardrail labels (ADR 0028). A model role may suggest only the labels in
 # suggestible_labels; the classifier alone gives the rest.
 labels:

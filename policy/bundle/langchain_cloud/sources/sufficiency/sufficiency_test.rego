@@ -39,9 +39,12 @@ not_judged := {
 # The sources come from the registry typed out in registry_test.rego, and the
 # rows from the tables typed out in profiles_test.rego: never from the data.
 
+# A source that can be asked about a domain: it serves one, and it is not
+# link-only. Lists of facilities serve none; the emergency plan reads those.
 askable contains id if {
 	some id, entry in registry_test.expected_registry
-	entry[3] == false
+	count(entry[1]) > 0
+	entry[4] == false
 }
 
 # Every source that can be asked, asked just now, saying there is nothing for

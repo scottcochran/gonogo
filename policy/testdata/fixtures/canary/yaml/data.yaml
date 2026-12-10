@@ -1,0 +1,5 @@
+# A fixture for canary_test.rego: keys that YAML 1.1 reads as booleans, bare
+# on purpose. Do not quote them.
+NO: "bare"
+yes: "bare"
+"SE": "quoted"
