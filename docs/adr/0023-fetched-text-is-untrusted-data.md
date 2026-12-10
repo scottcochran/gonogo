@@ -40,7 +40,7 @@ The damage depends on what the reading model is able to do. If it can choose the
 
 - Prompt injection through a source can make a briefing more cautious or less complete. It cannot make it less cautious.
 - Extraction is many small model calls instead of one large one. A smaller model can do them ([0018](0018-assessment-graph.md)).
-- A finding that exists only in prose can still be missed, by error or by attack. Policy accounts for this: prose-only sources are weighed as such ([0029](0029-source-requirements-policy.md)).
+- A finding that exists only in prose can still be missed, by error or by attack. Policy accounts for this: each profile's thresholds say whether a finding extracted from prose may block ([0030](0030-verdict-thresholds.md)).
 - The quote check rejects honest paraphrase. Extraction prompts must ask for verbatim spans.
 
 ## Decided against

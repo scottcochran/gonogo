@@ -1,6 +1,6 @@
 # 0031. Emergency planning policy
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -19,16 +19,20 @@ The requirement puts emergency planning in policy.
 
 | Element | Built from |
 | --- | --- |
-| Primary and alternate egress | Routes ([0024](0024-geocoding-and-routes-on-open-data.md)). The alternate must not depend on the stretch most likely to close |
+| Primary and alternate egress | Routes ([0024](0024-geocoding-and-routes-on-open-data.md)). The alternate must not depend on the stretch most likely to close. Code marks whether it does; policy checks the mark |
 | Nearest hospital, shelter and staffed station | Registry sources ([0021](0021-source-registry.md)), each with its source and date |
-| Emergency numbers | A table in the policy bundle, by country |
+| Emergency numbers | A table in the policy bundle, by country, with a default entry for a place that is not known |
 | Turn-back triggers | The conditions on the verdict ([0030](0030-verdict-thresholds.md)): each margin or baseline finding, stated as "if this, leave by that route" |
 | Communications | Known gaps in coverage where a source reports them; otherwise a plain statement that coverage is unknown |
 | Check-in times | From the plan's window and the profile |
 
 **A missing required element blocks a positive verdict.** If no alternate egress can be found, or no hospital within the profile's distance, the verdict cannot be `proceed`. It is `insufficient-information`, or `do-not-proceed` where every egress is lost.
 
-**The plan is delivered whatever the verdict.** A negative or insufficient briefing still carries the emergency plan and every negative finding. People go anyway.
+**The elements are checked before the verdict, and the triggers are written after it.** The emergency decision ([0026](0026-policy-engine-opa-sidecar.md)) checks what does not depend on the verdict: egress, facilities, numbers, communications and check-in times. The verdict reads that result ([0030](0030-verdict-thresholds.md)). Code then writes one turn-back trigger for each condition on the verdict, and release checks that every condition has one ([0028](0028-prompts-and-guardrails-as-policy.md)).
+
+**Code reports each egress route as open or lost.** A route is lost when a closure lies on it with no way round. The emergency decision reports whether every route is lost. That is what makes the verdict `do-not-proceed`.
+
+**The plan is delivered whatever the verdict.** A negative or insufficient briefing still carries the emergency plan, every finding, and the conditions with their turn-back triggers ([0030](0030-verdict-thresholds.md)). People go anyway.
 
 **Fixed text comes from policy.** Emergency numbers and instructions are templates in the bundle ([0027](0027-policy-bundle-as-a-second-image.md)). The model does not write them and cannot change them.
 
@@ -36,10 +40,11 @@ The requirement puts emergency planning in policy.
 
 | Step | Rule |
 | --- | --- |
-| Detect | Request admission ([0026](0026-policy-engine-opa-sidecar.md)) receives signals: fixed phrases matched by code, and a classifier label ([0028](0028-prompts-and-guardrails-as-policy.md)). Policy sets how little it takes. The bar is low |
+| Detect | Request admission ([0026](0026-policy-engine-opa-sidecar.md)) receives signals: fixed phrases matched by code, and a classifier label ([0028](0028-prompts-and-guardrails-as-policy.md)). Policy sets how little it takes. The bar is low. A model's suggestion alone does not start it |
 | Respond first | The first thing returned is fixed text: contact the emergency services now, with the number for the place if it is known. It is sent before any source is asked |
 | No verdict | The run does not produce a `proceed` or `do-not-proceed`. A verdict about a plan is the wrong answer to a person in danger |
 | Then help | Official instructions and links for the area follow, if sources answer |
+| Return the context | The response records why this path was taken (the matched phrase or the classifier's label), the place as understood, the sources asked and how each answered, and every finding for the area. It is stored as a briefing with no verdict ([0020](0020-briefing-contract.md)). The context follows the fixed text and never delays it |
 
 **The fixed emergency text is also in the web app itself** ([0032](0032-web-app-served-by-the-api.md)), so it shows when the service does not answer or the quota is spent ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 
@@ -61,7 +66,7 @@ The requirement puts emergency planning in policy.
 
 - Facility sources by country. Official lists of hospitals and shelters vary widely; OpenStreetMap is a fallback, shown as unofficial.
 - Emergency numbers where they differ within a country or by service.
-- What the emergency text should say when the place is unknown.
+- The wording of the default emergency text, for a place that is not known. A person reviews it before the app is opened to the public.
 
 ## References
 

@@ -1,6 +1,6 @@
 # 0017. Plan model and the assessment envelope
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -23,6 +23,8 @@ How much wider is a judgement about risk, so it belongs with policy ([0026](0026
 | `egress` | Where it goes afterwards, how, and the route. Defaults to the ingress reversed |
 | `window` | Arrival and departure times at the destination, with a time zone |
 
+Each leg names one travel mode. The first version has three: `drive`, `cycle` and `walk`, the modes the router can route ([0024](0024-geocoding-and-routes-on-open-data.md)). The plan's JSON Schema is in `app/schemas/plan/`, versioned as the briefing's is ([0020](0020-briefing-contract.md)).
+
 **The envelope is the plan, widened by margins.**
 
 | Envelope part | Built from | Margin |
@@ -32,7 +34,7 @@ How much wider is a judgement about risk, so it belongs with policy ([0026](0026
 | Egress corridor | The same, for the way out | A width either side |
 | Time window | Each leg's travel period and the stay | Slack before, slack after, and an allowance for delay on each leg |
 
-**Margins are policy data.** They are set per profile and travel mode in the policy bundle ([0027](0027-policy-bundle-as-a-second-image.md)) and returned at request admission ([0026](0026-policy-engine-opa-sidecar.md)). A backcountry trip on foot gets a wide area and long slack. A city event gets a narrow one.
+**Margins are policy data.** They are set per profile and travel mode in the policy bundle ([0027](0027-policy-bundle-as-a-second-image.md)) and returned by admission once the plan's profile and modes are known ([0026](0026-policy-engine-opa-sidecar.md)). A backcountry trip on foot gets a wide area and long slack. A city event gets a narrow one.
 
 **Code computes the envelope.** A Python module builds it from the plan and the margins: buffers in a local projected coordinate system, results in GeoJSON (RFC 7946, WGS 84). The model takes no part. This module is trusted code in the same sense as the policy, and is tested the same way ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
 
@@ -44,9 +46,11 @@ How much wider is a judgement about risk, so it belongs with policy ([0026](0026
 | `in-margin` | They meet only the widened envelope |
 | `outside` | They meet neither. Dropped from the briefing, counted in the source ledger |
 
+**A finding in the envelope also records what it meets:** `destination`, `ingress`, `egress`, or more than one. Rules about the destination, or about every way out, read this ([0019](0019-findings-in-cap-vocabulary.md), [0030](0030-verdict-thresholds.md)).
+
 Thresholds treat the two tags differently ([0030](0030-verdict-thresholds.md)): a severe finding on the plan can block it, while the same finding in the margin becomes a condition and a turn-back trigger ([0031](0031-emergency-planning-policy.md)).
 
-**The envelope has a size limit,** set in policy ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). A plan too large to assess is refused with the reason, not assessed thinly.
+**The envelope has a size limit,** set in policy ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). Admission checks it once the envelope is built ([0026](0026-policy-engine-opa-sidecar.md)). A plan too large to assess is refused with the reason, not assessed thinly.
 
 ## Consequences
 
@@ -71,4 +75,4 @@ Thresholds treat the two tags differently ([0030](0030-verdict-thresholds.md)): 
 ## References
 
 - RFC 7946, the GeoJSON format
-- [0016](0016-the-application-plan-risk-briefings.md), [0024](0024-geocoding-and-routes-on-open-data.md), [0026](0026-policy-engine-opa-sidecar.md), [0030](0030-verdict-thresholds.md), [0031](0031-emergency-planning-policy.md), [0040](0040-evaluation-scenarios-and-policy-tests.md)
+- [0016](0016-the-application-plan-risk-briefings.md), [0019](0019-findings-in-cap-vocabulary.md), [0020](0020-briefing-contract.md), [0024](0024-geocoding-and-routes-on-open-data.md), [0026](0026-policy-engine-opa-sidecar.md), [0030](0030-verdict-thresholds.md), [0031](0031-emergency-planning-policy.md), [0040](0040-evaluation-scenarios-and-policy-tests.md)

@@ -17,7 +17,7 @@ The registry ([0021](0021-source-registry.md)) says which sources exist. Somethi
 
 **One adapter per access pattern, not per source.** An adapter knows a protocol. The registry entry supplies the address, the query shape and the mapping. Adding a source of a known pattern needs no code.
 
-**Fetch on demand, cache per cloud.** A source is called when a run needs it. Results are cached in Postgres ([0010](0010-agent-state-per-cloud-checkpointer.md)) by source, area and time, for no longer than the entry's `max_age`. A cached result keeps its original `fetched` time.
+**Fetch on demand, cache per cloud.** A source is called when a run needs it. Results are cached in Postgres ([0010](0010-agent-state-per-cloud-checkpointer.md)) by source, area and time, and a cached result keeps its original `fetched` time. A result older than the entry's `max_age` is not thrown away at once. It is returned with its age, and policy marks it `stale`: it can still support a negative verdict, and never a positive one ([0029](0029-source-requirements-policy.md)).
 
 **Be a good client.**
 
@@ -27,7 +27,7 @@ The registry ([0021](0021-source-registry.md)) says which sources exist. Somethi
 - An identifying header naming the project and a contact address. The address comes from the secret store, not from the repository.
 - Keys, where a source needs one, come through External Secrets ([0012](0012-identity-and-secrets.md)).
 
-**Every result has a status** that policy reads ([0029](0029-source-requirements-policy.md)): `answered`, `empty`, `stale`, `unreachable` or `not-covered`. `empty` means the source positively reported nothing for the area. A failed call is never `empty`.
+**Every result carries the facts that policy turns into a status** ([0029](0029-source-requirements-policy.md)): whether the source covers the envelope, whether it was reached, when the result was fetched, and whether it reported findings or positively reported none. Policy names the status: `answered`, `empty`, `stale`, `unreachable` or `not-covered`. A source is reported as having nothing only when its response says so. A failed call never is.
 
 **Raw responses are kept as evidence.** Each response is written to object storage with its hash, and each finding points to it ([0019](0019-findings-in-cap-vocabulary.md)).
 
@@ -65,6 +65,7 @@ A `source.status.changed.v1` event carries the source id, the new state, and the
 
 - Whether a source that blocks one cloud's address should make that cloud refuse the profile, or only report the gap.
 - The cache key's spatial part: exact envelope, or a tile, which hits more often ([0017](0017-plan-model-and-assessment-envelope.md)).
+- How long past its `max_age` a cached result is kept.
 - Evidence bucket retention ([0039](0039-privacy-and-retention.md)).
 
 ## References

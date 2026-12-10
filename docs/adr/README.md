@@ -20,21 +20,21 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0014](0014-observability-baseline.md) | Observability baseline | Proposed |
 | [0015](0015-gcp-in-us-east1.md) | Run the GCP infrastructure in us-east1 | Accepted |
 | [0016](0016-the-application-plan-risk-briefings.md) | The application: plan risk briefings | Proposed |
-| [0017](0017-plan-model-and-assessment-envelope.md) | Plan model and the assessment envelope | Proposed |
+| [0017](0017-plan-model-and-assessment-envelope.md) | Plan model and the assessment envelope | Accepted |
 | [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Proposed |
-| [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Proposed |
-| [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Proposed |
+| [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Accepted |
+| [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Accepted |
 | [0021](0021-source-registry.md) | Source registry: one spec per source | Proposed |
 | [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Proposed |
 | [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Proposed |
 | [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Proposed |
 | [0025](0025-seasonal-and-historical-baselines.md) | Seasonal and historical baselines | Proposed |
-| [0026](0026-policy-engine-opa-sidecar.md) | Policy engine: an OPA sidecar asked at fixed decision points | Proposed |
-| [0027](0027-policy-bundle-as-a-second-image.md) | Policy bundle: one versioned bundle, shipped as a second image | Proposed |
-| [0028](0028-prompts-and-guardrails-as-policy.md) | Prompts and guardrails as policy | Proposed |
-| [0029](0029-source-requirements-policy.md) | Source requirements: which sources must answer, and how fresh | Proposed |
-| [0030](0030-verdict-thresholds.md) | Verdict thresholds: positive, insufficient information, negative | Proposed |
-| [0031](0031-emergency-planning-policy.md) | Emergency planning policy | Proposed |
+| [0026](0026-policy-engine-opa-sidecar.md) | Policy engine: an OPA sidecar asked at fixed decision points | Accepted |
+| [0027](0027-policy-bundle-as-a-second-image.md) | Policy bundle: one versioned bundle, shipped as a second image | Accepted |
+| [0028](0028-prompts-and-guardrails-as-policy.md) | Prompts and guardrails as policy | Accepted |
+| [0029](0029-source-requirements-policy.md) | Source requirements: which sources must answer, and how fresh | Accepted |
+| [0030](0030-verdict-thresholds.md) | Verdict thresholds: positive, insufficient information, negative | Accepted |
+| [0031](0031-emergency-planning-policy.md) | Emergency planning policy | Accepted |
 | [0032](0032-web-app-served-by-the-api.md) | Web app: a static progressive web app served by the api | Proposed |
 | [0033](0033-public-entry-and-client-side-cloud-selection.md) | Public entry in each cloud; the client picks a cloud | Proposed |
 | [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md) | Anonymous sessions, quotas and abuse controls | Proposed |
@@ -58,7 +58,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 
 A reader new to the application should start with 0016, then 0018, 0030 and 0039.
 
-Accepted decisions were confirmed when the design was agreed. Proposed decisions are the recommended default and are confirmed, changed or replaced before their phase starts (see [PLAN.md](../../PLAN.md)).
+Accepted decisions were confirmed when the design was agreed, or before the phase that builds on them. Proposed decisions are the recommended default and are confirmed, changed or replaced before their phase starts (see [PLAN.md](../../PLAN.md)).
 
 ## Adding a decision
 
