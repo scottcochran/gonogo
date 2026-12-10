@@ -45,6 +45,10 @@ Checks, in order:
      schema. Its decision is the point's default exactly when its input fails
      the input schema: the default is the answer to what should never have
      been asked, and to nothing else. Each point has a case of each kind.
+  9. Where a point's default lacks a key that a judged answer has, the output
+     schema tells the two apart. It rejects the default given that key, and
+     the judged answer without it. No golden case has either shape, so no
+     golden case would notice the schema losing that rule.
 
 The versions above are pinned, with hashes, in check-schemas.py.lock. To move
 them, edit the list and run: uv lock --script scripts/check-schemas.py
@@ -391,6 +395,7 @@ def decisions(data, formats):
         default = f"{point}.default"
         directory = FIXTURES.joinpath(*point.split("."))
         kinds = set()
+        answers = {"default": [], "judged": []}  # kind -> [(where, decision)]
         for path in sorted(directory.glob("*/data.json")):
             fixtures += 1
             where = relative(path)
@@ -411,8 +416,22 @@ def decisions(data, formats):
                 for error in errors:
                     problem(where, f"input /{'/'.join(map(str, error.absolute_path))}: {error.message}")
             kinds.add("default" if is_default else "judged")
+            if isinstance(case["decision"], dict):
+                answers["default" if is_default else "judged"].append((where, case["decision"]))
         if kinds != {"default", "judged"}:
             problem(relative(directory), "a decision point needs a golden case that is judged and one that is not")
+            continue
+        plain = answers["default"][0][1]
+        for where, answer in answers["judged"]:
+            extra = sorted(set(answer) - set(plain))
+            if not extra:
+                continue
+            cut = {key: value for key, value in answer.items() if key not in extra}
+            if validators["output"].is_valid(cut):
+                problem(where, f"the output schema accepts this judged answer without {extra}")
+            dressed = plain | {key: answer[key] for key in extra}
+            if validators["output"].is_valid(dressed):
+                problem(where, f"the output schema accepts the default with this answer's {extra}")
     if problems:
         return
 

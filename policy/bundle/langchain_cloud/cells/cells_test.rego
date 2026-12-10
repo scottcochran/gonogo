@@ -192,7 +192,71 @@ test_the_profiles_are_the_vocabularys if {
 
 test_each_profile_has_exactly_these_tables[profile] if {
 	some profile in vocabulary.profiles
-	object.keys(profiles[profile]) == {"requirements", "emergency"}
+	object.keys(profiles[profile]) == {"requirements", "emergency", "thresholds"}
+}
+
+# ---- The verdict's thresholds (ADR 0030) -----------------------------------------
+
+# The cells of a profile's thresholds table: each key but the rows, and each
+# row of what always blocks under its name.
+threshold_cells_in_data contains [profile, key] if {
+	some profile, tables in profiles
+	some key, _ in tables.thresholds
+	key in {
+		"mode", "severity", "certainty", "min_tier",
+		"extracted_may_block", "baseline_may_block", "valid_for_hours",
+	}
+}
+
+threshold_cells_in_data contains [profile, sprintf("always/%s", [row.name])] if {
+	some profile, tables in profiles
+	some row in tables.thresholds.always
+}
+
+threshold_cells_tested contains [profile, cell] if {
+	some profile, cells in profiles_test.expected_thresholds
+	some cell, _ in cells
+}
+
+threshold_cells_tested contains [profile, sprintf("always/%s", [row[0]])] if {
+	some profile, rows in profiles_test.expected_always
+	some row in rows
+}
+
+test_every_threshold_cell_is_tested_and_the_reverse if {
+	count(threshold_cells_in_data) > 0
+	count(threshold_cells_tested) > 0
+	threshold_cells_in_data - threshold_cells_tested == set()
+	threshold_cells_tested - threshold_cells_in_data == set()
+}
+
+# The keys of a thresholds table are these, and no others: a new key needs
+# its cells above. A profile with no limits yet has the mode and the cap.
+test_each_thresholds_table_has_exactly_these_keys[profile] if {
+	some profile, keys in {
+		"travel": civilian_threshold_keys,
+		"camping": civilian_threshold_keys,
+		"event": civilian_threshold_keys,
+		"mission": {"mode", "valid_for_hours"},
+		"emergency-response": {"mode", "valid_for_hours"},
+	}
+	object.keys(profiles[profile].thresholds) == keys
+}
+
+civilian_threshold_keys := {
+	"mode", "severity", "certainty", "min_tier",
+	"extracted_may_block", "baseline_may_block", "valid_for_hours", "always",
+}
+
+# A profile added to the vocabulary needs a thresholds table, and a place in
+# the test above.
+test_every_profile_says_whether_it_has_limits if {
+	said := {profile |
+		some profile, cells in profiles_test.expected_thresholds
+		cells.mode in {"thresholds", "not-designed"}
+	}
+	count(said) == 5
+	said == {profile | some profile in vocabulary.profiles}
 }
 
 # ---- The emergency plan (ADR 0031) ----------------------------------------------

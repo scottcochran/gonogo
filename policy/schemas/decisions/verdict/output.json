@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verdict: decision",
+  "description": "The answer of data.langchain_cloud.verdict.decision (ADR 0030). The class, the rules that produced it, and all the evidence whatever the class: what blocks, what is short and every condition. The app copies these into the briefing's verdict, and valid_until beside it (ADR 0020).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["class", "rules", "blockers", "shortfalls", "conditions"],
+  "properties": {
+    "class": {
+      "enum": ["proceed", "insufficient-information", "do-not-proceed"],
+      "x-vocabulary": "vocabulary.verdicts"
+    },
+    "rules": {
+      "description": "The rules that produced the class: the rule of each blocker, or of each shortfall, or the positive rule. In one order.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/rule_id" }
+    },
+    "blockers": {
+      "description": "What blocks the plan: the loss of every way out first, then each blocking finding in the order the findings were sent.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule"],
+        "properties": {
+          "rule": { "$ref": "#/$defs/rule_id" },
+          "finding": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "shortfalls": {
+      "description": "What is missing or unsettled: a profile with no limits yet, a domain without enough sources, a part of the emergency plan, a finding that cannot be placed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule"],
+        "properties": {
+          "rule": { "$ref": "#/$defs/rule_id" },
+          "domain": {
+            "enum": [
+              "advisories",
+              "weather",
+              "hazards",
+              "access-and-traffic",
+              "health",
+              "security",
+              "seasonal-and-historical"
+            ],
+            "x-vocabulary": "vocabulary.domains"
+          },
+          "sources": {
+            "description": "The sources the domain is short of. The sufficiency decision says how each answered.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/source_id" }
+          },
+          "element": {
+            "description": "The part of the emergency plan that is missing.",
+            "enum": ["egress-primary", "egress-alternate", "hospital", "shelter", "station", "numbers", "check-ins"],
+            "x-vocabulary": "vocabulary.emergency_elements"
+          },
+          "finding": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "conditions": {
+      "description": "Findings that do not block and still matter, in the order the findings were sent. Code writes a turn-back trigger for each (ADR 0031).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding", "rule"],
+        "properties": {
+          "finding": { "$ref": "#/$defs/id" },
+          "rule": { "$ref": "#/$defs/rule_id" }
+        }
+      }
+    },
+    "valid_until": {
+      "description": "When the verdict expires: the earliest of the first expiry among the current findings, the time a source relied on stops being fresh, and the time of the decision plus the profile's cap (ADR 0020).",
+      "$ref": "#/$defs/time"
+    }
+  },
+  "$comment": "Every answer but the default carries the time it expires. The default cannot read the time, so it has none.",
+  "if": { "required": ["rules"], "properties": {"rules": {"const": ["verdict.default"]}} },
+  "then": { "properties": {"valid_until": {"not": {}}} },
+  "else": { "required": ["valid_until"] },
+  "$defs": {
+    "time": {
+      "description": "An instant in UTC, to the second, written with Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "format": "date-time"
+    },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+    "source_id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "maxLength": 128
+    }
+  }
+}

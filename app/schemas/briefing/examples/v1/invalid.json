@@ -34,6 +34,7 @@
    "why": "Conditions belong to every class (ADR 0030)."},
   {"name": "blocker-without-a-rule", "base": "assessed-do-not-proceed.json", "remove": ["/verdict/blockers/0/rule"], "rejects": ["required"], "at": "/verdict/blockers/0"},
   {"name": "shortfall-without-a-rule", "base": "assessed-do-not-proceed.json", "remove": ["/verdict/shortfalls/0/rule"], "rejects": ["required"], "at": "/verdict/shortfalls/0"},
+  {"name": "shortfall-with-a-part-that-is-not-one", "base": "assessed-do-not-proceed.json", "set": {"/verdict/shortfalls/1/element": "radio"}, "rejects": ["enum"], "at": "/verdict/shortfalls/1/element"},
   {"name": "condition-without-a-finding", "base": "assessed-proceed.json", "remove": ["/verdict/conditions/0/finding"], "rejects": ["required"], "at": "/verdict/conditions/0"},
   {"name": "condition-without-a-rule", "base": "assessed-proceed.json", "remove": ["/verdict/conditions/0/rule"], "rejects": ["required"], "at": "/verdict/conditions/0"},
   {"name": "verdict-named-by-no-rule", "base": "assessed-proceed.json", "set": {"/verdict/rules": []}, "rejects": ["minItems"], "at": "/verdict/rules"},

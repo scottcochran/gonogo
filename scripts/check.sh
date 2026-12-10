@@ -148,8 +148,18 @@ PY
   # minute still stops a rule that never finishes.
   limit=60s
 
-  "$opa" test --bundle --capabilities "$caps" --schema policy/schemas \
-    --fail-on-empty --var-values --timeout "$limit" policy/bundle policy/testdata
+  # The tests run without --var-values. That flag makes the runner keep the
+  # value of every variable at every step, to print beside a failure. The
+  # verdict's tests place hundreds of findings in one decision, and with the
+  # flag they take gigabytes of memory and minutes. So a failure prints the
+  # command that shows the values for one test.
+  if ! "$opa" test --bundle --capabilities "$caps" --schema policy/schemas \
+    --fail-on-empty --timeout "$limit" policy/bundle policy/testdata; then
+    echo "to see the values behind a failure, run that test alone:"
+    echo "  .tools/bin/opa test --bundle --capabilities $caps --schema policy/schemas \\"
+    echo "    --var-values --timeout $limit --run '<test name>' policy/bundle policy/testdata"
+    exit 1
+  fi
 
   # Every line of every rule and test must run. The canary directory is left
   # out: its rules are written to stay undefined.

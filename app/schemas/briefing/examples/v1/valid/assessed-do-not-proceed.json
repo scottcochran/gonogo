@@ -96,6 +96,14 @@
         "rule": "verdict.short.domain",
         "domain": "hazards",
         "sources": ["us-usgs-earthquakes"]
+      },
+      {
+        "rule": "verdict.short.emergency",
+        "element": "egress-primary"
+      },
+      {
+        "rule": "verdict.short.emergency",
+        "element": "egress-alternate"
       }
     ],
     "conditions": [

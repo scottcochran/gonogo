@@ -1,0 +1,175 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "travel",
+    "place": {
+      "country": "US"
+    },
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-airnow",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nps-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-nws-forecast",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-water",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T11:40:00Z",
+        "reported": "nothing"
+      }
+    ],
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": false
+        },
+        {
+          "role": "alternate",
+          "lost": false,
+          "independent": true
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 12000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": false
+    },
+    "check_ins": [
+      "2026-07-03T12:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ],
+    "findings": []
+  },
+  "decision": {
+    "class": "proceed",
+    "rules": [
+      "verdict.proceed"
+    ],
+    "blockers": [],
+    "shortfalls": [],
+    "conditions": [],
+    "valid_until": "2026-07-01T12:40:00Z"
+  }
+}
