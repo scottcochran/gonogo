@@ -15,17 +15,22 @@
 #   5. Policy (ADR 0027): the allowed built-ins, format, strict compile,
 #      the negation rule, lint, tests, full coverage, the bundle build and
 #      the built data against its schema
-#   6. GitHub Actions workflows (actionlint)
-#   7. Diagrams: the committed SVGs match what their sources generate
-#   8. Relative links in Markdown files resolve
-#   9. Shell script syntax, and shellcheck when it is installed
+#   6. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
+#      schemas are strict, their lists of names match the policy vocabulary,
+#      their valid examples pass and every invalid case is rejected by the
+#      rule it names
+#   7. GitHub Actions workflows (actionlint)
+#   8. Diagrams: the committed SVGs match what their sources generate
+#   9. Relative links in Markdown files resolve
+#  10. Shell script syntax, and shellcheck when it is installed
 #
 # A step whose inputs do not exist yet says so and passes. Helm, kubeconform
 # and event schema checks join when charts/ and schema/ have content.
 #
 # Requires: tofu, uv (for uvx), python3 and curl. OPA and Regal are fetched at
-# their pinned versions by scripts/get-policy-tools.sh. Written for bash 3.2,
-# the version macOS ships.
+# their pinned versions by scripts/get-policy-tools.sh. The schema check's
+# Python packages are pinned in scripts/check-schemas.py.lock. Written for
+# bash 3.2, the version macOS ships.
 
 set -euo pipefail
 
@@ -170,6 +175,19 @@ PY
     "$scratch/policy/data.json"
 else
   echo "no policy yet"
+fi
+
+step "Schemas"
+if ls app/schemas/*/*.schema.json >/dev/null 2>&1; then
+  # The schemas' lists of names are compared with the policy data as OPA
+  # built it, so this step needs the bundle the Policy step made.
+  if [ ! -f "$scratch/policy/data.json" ]; then
+    echo "the schema check needs the built policy data, and policy/bundle is missing" >&2
+    exit 1
+  fi
+  uv run --quiet --locked --script scripts/check-schemas.py --data "$scratch/policy/data.json"
+else
+  echo "no schemas yet"
 fi
 
 step "Workflows"

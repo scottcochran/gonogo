@@ -1,8 +1,9 @@
 name: Check
 
 # Runs the checks that need no cloud credentials: formatting, tofu validate,
-# module tests, topic specs, policy, workflows, diagrams, Markdown links and
-# shell scripts. The same script runs locally as scripts/check.sh (ADR 0002).
+# module tests, topic specs, policy, schemas, workflows, diagrams, Markdown
+# links and shell scripts. The same script runs locally as scripts/check.sh
+# (ADR 0002).
 #
 # The repository cannot enforce review, so a change to policy/ is made
 # visible instead: the job writes a notice on the run (ADR 0040).

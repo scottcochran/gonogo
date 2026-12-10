@@ -1,0 +1,332 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "jsonschema==4.26.0",
+#     "rfc3339-validator==0.1.4",
+# ]
+# ///
+"""check-schemas.py: hold the app's JSON Schemas to account.
+
+The plan, the finding and the briefing are contracts between the app, the
+policy and the web app (ADR 0017, 0019, 0020). A schema that quietly accepts
+too much is worse than none, and a schema can lose a rule without any valid
+document noticing. So this script checks the schemas themselves, then proves
+on examples that each rule still rejects what it should.
+
+Usage:
+  uv run --locked --script scripts/check-schemas.py --data <dir>/data.json
+
+<dir>/data.json is the policy bundle's data as OPA built it, written by
+scripts/build-policy.sh. scripts/check.sh runs both.
+
+Checks, in order:
+  1. Every schema is valid draft 2020-12, is named and identified to match
+     its path, and refers only to schemas in this repository.
+  2. Every schema is strict: an object allows no undeclared key, an array
+     says what it holds, and only formats this script enforces are used.
+  3. Every list of names (enum or const) equals the policy vocabulary's list,
+     or says which outside standard fixes it.
+  4. Every valid example passes.
+  5. Every invalid case is rejected, by the rule it names, at the place it
+     names, and by nothing else. A case is one valid example with one change,
+     so it cannot be rejected for an unrelated reason or fail to parse.
+  6. Every required key, in every schema, is removed by some case. A key that
+     stops being required then fails a case; a new one needs a case.
+
+The versions above are pinned, with hashes, in check-schemas.py.lock. To move
+them, edit the list and run: uv lock --script scripts/check-schemas.py
+"""
+
+import argparse
+import copy
+import json
+import pathlib
+import re
+import sys
+
+from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import SchemaError
+from referencing import Registry, Resource
+from referencing.exceptions import Unresolvable
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCHEMAS = ROOT / "app" / "schemas"
+DRAFT = "https://json-schema.org/draft/2020-12/schema"
+FILE_NAME = re.compile(r"^(?P<name>[a-z][a-z0-9-]*)\.v(?P<version>[1-9][0-9]*)\.schema\.json$")
+ENFORCED_FORMATS = {"date", "date-time"}
+
+# Where a keyword's value holds further schemas, and in what shape.
+ONE = {"not", "if", "then", "else", "items", "contains", "additionalProperties", "propertyNames",
+       "unevaluatedItems", "unevaluatedProperties"}
+MANY = {"allOf", "anyOf", "oneOf", "prefixItems"}
+NAMED = {"properties", "$defs", "patternProperties", "dependentSchemas"}
+# A schema under one of these is a test, not a rule: a key it "requires" is a
+# condition being asked about.
+TESTS = {"if", "not", "contains"}
+
+problems = []
+
+
+def problem(where, message):
+    problems.append(f"{where}: {message}")
+
+
+def relative(path):
+    return path.relative_to(ROOT).as_posix()
+
+
+def walk(schema, pointer="", test=False):
+    """Yield (pointer, subschema, is_a_test) for every schema in a document."""
+    if not isinstance(schema, dict):
+        return
+    yield pointer, schema, test
+    for keyword, value in schema.items():
+        inner = test or keyword in TESTS
+        here = f"{pointer}/{keyword}"
+        if keyword in ONE:
+            yield from walk(value, here, inner)
+        elif keyword in MANY:
+            for index, item in enumerate(value):
+                yield from walk(item, f"{here}/{index}", inner)
+        elif keyword in NAMED:
+            for name, item in value.items():
+                yield from walk(item, f"{here}/{name}", inner)
+
+
+def tokens(pointer):
+    if pointer == "":
+        return []
+    if not pointer.startswith("/"):
+        raise ValueError(f"not a JSON pointer: {pointer!r}")
+    return [t.replace("~1", "/").replace("~0", "~") for t in pointer[1:].split("/")]
+
+
+def step(node, token):
+    return node[int(token)] if isinstance(node, list) else node[token]
+
+
+def remove(document, pointer):
+    *parents, last = tokens(pointer)
+    node = document
+    for token in parents:
+        node = step(node, token)
+    del node[int(last) if isinstance(node, list) else last]
+
+
+def put(document, pointer, value):
+    """Set the value at a pointer. A last token of "-" appends to a list."""
+    *parents, last = tokens(pointer)
+    node = document
+    for token in parents:
+        node = step(node, token)
+    if isinstance(node, list):
+        if last == "-":
+            node.append(value)
+        else:
+            node[int(last)] = value
+    else:
+        node[last] = value
+
+
+def vocabulary(data, path):
+    """The list a vocabulary path names, or None. A scale is its order, then
+    the levels that have no rank."""
+    node = data
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    if isinstance(node, dict) and set(node) == {"order", "unranked"}:
+        return node["order"] + node["unranked"]
+    return node if isinstance(node, list) else None
+
+
+def leaves(error):
+    """An error and every error beneath it."""
+    yield error
+    for inner in error.context or []:
+        yield from leaves(inner)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Check the JSON Schemas in app/schemas.")
+    parser.add_argument("--data", required=True, type=pathlib.Path,
+                        help="the built policy data, from scripts/build-policy.sh")
+    args = parser.parse_args()
+    data = json.loads(args.data.read_text(encoding="utf-8"))["langchain_cloud"]
+
+    # A format is only enforced when its checker is installed. Without this,
+    # a missing dependency would switch the check off without a sound.
+    formats = FormatChecker()
+    missing = ENFORCED_FORMATS - set(formats.checkers)
+    if missing:
+        sys.exit(f"no checker installed for the formats: {sorted(missing)}")
+
+    # 1. Load, name and identify.
+    schemas = {}  # $id -> (path, schema)
+    for path in sorted(SCHEMAS.rglob("*.schema.json")):
+        where = relative(path)
+        match = FILE_NAME.match(path.name)
+        if not match:
+            problem(where, "name it <name>.v<N>.schema.json")
+            continue
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        expected = f"urn:langchain-cloud:schema:{match['name']}:v{match['version']}"
+        if schema.get("$schema") != DRAFT:
+            problem(where, f'"$schema" must be {DRAFT}')
+        if schema.get("$id") != expected:
+            problem(where, f'"$id" must be {expected}')
+            continue
+        try:
+            Draft202012Validator.check_schema(schema)
+        except SchemaError as error:
+            problem(where, f"not a valid schema: {error.message}")
+            continue
+        schemas[expected] = (path, schema)
+    if not schemas:
+        sys.exit("no schemas found in app/schemas")
+    by_directory = {}
+    for path, _ in schemas.values():
+        by_directory.setdefault(path.parent, []).append(path)
+    for directory, paths in by_directory.items():
+        if len(paths) > 1 and len({FILE_NAME.match(p.name)["name"] for p in paths}) > 1:
+            problem(relative(directory), "one schema per directory, so its examples have one owner")
+
+    registry = Registry().with_resources(
+        (identifier, Resource.from_contents(schema)) for identifier, (_, schema) in schemas.items()
+    )
+
+    # 2 and 3. Strictness and names. Also note where every required key is.
+    required = {}  # (id of the subschema, key) -> where it is written
+    for identifier, (path, schema) in schemas.items():
+        resolver = registry.resolver(base_uri=identifier)
+        for pointer, sub, test in walk(schema):
+            where = f"{relative(path)}#{pointer}"
+            if sub.get("type") == "object" and sub.get("additionalProperties") is not False:
+                problem(where, 'an object must set "additionalProperties": false')
+            if sub.get("type") == "array" and "items" not in sub and "prefixItems" not in sub:
+                problem(where, 'an array must say what it holds, with "items"')
+            if "format" in sub and sub["format"] not in ENFORCED_FORMATS:
+                problem(where, f'the format {sub["format"]!r} is not enforced; use a pattern')
+            if "$ref" in sub:
+                try:
+                    resolver.lookup(sub["$ref"])
+                except Unresolvable:
+                    problem(where, f'"$ref" does not resolve: {sub["$ref"]}')
+
+            names = sub.get("enum") if "enum" in sub else None
+            if names is None and isinstance(sub.get("const"), str):
+                names = [sub["const"]]
+            listed, fixed = sub.get("x-vocabulary"), sub.get("x-fixed-by")
+            if names is None:
+                if listed is not None or fixed is not None:
+                    problem(where, "x-vocabulary and x-fixed-by belong beside an enum or a const")
+            elif (listed is None) == (fixed is None):
+                problem(where, "a list of names needs x-vocabulary or x-fixed-by, and not both")
+            elif listed is not None:
+                expected = vocabulary(data, listed)
+                if expected is None:
+                    problem(where, f"the policy data has no list at {listed}")
+                elif "enum" in sub and names != expected:
+                    problem(where, f"the enum differs from {listed}: {names} is not {expected}")
+                elif "enum" not in sub and names[0] not in expected:
+                    problem(where, f"{names[0]!r} is not in {listed}: {expected}")
+            elif not isinstance(fixed, str) or not fixed.strip():
+                problem(where, "x-fixed-by must name the standard that fixes the list")
+
+            if not test:
+                for key in sub.get("required", []):
+                    required[(id(sub), key)] = f"{where}/required: {key}"
+    if problems:
+        return
+
+    # 4. Valid examples.
+    validators = {}
+    examples = cases = 0
+    for identifier, (path, schema) in schemas.items():
+        directory = path.parent / "examples" / f"v{FILE_NAME.match(path.name)['version']}"
+        if schema.get("not") == {}:
+            if directory.exists():
+                problem(relative(directory), "this schema is not a document type; it has no examples")
+            continue
+        validator = Draft202012Validator(schema, registry=registry, format_checker=formats)
+        validators[identifier] = (validator, directory)
+        valid = sorted((directory / "valid").glob("*.json"))
+        if not valid:
+            problem(relative(directory / "valid"), "no valid example")
+        for example in valid:
+            examples += 1
+            document = json.loads(example.read_text(encoding="utf-8"))
+            for error in validator.iter_errors(document):
+                problem(relative(example), f"/{'/'.join(map(str, error.absolute_path))}: {error.message}")
+    if problems:
+        return
+
+    # 5. Invalid cases.
+    covered = set()
+    for validator, directory in validators.values():
+        listing = directory / "invalid.json"
+        if not listing.exists():
+            problem(relative(listing), "no invalid cases")
+            continue
+        seen = set()
+        for case in json.loads(listing.read_text(encoding="utf-8")):
+            cases += 1
+            where = f"{relative(listing)}: {case.get('name', '(unnamed)')}"
+            extra = set(case) - {"name", "why", "base", "remove", "set", "rejects", "at"}
+            lacking = {"name", "base", "rejects", "at"} - set(case)
+            if extra or lacking:
+                problem(where, f"unknown keys {sorted(extra)}, missing keys {sorted(lacking)}")
+                continue
+            if case["name"] in seen:
+                problem(where, "two cases share this name")
+            seen.add(case["name"])
+            base = json.loads((directory / "valid" / case["base"]).read_text(encoding="utf-8"))
+            document = copy.deepcopy(base)
+            try:
+                for pointer in case.get("remove", []):
+                    remove(document, pointer)
+                for pointer, value in case.get("set", {}).items():
+                    if pointer == "":
+                        document = copy.deepcopy(value)
+                    else:
+                        put(document, pointer, value)
+            except (KeyError, IndexError, ValueError, TypeError) as error:
+                problem(where, f"the change does not apply to {case['base']}: {error!r}")
+                continue
+            if document == base:
+                problem(where, "the change leaves the example as it was")
+                continue
+            errors = list(validator.iter_errors(document))
+            found = {(str(e.validator), "/".join(map(str, e.absolute_path))) for e in errors}
+            wanted = {(keyword, "/".join(tokens(case["at"]))) for keyword in case["rejects"]}
+            if not errors:
+                problem(where, "accepted, and it must be rejected")
+            elif found != wanted:
+                problem(where, f"rejected by {sorted(found)}, expected {sorted(wanted)}")
+            for error in errors:
+                for leaf in leaves(error):
+                    if leaf.validator == "required":
+                        for key in leaf.validator_value:
+                            if key not in leaf.instance:
+                                covered.add((id(leaf.schema), key))
+    if problems:
+        return
+
+    # 6. Every required key has a case.
+    for key, where in sorted(required.items(), key=lambda item: item[1]):
+        if key not in covered:
+            problem(where, "no invalid case removes this required key")
+    if problems:
+        return
+
+    print(f"{len(schemas)} schemas, {examples} valid examples, {cases} invalid cases, "
+          f"{len(required)} required keys each with a case")
+
+
+if __name__ == "__main__":
+    main()
+    if problems:
+        for line in problems:
+            print(line, file=sys.stderr)
+        sys.exit(f"{len(problems)} problem(s) in the schemas")

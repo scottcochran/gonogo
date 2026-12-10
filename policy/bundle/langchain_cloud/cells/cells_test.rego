@@ -61,6 +61,36 @@ expected_vocabulary := {
 	"roles": ["intake", "extract", "classify", "narrate"],
 	"admission_stages": ["request", "plan", "envelope"],
 	"release_outcomes": ["release", "regenerate", "release-without-summary", "withhold"],
+	"reports": ["findings", "nothing"],
+	"emergency_reasons": ["phrase-matched", "label-confirmed"],
+	"failure_reasons": ["policy-unavailable"],
+	"route_roles": ["primary", "alternate"],
+	"facilities": ["hospital", "shelter", "station"],
+	"labels": [
+		"emergency-in-progress",
+		"out-of-scope",
+		"abusive",
+		"instruction-override",
+		"claims-safety",
+		"unmarked-background",
+	],
+	"suggestible_labels": [
+		"emergency-in-progress",
+		"out-of-scope",
+		"abusive",
+		"instruction-override",
+		"claims-safety",
+	],
+	"clouds": ["aws", "gcp", "azure"],
+	"decision_points": [
+		"admission",
+		"prompt",
+		"sources.plan",
+		"sources.sufficiency",
+		"emergency",
+		"verdict",
+		"release",
+	],
 }
 
 test_each_vocabulary_list_is_as_expected[name] if {
@@ -71,6 +101,15 @@ test_each_vocabulary_list_is_as_expected[name] if {
 test_the_vocabulary_has_no_untested_list if {
 	count(expected_vocabulary) > 0
 	object.keys(vocabulary) == object.keys(expected_vocabulary)
+}
+
+# A role may raise a concern, never invent one: what it may suggest is a
+# subset of the labels (ADR 0028). The one label left out is typed here.
+test_a_role_may_suggest_every_label_but_one if {
+	labels := {label | some label in vocabulary.labels}
+	suggestible := {label | some label in vocabulary.suggestible_labels}
+	suggestible - labels == set()
+	labels - suggestible == {"unmarked-background"}
 }
 
 test_the_contract_version_is_stated if {

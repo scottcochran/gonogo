@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langchain-cloud:schema:common:v1",
+  "title": "Shared definitions",
+  "description": "Types the other schemas share: times, identifiers and geometry. It is not a document type, so nothing validates against its root.",
+  "not": {},
+  "$defs": {
+    "absent": {
+      "description": "Never valid. A property that points here must be left out.",
+      "not": {}
+    },
+    "text": {
+      "description": "Text that is not empty and not only spaces.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "time": {
+      "description": "An instant in UTC, to the second, always written with Z. One spelling per instant, so two times sort as text in clock order. A local time zone, where one matters, is a separate field.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "format": "date-time"
+    },
+    "date": {
+      "description": "A calendar date.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "format": "date"
+    },
+    "link": {
+      "description": "A web address, https only.",
+      "type": "string",
+      "pattern": "^https://[^\\s/]+(/\\S*)?$"
+    },
+    "sha256": {
+      "description": "A SHA-256 hash in lower-case hexadecimal.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "description": "A short lower-case identifier. It is unique among its own kind within one document; code checks that, a schema cannot.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "source_id": {
+      "description": "A source's id in the registry, such as us-nws-alerts (ADR 0021).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "rule_id": {
+      "description": "The id of a policy rule: the decision point, then the rule, joined by dots, such as verdict.default (ADR 0030).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "maxLength": 128
+    },
+    "position": {
+      "description": "Longitude then latitude, in degrees, WGS 84 (RFC 7946). No altitude.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -90, "maximum": 90 }
+      ]
+    },
+    "path": {
+      "description": "The positions of a line: at least two.",
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/position" }
+    },
+    "ring": {
+      "description": "A closed ring of a polygon: at least four positions, the last equal to the first. Code checks that it closes.",
+      "type": "array",
+      "minItems": 4,
+      "items": { "$ref": "#/$defs/position" }
+    },
+    "rings": {
+      "description": "The rings of one polygon: its outline, then any holes.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ring" }
+    },
+    "polygons": {
+      "description": "The rings of several polygons.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/rings" }
+    },
+    "point": {
+      "description": "A GeoJSON point (RFC 7946).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "const": "Point", "x-fixed-by": "RFC 7946" },
+        "coordinates": { "$ref": "#/$defs/position" }
+      }
+    },
+    "line": {
+      "description": "A GeoJSON line (RFC 7946).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "const": "LineString", "x-fixed-by": "RFC 7946" },
+        "coordinates": { "$ref": "#/$defs/path" }
+      }
+    },
+    "geometry": {
+      "description": "A GeoJSON geometry (RFC 7946): a point, a line or an area. The type says which shape the coordinates must have.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "enum": ["Point", "LineString", "Polygon", "MultiPolygon"], "x-fixed-by": "RFC 7946" },
+        "coordinates": {}
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "Point", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/position" } } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "LineString", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/path" } } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "Polygon", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/rings" } } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "MultiPolygon", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/polygons" } } }
+        }
+      ]
+    },
+    "area": {
+      "description": "A GeoJSON area (RFC 7946): a polygon or several.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "enum": ["Polygon", "MultiPolygon"], "x-fixed-by": "RFC 7946" },
+        "coordinates": {}
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "Polygon", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/rings" } } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "MultiPolygon", "x-fixed-by": "RFC 7946" } } },
+          "then": { "properties": { "coordinates": { "$ref": "#/$defs/polygons" } } }
+        }
+      ]
+    }
+  }
+}

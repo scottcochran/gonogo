@@ -1,0 +1,37 @@
+{
+  "id": "nps-road-closure",
+  "source": {
+    "id": "us-nps-alerts",
+    "tier": 1
+  },
+  "kind": "closure",
+  "domain": "access-and-traffic",
+  "category": "Transport",
+  "severity": "Severe",
+  "urgency": "Immediate",
+  "certainty": "Observed",
+  "response": "Avoid",
+  "area": {
+    "name": "Bear Lake Road beyond Moraine Park",
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [-105.602, 40.34],
+        [-105.623, 40.32],
+        [-105.6458, 40.312]
+      ]
+    }
+  },
+  "issued": "2026-07-16T14:00:00Z",
+  "fetched": "2026-07-18T02:00:41Z",
+  "headline": "Bear Lake Road closed beyond Moraine Park",
+  "link": "https://parks.example/romo/alerts/bear-lake-road",
+  "evidence": {
+    "sha256": "9f057b25d2ee8353d31baa81b47c3cd1dfd292a9bf2e23e6ddd1811f72afe6a4",
+    "location": "s3://langchain-cloud-evidence-aws/us-nps-alerts/9f057b25d2ee8353d31baa81b47c3cd1dfd292a9bf2e23e6ddd1811f72afe6a4.json"
+  },
+  "method": "extracted",
+  "quote": "Bear Lake Road is closed to all vehicles beyond the Moraine Park turnoff until further notice.",
+  "relation": "on-plan",
+  "meets": ["ingress", "egress"]
+}
