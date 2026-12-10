@@ -244,8 +244,11 @@ step "Markdown links"
 python3 - <<'PY'
 # Every relative link in a tracked Markdown file must point at a file or
 # directory that exists. Web links and in-page anchors are not checked.
-import pathlib, re, subprocess, sys
-files = subprocess.run(["git", "ls-files", "*.md"], capture_output=True, text=True, check=True).stdout.split()
+# Names are read apart by NUL and link targets are decoded, so a file with a
+# space in its name is checked, and a link to it written with %20 is found.
+import pathlib, re, subprocess, sys, urllib.parse
+listed = subprocess.run(["git", "ls-files", "-z", "*.md"], capture_output=True, text=True, check=True).stdout
+files = [name for name in listed.split("\0") if name]
 link = re.compile(r"\]\(([^)\s]+)\)")
 broken = []
 for f in files:
@@ -254,7 +257,7 @@ for f in files:
     for target in link.findall(text):
         if re.match(r"[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
             continue
-        path = target.split("#", 1)[0]
+        path = urllib.parse.unquote(target.split("#", 1)[0])
         if path and not (base / path).exists():
             broken.append(f"{f}: {target}")
 for b in broken:
