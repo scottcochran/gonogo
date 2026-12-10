@@ -1,8 +1,11 @@
 name: Check
 
 # Runs the checks that need no cloud credentials: formatting, tofu validate,
-# module tests, topic specs, workflows, diagrams, Markdown links and shell
-# scripts. The same script runs locally as scripts/check.sh (ADR 0002).
+# module tests, topic specs, policy, workflows, diagrams, Markdown links and
+# shell scripts. The same script runs locally as scripts/check.sh (ADR 0002).
+#
+# The repository cannot enforce review, so a change to policy/ is made
+# visible instead: the job writes a notice on the run (ADR 0040).
 
 on:
   pull_request:
@@ -25,6 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Two commits, so the policy step below can compare with the parent.
+          fetch-depth: 2
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
@@ -32,6 +37,22 @@ jobs:
           tofu_wrapper: false
 
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - name: Note a change to policy
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD -- policy/ platform/versions.yaml | head -n 50)"
+          if [ -n "$changed" ]; then
+            echo "::notice title=Policy changed::This change touches policy. Thresholds, requirements and prompts decide verdicts: review it as carefully as code (ADR 0030, ADR 0040)."
+            {
+              echo "### Policy changed"
+              echo
+              echo "Review these as carefully as code (ADR 0030, ADR 0040):"
+              echo
+              printf '%s\n' "$changed" | while IFS= read -r file; do
+                echo "- $file"
+              done
+            } >>"$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Run checks
         run: scripts/check.sh
