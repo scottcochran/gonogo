@@ -17,15 +17,16 @@ What a model is needed for is narrower: understanding a request in plain languag
 
 | Stage | Done by | Does |
 | --- | --- | --- |
-| Admit | Policy | Quotas, scope, and the emergency check ([0031](0031-emergency-planning-policy.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)) |
+| Admit | Policy | Quotas, scope, and the emergency check ([0031](0031-emergency-planning-policy.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). Asked again once the plan exists, for the profile's limits and margins, and once the envelope exists, for its size ([0026](0026-policy-engine-opa-sidecar.md)) |
 | Intake | Model, then the user | Turns the request into a plan ([0017](0017-plan-model-and-assessment-envelope.md)). Interrupts to ask for what is missing |
 | Route | Code, then the user | Geocodes and routes ([0024](0024-geocoding-and-routes-on-open-data.md)). Interrupts for the user to confirm the route |
 | Envelope | Code | Builds the envelope from the plan and policy margins |
 | Source plan | Policy | Lists the sources to ask ([0029](0029-source-requirements-policy.md)) |
 | Fan-out | Specialists, in parallel | One subgraph per domain fetches and extracts |
 | Sufficiency | Policy | Judges what came back, per domain |
-| Verdict | Policy | Sets the class and conditions ([0030](0030-verdict-thresholds.md)) |
-| Emergency plan | Code and policy | Builds the plan and checks its required parts ([0031](0031-emergency-planning-policy.md)) |
+| Emergency plan | Code and policy | Builds the egress options, facilities and numbers, and checks the required parts ([0031](0031-emergency-planning-policy.md)) |
+| Verdict | Policy | Sets the class and conditions ([0030](0030-verdict-thresholds.md)). Reads the sufficiency and emergency decisions |
+| Triggers | Code | Writes one turn-back trigger for each condition on the verdict ([0031](0031-emergency-planning-policy.md)) |
 | Narrate | Model | Writes the summary from findings and the verdict |
 | Release | Policy | Checks the briefing before it is shown ([0028](0028-prompts-and-guardrails-as-policy.md)) |
 | Package | Code | Stores the briefing ([0020](0020-briefing-contract.md)) |

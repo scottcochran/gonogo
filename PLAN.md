@@ -14,12 +14,14 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md). This file kee
 
 ## Current state
 
-Status snapshot, 2026-12-09:
+Status snapshot, 2026-12-10:
 
 - Phase 0 is done: the ADRs and the repository skeleton.
-- Nothing is deployed. No cloud resources exist for this project.
-- ADRs 0001 to 0007 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
-- ADRs 0016 to 0040, added 2026-12-10, define the advisory application. All are Proposed, and are to be confirmed before their phase. No application, policy or web code exists yet.
+- Phase 1 is done: the three `bootstrap/<cloud>` layers were applied and verified, then torn down.
+- Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)).
+- ADRs 0001 to 0007 and 0015 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
+- ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7. The rest are Proposed, and are to be confirmed before their phase.
+- Phase 7 has started. No application, policy or web code exists yet.
 
 ## Design decisions
 
@@ -50,11 +52,11 @@ Status snapshot, 2026-12-09:
 | Untrusted text | Structured fields decide; tool-less extraction with verified quotes; raise a severity, never lower one | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |
 | Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
 | Baselines | Seasonal and historical context from named catalogues, counted by code, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
-| Policy engine | An OPA sidecar asked at seven fixed points; time passed in; fail closed | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
+| Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
 | Policy bundle | `policy/` built into a second image, `agents-policy`, pinned by digest; the digest on every briefing | [0027](docs/adr/0027-policy-bundle-as-a-second-image.md) |
 | Prompts and guardrails | Prompts are bundle data; guardrails are rules over signals from code and a classifier; any model may suggest a negative label, and the classifier and policy still decide | [0028](docs/adr/0028-prompts-and-guardrails-as-policy.md) |
 | Source requirements | Per profile, domain and lead time; "answered" is strict; the most severe current reading wins | [0029](docs/adr/0029-source-requirements-policy.md) |
-| Verdicts | `proceed`, `insufficient-information`, `do-not-proceed`; default insufficient; negative evaluated first | [0030](docs/adr/0030-verdict-thresholds.md) |
+| Verdicts | `proceed`, `insufficient-information`, `do-not-proceed`; default insufficient; negative evaluated first; `mission` and `emergency-response` held at insufficient | [0030](docs/adr/0030-verdict-thresholds.md) |
 | Emergency planning | A required emergency plan in every briefing; an emergency in progress short-circuits the graph | [0031](docs/adr/0031-emergency-planning-policy.md) |
 | Web app | A static TypeScript progressive web app, built into the app image and served by the api | [0032](docs/adr/0032-web-app-served-by-the-api.md) |
 | Public entry | Each cloud at its own name behind one gateway; the web app picks a healthy cloud | [0033](docs/adr/0033-public-entry-and-client-side-cloud-selection.md) |
@@ -90,7 +92,7 @@ Status snapshot, 2026-12-09:
 ## Phases
 
 0. **Design and skeleton.** Done. ADRs 0001 to 0014, the repository layout, and the conventions in CLAUDE.md.
-1. **Networks and clusters.** `bootstrap/<cloud>` for all three: state, registry, network with a fixed egress IP, cluster with `system`, `kafka` and `apps` node pools, CI identity. Done when `kubectl get nodes` works in all three contexts and each egress IP is an output. Confirm the cost estimate first.
+1. **Networks and clusters.** Done. Applied and verified in all three clouds, then torn down. Found on the way: GKE could not start nodes in `us-east5`, so GCP moved to `us-east1` ([0015](docs/adr/0015-gcp-in-us-east1.md)); node types were fitted to what each account can launch; Kubernetes is pinned to 1.36 in all three. `bootstrap/<cloud>` for all three: state, registry, network with a fixed egress IP, cluster with `system`, `kafka` and `apps` node pools, CI identity. Done when `kubectl get nodes` works in all three contexts and each egress IP is an output. Confirm the cost estimate first.
 2. **Kafka in each cloud.** Strimzi and a KRaft `Kafka` in each cluster, internal TLS listener, topic spec and schema, `KafkaTopic` rendering. Done when a test client in each cloud produces to and consumes from `shared.test.ping.v1`.
 3. **The mesh.** External listeners with allowlists, `KafkaUser mm2-<target>` on each source, `sync-mm2-certs.sh`, `KafkaMirrorMaker2` in each cloud. Done when a record produced to `shared.test.ping.v1` in each cloud appears as `<alias>.shared.test.ping.v1` in the other two, no doubly prefixed topic exists, and the rotation runbook has been run once.
 4. **The app.** `app/` with the supervisor graph, api and worker; image push to three registries; `charts/agents`. Confirm 0008 and 0009 first, and 0016, 0018 and 0039, which change what events may carry. Done when a run started in each cloud is visible in the read model of all three.
@@ -99,7 +101,7 @@ Status snapshot, 2026-12-09:
 
 Phases 7 to 12 build the advisory application. Phases 7 to 9 need nothing deployed and can run beside phases 1 to 3.
 
-7. **Contracts and policy, offline.** Schemas for the plan, the finding and the briefing; `policy/` with its tests in `scripts/check.sh`. Confirm 0017, 0019, 0020 and 0026 to 0031 first. Done when every threshold and requirement table has a passing test for each cell.
+7. **Contracts and policy, offline.** Schemas for the plan, the finding and the briefing; `policy/` with its tests in `scripts/check.sh`. 0017, 0019, 0020 and 0026 to 0031 were confirmed on 2026-12-10, after the gaps the build needs were settled in them. Done when every threshold and requirement table has a passing test for each cell.
 8. **Sources.** `sources/` with its schema, the adapters, recorded fixtures and baselines. Confirm 0021, 0022, 0023 and 0025 first. Done when every registered source answers from each cloud's egress address or is recorded as blocked.
 9. **The assessment graph.** The pipeline run locally against fixtures, with the scenario suite. Confirm 0040 first. Done when one fixture plan gives the same verdict and policy digest in all three clouds, and stopping OPA or blocking a required source gives the fail-closed outcome.
 10. **Routes and storage.** The `services` node pool, the router and gazetteer, the evidence, tile and download buckets. Confirm 0024 first, and update the cost estimate. Done when a route with an alternate is returned in each cloud and no shared event carries user content.
@@ -122,7 +124,7 @@ For the advisory application:
 - The speech server image: the candidate has one maintainer and no stable release in a year ([0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md)).
 - A challenge for anonymous users, on top of quotas ([0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 - Coverage beyond the United States in the first source catalogue ([0021](docs/adr/0021-source-registry.md)).
-- What `do-not-proceed` means for the `emergency-response` and `mission` profiles, whose teams go towards hazards ([0030](docs/adr/0030-verdict-thresholds.md)).
+- What `do-not-proceed` means for the `emergency-response` and `mission` profiles, whose teams go towards hazards. Both are held at `insufficient-information` until a new ADR decides ([0030](docs/adr/0030-verdict-thresholds.md)).
 - The retention period for plans and briefings ([0039](docs/adr/0039-privacy-and-retention.md)).
 - Whether to commission an outside accessibility audit before the app is opened to the public ([0038](docs/adr/0038-accessible-themed-responsive-interface.md)).
 - Who may approve a change to policy, given that the repository cannot enforce review ([0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).

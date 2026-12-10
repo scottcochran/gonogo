@@ -1,6 +1,6 @@
 # 0020. The briefing: one document, every surface renders from it
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -18,22 +18,28 @@ A briefing is also evidence. Someone may ask later why the app said what it said
 | `verdict` | The class ([0030](0030-verdict-thresholds.md)), its conditions, and the ids of the policy rules that produced it |
 | `summary` | The narrated explanation. The only model-written prose |
 | `findings` | Every finding that met the envelope ([0019](0019-findings-in-cap-vocabulary.md)), grouped by domain |
-| `sources` | The ledger: each source asked, and whether it `answered`, was `empty`, `stale`, `unreachable` or `not-covered` ([0029](0029-source-requirements-policy.md)) |
+| `sources` | The ledger: each source asked, and whether it `answered`, was `empty`, `stale`, `unreachable` or `not-covered` ([0029](0029-source-requirements-policy.md)). `link-only` sources ([0021](0021-source-registry.md)) are listed too, for the user to check by hand |
 | `plan`, `envelope` | What was asked and what was assessed ([0017](0017-plan-model-and-assessment-envelope.md)) |
 | `routes` | Ingress and egress, with alternates ([0024](0024-geocoding-and-routes-on-open-data.md)) |
 | `emergency_plan` | As policy requires for the profile ([0031](0031-emergency-planning-policy.md)) |
-| `provenance` | The policy digest ([0027](0027-policy-bundle-as-a-second-image.md)), decision ids, model ids, the cloud, and the app version |
+| `provenance` | The policy digest ([0027](0027-policy-bundle-as-a-second-image.md)) and contract version ([0026](0026-policy-engine-opa-sidecar.md)), decision ids, model ids, the cloud, and the app version |
 | `generated`, `valid_until` | When it was made and when it stops being reliable |
 
 **The verdict is not prose.** The class and conditions are fields set by policy. The summary explains them and is checked against them before release ([0028](0028-prompts-and-guardrails-as-policy.md)). If the two disagree, the briefing is not released.
 
-**`valid_until` is computed, not chosen.** It is the earliest of: the first expiry among the findings relied on, the shortest maximum age among the sources relied on ([0029](0029-source-requirements-policy.md)), and a cap from policy. After it, the web app marks the briefing as out of date.
+**`valid_until` is computed, not chosen.** The verdict decision returns it ([0030](0030-verdict-thresholds.md)). It is the earliest of three times:
+
+- the first `expires` among the findings in the briefing;
+- for each source relied on, the time its result was fetched plus its maximum age ([0029](0029-source-requirements-policy.md));
+- the time of the decision plus a cap from policy.
+
+A source is relied on when its answer counted towards sufficiency. After `valid_until`, the web app marks the briefing as out of date.
 
 **Fixed text is rendered from templates.** The verdict sentence, the emergency instructions and the standing notices come from the policy bundle. The spoken version reads those templates and the summary. No second model call rewrites the briefing for speech or for print.
 
 **The briefing is stored in the home cloud** ([0010](0010-agent-state-per-cloud-checkpointer.md)), in Postgres, and served at `GET /runs/{id}/briefing` to the holder of the run's token ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). It is never put on a Kafka topic ([0039](0039-privacy-and-retention.md)).
 
-**The schema is versioned** like event types ([0008](0008-event-envelope-cloudevents-json.md)): additive changes within a version, a new version for a breaking one. Downloaded files name the version they were made with.
+**The schema is versioned** like event types ([0008](0008-event-envelope-cloudevents-json.md)): the version is in the file name (`briefing.v1.schema.json`), with additive changes within a version and a new version for a breaking one. Downloaded files name the version they were made with.
 
 ## Consequences
 
@@ -57,4 +63,4 @@ A briefing is also evidence. Someone may ask later why the app said what it said
 
 ## References
 
-- [0017](0017-plan-model-and-assessment-envelope.md), [0019](0019-findings-in-cap-vocabulary.md), [0028](0028-prompts-and-guardrails-as-policy.md), [0029](0029-source-requirements-policy.md), [0030](0030-verdict-thresholds.md), [0031](0031-emergency-planning-policy.md), [0039](0039-privacy-and-retention.md)
+- [0017](0017-plan-model-and-assessment-envelope.md), [0019](0019-findings-in-cap-vocabulary.md), [0021](0021-source-registry.md), [0026](0026-policy-engine-opa-sidecar.md), [0028](0028-prompts-and-guardrails-as-policy.md), [0029](0029-source-requirements-policy.md), [0030](0030-verdict-thresholds.md), [0031](0031-emergency-planning-policy.md), [0039](0039-privacy-and-retention.md)

@@ -30,6 +30,8 @@ The app gives advice that touches personal safety. A wrong "go" is worse than no
 | `mission` | An organised task by a team with a set objective, such as a survey or a delivery |
 | `emergency-response` | A team going towards an incident |
 
+The last two are held for now. Their verdict is always `insufficient-information` until their limits are designed ([0030](0030-verdict-thresholds.md)). They still get findings and an emergency plan.
+
 **It is a planning aid.**
 
 - It reports and cites what registered sources say. It does not predict.

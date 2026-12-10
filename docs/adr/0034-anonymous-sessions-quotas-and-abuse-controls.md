@@ -27,7 +27,7 @@ That has three consequences the rest of the design did not have to face:
 | Session | A second random token the web app keeps on the device, used only to count requests. It names no person |
 | Deleting | The token holder can delete a run at any time ([0039](0039-privacy-and-retention.md)) |
 
-**Quotas are policy data,** in the profile part of the bundle ([0027](0027-policy-bundle-as-a-second-image.md)), enforced at admission ([0026](0026-policy-engine-opa-sidecar.md)). OPA keeps no state: the api counts in Postgres and passes the counts in.
+**Quotas are policy data,** in the profile part of the bundle ([0027](0027-policy-bundle-as-a-second-image.md)), enforced at admission ([0026](0026-policy-engine-opa-sidecar.md)). OPA keeps no state: the api counts in Postgres and passes the counts in. Admission is asked at three stages: on the request, on the plan once it exists, and on the envelope once it is built. Each limit below is checked at the first stage that knows the number.
 
 | Limit | Applies to |
 | --- | --- |
