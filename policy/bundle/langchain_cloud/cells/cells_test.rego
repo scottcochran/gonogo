@@ -4,11 +4,15 @@ import data.langchain_cloud.contract
 import data.langchain_cloud.lead_time
 import data.langchain_cloud.lead_time_test
 import data.langchain_cloud.lib.levels_test
+import data.langchain_cloud.numbers
+import data.langchain_cloud.numbers_test
 import data.langchain_cloud.profiles
 import data.langchain_cloud.profiles_test
 import data.langchain_cloud.registry
 import data.langchain_cloud.registry_test
 import data.langchain_cloud.scales
+import data.langchain_cloud.text
+import data.langchain_cloud.text_test
 import data.langchain_cloud.vocabulary
 
 # The completeness check (ADR 0040). A table test whose list of cases is
@@ -72,6 +76,15 @@ expected_vocabulary := {
 	"failure_reasons": ["policy-unavailable"],
 	"route_roles": ["primary", "alternate"],
 	"facilities": ["hospital", "shelter", "station"],
+	"emergency_elements": [
+		"egress-primary",
+		"egress-alternate",
+		"hospital",
+		"shelter",
+		"station",
+		"numbers",
+		"check-ins",
+	],
 	"labels": [
 		"emergency-in-progress",
 		"out-of-scope",
@@ -179,5 +192,88 @@ test_the_profiles_are_the_vocabularys if {
 
 test_each_profile_has_exactly_these_tables[profile] if {
 	some profile in vocabulary.profiles
-	object.keys(profiles[profile]) == {"requirements"}
+	object.keys(profiles[profile]) == {"requirements", "emergency"}
+}
+
+# ---- The emergency plan (ADR 0031) ----------------------------------------------
+
+# The cells of a profile's emergency table: whether an alternate way out is
+# required, each kind of facility, and the check-in gap.
+emergency_cells_in_data contains [profile, "alternate"] if {
+	some profile, tables in profiles
+	some key, _ in tables.emergency.egress
+	key == "alternate"
+}
+
+emergency_cells_in_data contains [profile, kind] if {
+	some profile, tables in profiles
+	some kind, _ in tables.emergency.facilities
+}
+
+emergency_cells_in_data contains [profile, key] if {
+	some profile, tables in profiles
+	some key, _ in tables.emergency
+	key == "check_in_max_gap_hours"
+}
+
+test_every_emergency_cell_is_tested_and_the_reverse if {
+	count(emergency_cells_in_data) > 0
+	tested := {[profile, cell] |
+		some profile, cells in profiles_test.expected_emergency
+		some cell, _ in cells
+	}
+	count(tested) > 0
+	emergency_cells_in_data - tested == set()
+	tested - emergency_cells_in_data == set()
+}
+
+# A profile or a kind of facility added to the vocabulary needs its cells.
+test_there_is_an_emergency_cell_for_every_profile_and_part if {
+	wanted := {[profile, cell] |
+		some profile in vocabulary.profiles
+		some cell in ({"alternate", "check_in_max_gap_hours"} | {kind | some kind in vocabulary.facilities})
+	}
+	count(wanted) == 25
+	emergency_cells_in_data == wanted
+}
+
+# The parts of an emergency table are these, and no others: a new part needs
+# its cells above.
+test_each_emergency_table_has_exactly_these_parts[profile] if {
+	some profile in vocabulary.profiles
+	object.keys(profiles[profile].emergency) == {"egress", "facilities", "check_in_max_gap_hours"}
+	object.keys(profiles[profile].emergency.egress) == {"alternate"}
+}
+
+# Every facility is a part of the emergency plan, under the same name.
+test_every_facility_is_a_part_of_the_emergency_plan if {
+	kinds := {kind | some kind in vocabulary.facilities}
+	count(kinds) > 0
+	kinds - {element | some element in vocabulary.emergency_elements} == set()
+}
+
+test_every_countrys_numbers_are_tested_and_the_reverse if {
+	in_data := object.keys(numbers.countries)
+	count(in_data) > 0
+	tested := object.keys(numbers_test.expected_countries)
+	count(tested) > 0
+	in_data - tested == set()
+	tested - in_data == set()
+}
+
+test_the_numbers_table_has_exactly_these_parts if {
+	object.keys(numbers) == {"unknown", "countries"}
+}
+
+test_every_fixed_sentence_is_tested_and_the_reverse if {
+	in_data := {entry.key | some entry in text.emergency}
+	count(in_data) > 0
+	tested := {entry[0] | some entry in text_test.expected_emergency}
+	count(tested) > 0
+	in_data - tested == set()
+	tested - in_data == set()
+}
+
+test_the_text_table_has_exactly_these_parts if {
+	object.keys(text) == {"emergency"}
 }

@@ -31,6 +31,7 @@ rules:
     external-reference:
       ignore:
         files:
+          - bundle/langchain_cloud/emergency/emergency.rego
           - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
   imports:
     # Regal resolves references against Rego files. The policy's tables are
@@ -41,9 +42,11 @@ rules:
       except-imports:
         - data.langchain_cloud.contract
         - data.langchain_cloud.lead_time
+        - data.langchain_cloud.numbers
         - data.langchain_cloud.profiles
         - data.langchain_cloud.registry
         - data.langchain_cloud.scales
+        - data.langchain_cloud.text
         - data.langchain_cloud.vocabulary
     unresolved-reference:
       except-paths:
@@ -51,12 +54,16 @@ rules:
         - data.langchain_cloud.contract.**
         - data.langchain_cloud.lead_time
         - data.langchain_cloud.lead_time.**
+        - data.langchain_cloud.numbers
+        - data.langchain_cloud.numbers.**
         - data.langchain_cloud.profiles
         - data.langchain_cloud.profiles.**
         - data.langchain_cloud.registry
         - data.langchain_cloud.registry.**
         - data.langchain_cloud.scales
         - data.langchain_cloud.scales.**
+        - data.langchain_cloud.text
+        - data.langchain_cloud.text.**
         - data.langchain_cloud.vocabulary
         - data.langchain_cloud.vocabulary.**
         - data.fixtures.**

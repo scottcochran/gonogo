@@ -1,0 +1,88 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "event",
+    "place": {
+      "country": "NO"
+    },
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": false
+        },
+        {
+          "role": "alternate",
+          "lost": false,
+          "independent": true
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 4000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": true
+    },
+    "check_ins": [
+      "2026-07-03T00:00:00Z",
+      "2026-07-03T12:00:00Z",
+      "2026-07-04T00:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ]
+  },
+  "decision": {
+    "complete": true,
+    "rules": [
+      "emergency.complete"
+    ],
+    "egress_lost": false,
+    "missing": [],
+    "absent": [
+      "shelter",
+      "station"
+    ],
+    "numbers": [
+      {
+        "number": "110",
+        "service": "Fire",
+        "country": "NO"
+      },
+      {
+        "number": "112",
+        "service": "Police",
+        "country": "NO"
+      },
+      {
+        "number": "113",
+        "service": "Ambulance",
+        "country": "NO"
+      }
+    ],
+    "instructions": [
+      {
+        "key": "call-first",
+        "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+      },
+      {
+        "key": "coverage-gaps",
+        "text": "A source reports places on this plan with no phone coverage. They are shown on the map."
+      },
+      {
+        "key": "tell-someone",
+        "text": "Tell someone who is not going where you will be and when you will check in. Agree what they will do if you do not."
+      }
+    ]
+  }
+}

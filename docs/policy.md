@@ -17,9 +17,11 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
+| The emergency plan check, with its schemas and golden cases | Built |
+| The emergency tables for the five profiles, the emergency numbers, and the first fixed sentences | Built. The values and the wording are provisional |
 | Source requirements for the five profiles, the lead-time horizons, and a registry of sources written by hand | Built. The values are provisional |
-| The other five decision points: admission, prompt, emergency plan, verdict, release | To come |
-| Thresholds, margins, prompts and fixed text | To come |
+| The other four decision points: admission, prompt, verdict, release | To come |
+| Thresholds, margins, prompts, and the rest of the fixed text | To come |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
 ## The parts
@@ -30,7 +32,7 @@ Open Policy Agent (OPA) evaluates rules written in Rego over data. The policy is
 | --- | --- | --- |
 | Data tables | The numbers and names: level orders, thresholds, margins, required sources, prompts. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.langchain_cloud.scales` | `policy/bundle/langchain_cloud/<table>/` |
 | Rules | The logic that reads the tables and decides. One Rego package per decision point | `policy/bundle/langchain_cloud/<name>/` |
-| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, and the reading of lead times and requirement rows | `policy/bundle/langchain_cloud/lib/` |
+| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, the reading of lead times and requirement rows, the lookup of emergency numbers, and units | `policy/bundle/langchain_cloud/lib/` |
 | Tests | Beside the code they test, in `_test.rego` files. Left out of the built bundle | The same directories |
 | Fixtures | Recorded inputs and the decisions expected for them. A second bundle, never shipped | `policy/testdata/` |
 | Schemas | The shape of the data, and of every question and answer | `policy/schemas/` |
@@ -146,6 +148,26 @@ The answer names each domain as sufficient or not, the rows that failed with the
 
 The default, not sufficient with no detail, is the answer when the input cannot be judged at all: a time that does not parse, or a profile the table does not have.
 
+## How the emergency plan check works
+
+Every briefing carries an emergency plan, whatever its verdict ([0031](adr/0031-emergency-planning-policy.md)). Code builds it. The emergency decision checks the parts that do not depend on the verdict, and the verdict then reads that answer. Each profile has a table of what its plan must contain.
+
+| Part | The app reports | It is there when |
+| --- | --- | --- |
+| `egress-primary` | Each way out, as open or lost | A primary way out is open |
+| `egress-alternate` | The same, and for an alternate whether it avoids the stretch of the primary most likely to close | An alternate is open and marked independent. A profile's table may not require one |
+| `hospital`, `shelter`, `station` | Each facility found: its kind, distance, source and when its list was retrieved | One is within the row's distance, from a registry source that lists that kind with the authority the row asks for, retrieved within that source's maximum age. A kind the table does not require is still looked for |
+| `numbers` | The destination's country, if known | Always, from the bundle's table: the country's own numbers, or those for an unknown place |
+| `check-ins` | The check-in times, and the window | No stretch is longer than the profile's gap: from the window's start to the first, and between each, up to a last one at or after the window's end |
+
+**A part is missing unless a rule establishes it.** A way out that is not said to be open is not open. A distance that is not a number is not near. A part the vocabulary names and no rule knows is always missing.
+
+**Every way out lost is its own answer.** `egress_lost` is true when at least one way out was reported and all are lost. That makes the verdict negative ([0030](adr/0030-verdict-thresholds.md)). With no way out reported, none is known to be lost: the primary is missing, which makes the verdict insufficient.
+
+**The answer carries the plan's fixed content.** It returns the emergency numbers and the fixed sentences that apply, word for word from the bundle. Coverage is said to be unknown unless a source reports gaps; no report is never read as good coverage. An incomplete plan carries its numbers and sentences all the same.
+
+The default, not complete with no detail, is the answer when the input cannot be judged at all: a profile the table does not have, or a time that does not parse.
+
 ## A run, in order
 
 | Step | Asked | With |
@@ -156,7 +178,7 @@ The default, not sufficient with no detail, is the answer when the input cannot 
 | 4 | Admission, stage `envelope` | The envelope's size |
 | 5 | Source plan | The profile and the time until the plan starts |
 | 6 | Sufficiency | The facts about each source asked: covered, reached, when fetched, what it reported |
-| 7 | Emergency plan | The egress routes, facilities and numbers found |
+| 7 | Emergency plan | Each way out as open or lost, the facilities found, the country, and the check-in times |
 | 8 | Verdict | The findings. It reads decisions 6 and 7 itself |
 | 9 | Release | The checks made on the finished briefing, and the guardrail signals |
 

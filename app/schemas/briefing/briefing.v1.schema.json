@@ -404,7 +404,10 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/route",
-            "properties": { "lost": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+            "properties": {
+              "lost": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+              "independent": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+            }
           },
           "contains": {
             "required": ["role"],
@@ -415,7 +418,19 @@
         },
         "egress": {
           "type": "array",
-          "items": { "$ref": "#/$defs/route", "required": ["lost"] },
+          "items": {
+            "$ref": "#/$defs/route",
+            "required": ["lost"],
+            "$comment": "An alternate way out says whether it stands apart from the primary. No other route carries the mark.",
+            "if": {
+              "required": ["role"],
+              "properties": { "role": { "const": "alternate", "x-vocabulary": "vocabulary.route_roles" } }
+            },
+            "then": { "required": ["independent"] },
+            "else": {
+              "properties": { "independent": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+            }
+          },
           "contains": {
             "required": ["role"],
             "properties": { "role": { "const": "primary", "x-vocabulary": "vocabulary.route_roles" } }
@@ -449,6 +464,10 @@
         "lost": {
           "description": "On a way out: whether a closure lies on it with no way round (ADR 0031).",
           "type": "boolean"
+        },
+        "independent": {
+          "description": "On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).",
+          "type": "boolean"
         }
       }
     },
@@ -456,7 +475,7 @@
       "description": "What to do if it goes wrong (ADR 0031). Delivered whatever the verdict. The ways out are the egress routes. A part that could not be found is an empty list here and a shortfall on the verdict.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["facilities", "numbers", "triggers", "communications", "check_ins"],
+      "required": ["facilities", "numbers", "instructions", "triggers", "communications", "check_ins"],
       "properties": {
         "facilities": {
           "description": "The nearest hospital, shelter and staffed station, each with its source and the time it was retrieved.",
@@ -493,6 +512,24 @@
                 "type": "string",
                 "pattern": "^[A-Z]{2}$"
               }
+            }
+          }
+        },
+        "instructions": {
+          "description": "The fixed sentences that apply to this plan, in the order they are shown. Word for word from the policy bundle's text table, chosen by the emergency decision. No model writes them (ADR 0031).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "text"],
+            "properties": {
+              "key": {
+                "description": "The sentence's name in the text table.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
             }
           }
         },

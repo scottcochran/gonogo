@@ -392,7 +392,11 @@ test_every_source_a_table_names_is_in_the_registry if {
 
 # A source nobody asks is a line in the registry that no test would miss.
 test_every_source_that_can_be_asked_is_named_by_some_table if {
-	askable := {id | some id, entry in registry.sources; entry.link_only == false}
+	askable := {id |
+		some id, entry in registry.sources
+		entry.link_only == false
+		count(entry.domains) > 0
+	}
 	count(askable) > 0
 	askable - {use.source | some use in uses} == set()
 }

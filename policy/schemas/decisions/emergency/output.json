@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emergency plan: decision",
+  "description": "The answer of data.langchain_cloud.emergency.decision (ADR 0031). The verdict reads it inside policy; the app reads it for the briefing's emergency plan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "complete",
+    "rules",
+    "egress_lost",
+    "missing",
+    "absent",
+    "numbers",
+    "instructions"
+  ],
+  "properties": {
+    "complete": {
+      "description": "Whether the plan holds every part the profile requires. Only then can a verdict be positive.",
+      "type": "boolean"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/rule_id"
+      }
+    },
+    "egress_lost": {
+      "description": "Whether every way out is lost. That makes the verdict negative (ADR 0030).",
+      "type": "boolean"
+    },
+    "missing": {
+      "description": "The required parts that are not there, in the order of the parts.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "egress-primary",
+          "egress-alternate",
+          "hospital",
+          "shelter",
+          "station",
+          "numbers",
+          "check-ins"
+        ],
+        "x-vocabulary": "vocabulary.emergency_elements"
+      }
+    },
+    "absent": {
+      "description": "Kinds of facility that are not required and were not found. Shown; they fail nothing.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "hospital",
+          "shelter",
+          "station"
+        ],
+        "x-vocabulary": "vocabulary.facilities"
+      }
+    },
+    "numbers": {
+      "description": "The emergency numbers for the place, from the policy bundle's table.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "service",
+          "number"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "minLength": 1
+          },
+          "number": {
+            "type": "string",
+            "pattern": "^[0-9+*#][0-9 *#-]{1,19}$"
+          },
+          "country": {
+            "description": "The country the number is for. Left out when the place is not known.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        }
+      }
+    },
+    "instructions": {
+      "description": "The fixed sentences that apply, in the order they are shown, word for word from the policy bundle.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$comment": "A complete plan has nothing missing, a way out, numbers and its fixed sentences.",
+  "if": {
+    "required": [
+      "complete"
+    ],
+    "properties": {
+      "complete": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "missing": {
+        "maxItems": 0
+      },
+      "egress_lost": {
+        "const": false
+      },
+      "numbers": {
+        "minItems": 1
+      },
+      "instructions": {
+        "minItems": 1
+      }
+    }
+  },
+  "$defs": {
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "maxLength": 128
+    }
+  }
+}

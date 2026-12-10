@@ -5,6 +5,7 @@
 package langchain_cloud.sources.sufficiency
 
 import data.langchain_cloud.lib.requirements
+import data.langchain_cloud.lib.units
 import data.langchain_cloud.registry
 import data.langchain_cloud.vocabulary
 
@@ -120,7 +121,7 @@ age_ns[id] := age if {
 # that of every current row that names it. A source has one status, so it is
 # judged by the strictest. A source the registry does not have has no limit,
 # and so is neither fresh nor stale.
-limit_ns(id) := min(limits) * requirements.hour_ns if {
+limit_ns(id) := min(limits) * units.hour_ns if {
 	in_rows := {row.max_age_hours |
 		some rows in cells
 		some row in rows

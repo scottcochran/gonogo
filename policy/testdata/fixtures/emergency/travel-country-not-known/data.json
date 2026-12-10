@@ -1,0 +1,90 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "travel",
+    "place": {},
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": false
+        },
+        {
+          "role": "alternate",
+          "lost": false,
+          "independent": true
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 42000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      },
+      {
+        "kind": "shelter",
+        "distance_m": 8000,
+        "source": "us-fema-open-shelters",
+        "fetched": "2026-07-01T09:00:00Z"
+      },
+      {
+        "kind": "station",
+        "distance_m": 900,
+        "source": "osm-facilities",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": false
+    },
+    "check_ins": [
+      "2026-07-03T12:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ]
+  },
+  "decision": {
+    "complete": true,
+    "rules": [
+      "emergency.complete"
+    ],
+    "egress_lost": false,
+    "missing": [],
+    "absent": [],
+    "numbers": [
+      {
+        "number": "112",
+        "service": "Emergency services"
+      },
+      {
+        "number": "911",
+        "service": "Emergency services"
+      }
+    ],
+    "instructions": [
+      {
+        "key": "call-first",
+        "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+      },
+      {
+        "key": "place-unknown",
+        "text": "The country is not known, so its emergency number is not known. 112 reaches the emergency services from most mobile phones, and 911 does in North America."
+      },
+      {
+        "key": "coverage-unknown",
+        "text": "Phone coverage on this plan is not known. Do not count on a phone working."
+      },
+      {
+        "key": "tell-someone",
+        "text": "Tell someone who is not going where you will be and when you will check in. Agree what they will do if you do not."
+      }
+    ]
+  }
+}

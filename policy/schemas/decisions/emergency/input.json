@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emergency plan: input",
+  "description": "What the app sends to data.langchain_cloud.emergency.decision (ADR 0031). Facts only: what code found for the emergency plan. Policy judges whether it is enough.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "now",
+    "profile",
+    "place",
+    "envelope",
+    "routes",
+    "facilities",
+    "communications",
+    "check_ins"
+  ],
+  "properties": {
+    "now": {
+      "description": "The time of the decision. Policy has no clock; this is the only one.",
+      "$ref": "#/$defs/time"
+    },
+    "profile": {
+      "enum": [
+        "travel",
+        "camping",
+        "event",
+        "mission",
+        "emergency-response"
+      ],
+      "x-vocabulary": "vocabulary.profiles"
+    },
+    "place": {
+      "description": "Where the plan is, as far as the numbers need it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "description": "The ISO 3166-1 alpha-2 code of the destination's country. Left out when it is not known.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      }
+    },
+    "envelope": {
+      "description": "The part of the envelope this decision reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "window"
+      ],
+      "properties": {
+        "window": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "$ref": "#/$defs/time"
+            },
+            "end": {
+              "$ref": "#/$defs/time"
+            }
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "egress"
+      ],
+      "properties": {
+        "egress": {
+          "description": "Every way out that code found: the primary and its alternates.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/way_out"
+          }
+        }
+      }
+    },
+    "facilities": {
+      "description": "The nearest facility of each kind that code found, if any. More than one of a kind may be sent.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/facility"
+      }
+    },
+    "communications": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gaps_reported"
+      ],
+      "properties": {
+        "gaps_reported": {
+          "description": "Whether a source reports a gap in coverage on the plan. False means nothing is known, not that coverage is good.",
+          "type": "boolean"
+        }
+      }
+    },
+    "check_ins": {
+      "description": "The check-in times code proposes, from the window and the profile.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/time"
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "An instant in UTC, to the second, written with Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "format": "date-time"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "way_out": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "lost"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "primary",
+            "alternate"
+          ],
+          "x-vocabulary": "vocabulary.route_roles"
+        },
+        "lost": {
+          "description": "Whether a closure lies on it with no way round.",
+          "type": "boolean"
+        },
+        "independent": {
+          "description": "On an alternate: whether it avoids the stretch of the primary most likely to close. Code marks it; policy checks the mark.",
+          "type": "boolean"
+        }
+      },
+      "$comment": "Only an alternate carries the mark. Written here and not under allOf, which OPA's type checker cannot read without a type.",
+      "if": {
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "const": "alternate",
+            "x-vocabulary": "vocabulary.route_roles"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "independent"
+        ]
+      },
+      "else": {
+        "properties": {
+          "independent": {
+            "not": {}
+          }
+        }
+      }
+    },
+    "facility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "distance_m",
+        "source",
+        "fetched"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "hospital",
+            "shelter",
+            "station"
+          ],
+          "x-vocabulary": "vocabulary.facilities"
+        },
+        "distance_m": {
+          "description": "How far it is from the destination, in metres.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "description": "The registry source that lists it.",
+          "$ref": "#/$defs/source_id"
+        },
+        "fetched": {
+          "description": "When that list was retrieved.",
+          "$ref": "#/$defs/time"
+        }
+      }
+    }
+  }
+}

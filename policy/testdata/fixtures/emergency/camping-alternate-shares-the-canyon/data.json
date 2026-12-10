@@ -1,0 +1,89 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "camping",
+    "place": {
+      "country": "US"
+    },
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": false
+        },
+        {
+          "role": "alternate",
+          "lost": false,
+          "independent": false
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 42000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      },
+      {
+        "kind": "shelter",
+        "distance_m": 8000,
+        "source": "us-fema-open-shelters",
+        "fetched": "2026-07-01T09:00:00Z"
+      },
+      {
+        "kind": "station",
+        "distance_m": 900,
+        "source": "osm-facilities",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": false
+    },
+    "check_ins": [
+      "2026-07-03T00:00:00Z",
+      "2026-07-03T12:00:00Z",
+      "2026-07-04T00:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ]
+  },
+  "decision": {
+    "complete": false,
+    "rules": [
+      "emergency.incomplete"
+    ],
+    "egress_lost": false,
+    "missing": [
+      "egress-alternate"
+    ],
+    "absent": [],
+    "numbers": [
+      {
+        "number": "911",
+        "service": "Emergency services",
+        "country": "US"
+      }
+    ],
+    "instructions": [
+      {
+        "key": "call-first",
+        "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+      },
+      {
+        "key": "coverage-unknown",
+        "text": "Phone coverage on this plan is not known. Do not count on a phone working."
+      },
+      {
+        "key": "tell-someone",
+        "text": "Tell someone who is not going where you will be and when you will check in. Agree what they will do if you do not."
+      }
+    ]
+  }
+}

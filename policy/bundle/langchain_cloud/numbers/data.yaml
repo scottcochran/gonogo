@@ -1,0 +1,31 @@
+# numbers: emergency telephone numbers, by country (ADR 0031). The model does
+# not write them and cannot change them.
+#
+# PROVISIONAL. A wrong number here does the most harm of anything in this
+# repository. A person checks every entry against the country's own
+# authority before the app is opened to the public.
+#
+# countries is keyed by ISO 3166-1 alpha-2 code, in capitals. Every key is
+# quoted: YAML 1.1 reads a bare NO, Norway's code, as false. The pinned OPA
+# does not, and canary_test.rego says so, but quoting leaves nothing to the
+# parser.
+#
+# unknown is what is given when the country is not known or is not listed
+# here. Its entries carry no country.
+unknown:
+  - {service: "Emergency services", number: "112"}
+  - {service: "Emergency services", number: "911"}
+countries:
+  "US":
+    - {service: "Emergency services", number: "911"}
+  "CA":
+    - {service: "Emergency services", number: "911"}
+  "MX":
+    - {service: "Emergency services", number: "911"}
+  "GB":
+    - {service: "Emergency services", number: "999"}
+    - {service: "Emergency services", number: "112"}
+  "NO":
+    - {service: "Fire", number: "110"}
+    - {service: "Police", number: "112"}
+    - {service: "Ambulance", number: "113"}

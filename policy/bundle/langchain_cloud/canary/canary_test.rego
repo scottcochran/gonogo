@@ -62,10 +62,18 @@ test_a_table_test_with_no_cases_passes[name] if {
 }
 
 # 4. A YAML word that looks like null stays a string. The vocabulary has the
-# CAP response type "None". (OPA 1.10 also read the key NO as false; tables
-# keyed by country code get their own canary when the first one is added.)
+# CAP response type "None".
 test_a_yaml_value_that_looks_like_null_stays_a_string if {
 	"None" in data.langchain_cloud.vocabulary.responses
+}
+
+# 4a. A bare YAML key that YAML 1.1 calls a boolean stays a string. NO is
+# Norway's country code, and the emergency numbers are keyed by country.
+# OPA 1.10 read a bare NO as false. The numbers table quotes its keys all
+# the same; this says what happens if someone forgets.
+test_a_bare_yaml_key_that_looks_like_a_boolean_stays_a_string if {
+	object.keys(data.fixtures.canary.yaml) == {"NO", "SE", "yes"}
+	data.fixtures.canary.yaml.NO == "bare"
 }
 
 # 5. Two bundles with separate roots load together, so test fixtures can live
