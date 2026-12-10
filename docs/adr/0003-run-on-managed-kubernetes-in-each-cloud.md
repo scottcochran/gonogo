@@ -1,6 +1,6 @@
 # 0003. Run on managed Kubernetes in each cloud
 
-- Status: Accepted
+- Status: Accepted. The node pool list is extended by [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md).
 - Date: 2026-12-09
 
 ## Context

@@ -1,0 +1,76 @@
+# 0030. Verdict thresholds: positive, insufficient information, negative
+
+- Status: Proposed
+- Date: 2026-12-10
+
+## Context
+
+The briefing ends in a recommendation ([0016](0016-the-application-plan-risk-briefings.md)). The requirement names three outcomes and puts their thresholds in policy: a positive response, insufficient information, and a negative recommendation.
+
+Two properties of the tools shape how this is written:
+
+- A model asked to weigh findings gives a plausible answer that can differ between runs and can be argued out of its position.
+- In Rego, a rule whose conditions do not match is undefined. It does not fail; it is simply absent. A verdict built from rules that each "allow" can end up with no answer at all, and code that reads no answer as "no objection" would be a disaster.
+
+The errors are not equal. Wrongly saying "do not go" costs a trip. Wrongly saying "go" can cost a life.
+
+## Decision
+
+**Three verdicts.**
+
+| Class | Shown as | Means |
+| --- | --- | --- |
+| `proceed` | No reason found not to go | Every required source answered, and nothing reached a blocking threshold. May carry conditions |
+| `insufficient-information` | Not enough information | Something required did not answer, or the plan is outside coverage |
+| `do-not-proceed` | Not recommended | At least one blocking finding |
+
+**The default is `insufficient-information`.** The policy declares it as the default value of the verdict. If no other rule produces a result, that is the answer. A missing input, a rule error or no reply from OPA is treated the same way ([0026](0026-policy-engine-opa-sidecar.md)).
+
+**Rules are evaluated in a fixed order.**
+
+1. **Negative first.** One current, authoritative, blocking finding is enough, even if other sources are missing.
+2. **Then insufficient.** Any domain the sufficiency check failed ([0029](0029-source-requirements-policy.md)), or a missing required part of the emergency plan ([0031](0031-emergency-planning-policy.md)).
+3. **Then positive.** Only when every required source answered and nothing blocks.
+
+**What blocks is policy data per profile.** A table over ordinal levels ([0019](0019-findings-in-cap-vocabulary.md)), not a score:
+
+| Dimension | Values |
+| --- | --- |
+| Severity | At or above the profile's level |
+| Certainty | At or above the profile's level |
+| Place | `on-plan` blocks; `in-margin` becomes a condition ([0017](0017-plan-model-and-assessment-envelope.md)) |
+| Time | Overlaps the plan's window |
+| Tier | At or below the tier the profile accepts as blocking |
+
+**Some things always block the civilian profiles** (`travel`, `camping`, `event`): an official closure or an evacuation order covering the plan, a "do not travel" advisory for the destination, and the loss of every egress route.
+
+**A positive verdict carries its conditions.** Findings in the margin, baseline findings ([0025](0025-seasonal-and-historical-baselines.md)) and sub-threshold findings on the plan become conditions and turn-back triggers. A `proceed` with conditions is still `proceed`; the conditions are part of the verdict, not a footnote.
+
+**Every verdict names the rules that produced it** and expires ([0020](0020-briefing-contract.md)).
+
+**The model has no say.** It receives the verdict and explains it. If its explanation disagrees, the briefing is not released ([0028](0028-prompts-and-guardrails-as-policy.md)).
+
+## Consequences
+
+- The same findings and the same policy always give the same verdict. It can be tested exactly ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
+- The app errs towards "not enough information" and "not recommended". Some users will find it too cautious.
+- Thresholds are visible and arguable. A disputed verdict is settled by reading a table.
+- Whoever sets the tables carries real responsibility. They are reviewed as carefully as code, and the repository cannot enforce that review ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
+
+## Decided against
+
+- **A numeric risk score with cut-offs.** It hides which finding drove the result and invites averaging a hurricane with a quiet road.
+- **A fourth class, "proceed with conditions".** The requirement names three. Conditions attach to `proceed`, so a reader cannot take the positive without them. Revisit if users read `proceed` and skip the conditions.
+- **Letting the model decide and policy check.** A check after the fact can only reject. It cannot make the decision repeatable.
+- **Defaulting to positive when nothing is found.** The failure this whole ADR exists to prevent.
+
+## Open questions
+
+- **The `emergency-response` and `mission` profiles.** Responders go towards hazards. Whether `do-not-proceed` for them means "conditions exceed the team's stated limits", and who states those limits.
+- Whether a user can ask what would change the verdict, and how that is answered without inviting them to argue it down.
+- How soon before departure a positive verdict should require a refresh.
+
+## References
+
+- Open Policy Agent documentation: the `default` keyword and undefined rules
+- [0019](0019-findings-in-cap-vocabulary.md), [0026](0026-policy-engine-opa-sidecar.md), [0028](0028-prompts-and-guardrails-as-policy.md), [0029](0029-source-requirements-policy.md), [0031](0031-emergency-planning-policy.md)

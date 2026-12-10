@@ -24,8 +24,9 @@ multi-cloud uses only each cloud's native logs. This project has more moving par
 | Strimzi certificate expiry | Days to expiry of the cluster CA, clients CA and MM2 user certificates, including the copies in the other clouds |
 | CloudNativePG | Replication lag, backup age |
 | App (OpenTelemetry) | Runs started, completed and failed per graph; model calls, tokens and latency per agent role; duplicate events dropped |
+| Advisory application | Verdicts by class; source state and age per source ([0022](0022-source-access-cache-and-evidence.md)); policy errors and the policy digest ([0027](0027-policy-bundle-as-a-second-image.md)); extractions rejected ([0023](0023-fetched-text-is-untrusted-data.md)); requests refused by quota ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)) |
 
-**Traces and logs.** The app emits OpenTelemetry traces: one trace per run, with a span per graph node and per model call. Logs are JSON to stdout, collected by each cloud's native log service, as in multi-cloud.
+**Traces and logs.** The app emits OpenTelemetry traces: one trace per run, with a span per graph node and per model call. Logs are JSON to stdout, collected by each cloud's native log service, as in multi-cloud. Spans and log lines carry ids, names, counts and timings, never what a user wrote ([0039](0039-privacy-and-retention.md)).
 
 **Alerts** (the minimum):
 
@@ -35,8 +36,10 @@ multi-cloud uses only each cloud's native logs. This project has more moving par
 - Any certificate within 30 days of expiry.
 - Postgres backup older than 24 hours.
 - Model tokens per run above a set limit.
+- The three clouds reporting different policy digests for longer than a deploy takes ([0027](0027-policy-bundle-as-a-second-image.md)).
+- A cloud's daily model-token budget spent ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 
-**LangSmith tracing** is off by default. It can be turned on per cloud with `LANGSMITH_TRACING=true` and a key from the secret store. It sends prompts and outputs to LangSmith, so it needs a decision per environment.
+**LangSmith tracing** is off by default. It can be turned on per cloud with `LANGSMITH_TRACING=true` and a key from the secret store. It sends prompts and outputs to LangSmith, so it needs a decision per environment. For the advisory application that decision is made: it stays off wherever user content flows ([0039](0039-privacy-and-retention.md)).
 
 ## Consequences
 
@@ -53,10 +56,9 @@ multi-cloud uses only each cloud's native logs. This project has more moving par
 
 - Where metrics live: an in-cluster Prometheus and Grafana per cloud (cheap, three places to look), or each cloud's managed Prometheus (Amazon Managed Service for Prometheus, Google Cloud Managed Service for Prometheus, Azure Monitor managed service for Prometheus), or a third-party backend that all three send to.
 - Where traces go, for the same reasons.
-- Whether LangSmith is acceptable for this project's data.
 
 ## References
 
 - Strimzi documentation: metrics and Kafka Exporter
 - Apache Kafka documentation: MirrorMaker 2 metrics
-- [0006](0006-three-way-active-active-mm2-mesh.md), [0007](0007-cross-cloud-connectivity.md), [0009](0009-langgraph-app-shape.md), [0011](0011-model-access-claude-per-cloud.md)
+- [0006](0006-three-way-active-active-mm2-mesh.md), [0007](0007-cross-cloud-connectivity.md), [0009](0009-langgraph-app-shape.md), [0011](0011-model-access-claude-per-cloud.md), [0027](0027-policy-bundle-as-a-second-image.md), [0039](0039-privacy-and-retention.md)

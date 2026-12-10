@@ -6,7 +6,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | --- | --- | --- |
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-follow-the-multi-cloud-structure.md) | Follow the multi-cloud structure | Accepted; GCP Region superseded by 0015 |
-| [0003](0003-run-on-managed-kubernetes-in-each-cloud.md) | Run on managed Kubernetes in each cloud | Accepted |
+| [0003](0003-run-on-managed-kubernetes-in-each-cloud.md) | Run on managed Kubernetes in each cloud | Accepted; node pool list extended by 0035 |
 | [0004](0004-kafka-per-cloud-with-strimzi-kraft.md) | Kafka per cloud with Strimzi in KRaft mode | Accepted |
 | [0005](0005-topic-classes-local-and-shared.md) | Topic classes: local and shared, from one spec | Accepted |
 | [0006](0006-three-way-active-active-mm2-mesh.md) | Three-way active/active MirrorMaker 2 mesh | Accepted |
@@ -19,13 +19,44 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0013](0013-delivery-one-image-one-chart-manual-helm.md) | Delivery: one image, one chart per concern, Helm applied by hand | Proposed |
 | [0014](0014-observability-baseline.md) | Observability baseline | Proposed |
 | [0015](0015-gcp-in-us-east1.md) | Run the GCP infrastructure in us-east1 | Accepted |
+| [0016](0016-the-application-plan-risk-briefings.md) | The application: plan risk briefings | Proposed |
+| [0017](0017-plan-model-and-assessment-envelope.md) | Plan model and the assessment envelope | Proposed |
+| [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Proposed |
+| [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Proposed |
+| [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Proposed |
+| [0021](0021-source-registry.md) | Source registry: one spec per source | Proposed |
+| [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Proposed |
+| [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Proposed |
+| [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Proposed |
+| [0025](0025-seasonal-and-historical-baselines.md) | Seasonal and historical baselines | Proposed |
+| [0026](0026-policy-engine-opa-sidecar.md) | Policy engine: an OPA sidecar asked at fixed decision points | Proposed |
+| [0027](0027-policy-bundle-as-a-second-image.md) | Policy bundle: one versioned bundle, shipped as a second image | Proposed |
+| [0028](0028-prompts-and-guardrails-as-policy.md) | Prompts and guardrails as policy | Proposed |
+| [0029](0029-source-requirements-policy.md) | Source requirements: which sources must answer, and how fresh | Proposed |
+| [0030](0030-verdict-thresholds.md) | Verdict thresholds: positive, insufficient information, negative | Proposed |
+| [0031](0031-emergency-planning-policy.md) | Emergency planning policy | Proposed |
+| [0032](0032-web-app-served-by-the-api.md) | Web app: a static progressive web app served by the api | Proposed |
+| [0033](0033-public-entry-and-client-side-cloud-selection.md) | Public entry in each cloud; the client picks a cloud | Proposed |
+| [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md) | Anonymous sessions, quotas and abuse controls | Proposed |
+| [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md) | Speech: Whisper and Kokoro, self-hosted in each cluster | Proposed |
+| [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Proposed |
+| [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Proposed |
+| [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
+| [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Proposed |
+| [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Proposed |
 
 ## How the decisions fit together
 
 - **Platform.** 0002, 0003 and 0015 decide where things run.
 - **Data plane.** 0004 to 0008: Kafka in each cloud, which topics cross clouds, how they cross, over what network, and in what format.
 - **Application.** 0009 to 0011: the app, its state and its model.
-- **Operations.** 0012 to 0014: identity, delivery and monitoring.
+- **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation.
+- **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).
+- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history.
+- **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
+- **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
+
+A reader new to the application should start with 0016, then 0018, 0030 and 0039.
 
 Accepted decisions were confirmed when the design was agreed. Proposed decisions are the recommended default and are confirmed, changed or replaced before their phase starts (see [PLAN.md](../../PLAN.md)).
 

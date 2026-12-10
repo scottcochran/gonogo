@@ -44,11 +44,11 @@ multi-cloud left databases as an open decision ("one shared Postgres or one per 
 ## Open questions
 
 - Thread failover: if a cloud is lost for a long time, whether to let another cloud adopt its threads from the last backup.
-- The retention of old checkpoints (LangGraph keeps every step by default).
+- The retention of old checkpoints (LangGraph keeps every step by default). For threads that hold a user's plan this is settled: they are deleted after the retention period in [0039](0039-privacy-and-retention.md).
 
 ## References
 
 - `../multi-cloud/PLAN.md`, "Open decisions" (databases)
 - LangGraph documentation: persistence and the Postgres checkpointer
 - CloudNativePG documentation: backup to object storage
-- [0009](0009-langgraph-app-shape.md), [0012](0012-identity-and-secrets.md)
+- [0009](0009-langgraph-app-shape.md), [0012](0012-identity-and-secrets.md), [0039](0039-privacy-and-retention.md)

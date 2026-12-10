@@ -22,7 +22,7 @@ The cross-cloud requirement is about visibility, not execution: each cloud shoul
 
 | Role | Runs as | Does |
 | --- | --- | --- |
-| `api` | Deployment, 2 replicas, behind a Service and an internal load balancer or ingress | `POST /runs` creates a thread id and publishes a request. `GET /runs/{id}` and `GET /runs/{id}/events` (SSE) read the read model. `GET /threads/{id}` reads checkpointed state when the thread lives in this cloud |
+| `api` | Deployment, 2 replicas, behind a Service and the public gateway ([0033](0033-public-entry-and-client-side-cloud-selection.md)) | `POST /runs` creates a thread id and publishes a request. `GET /runs/{id}` and `GET /runs/{id}/events` (SSE) read the read model. `GET /threads/{id}` reads checkpointed state when the thread lives in this cloud. `POST /threads/{id}/resume` continues an interrupted run ([0018](0018-assessment-graph.md)). It also serves the web app ([0032](0032-web-app-served-by-the-api.md)) |
 | `worker` | Deployment, scaled on consumer lag | Consumes run requests, runs the graph to completion or to an interrupt, and publishes lifecycle events |
 
 **Topics** ([0005](0005-topic-classes-local-and-shared.md)):
@@ -33,11 +33,11 @@ The cross-cloud requirement is about visibility, not execution: each cloud shoul
 | `shared.agent.run-events.v1` | worker | api read model in every cloud (group `<cloud>.agents.read-model`), subscribed to the local topic and its two remote copies |
 | `local.agent.dead-letter.v1` | worker, read model | Operators |
 
-Events on `shared.agent.run-events.v1` (types per [0008](0008-event-envelope-cloudevents-json.md)): `agent.run.started.v1`, `agent.step.completed.v1` (one per graph node that finishes), `agent.run.interrupted.v1`, `agent.run.completed.v1`, `agent.run.failed.v1`.
+Events on `shared.agent.run-events.v1` (types per [0008](0008-event-envelope-cloudevents-json.md)): `agent.run.started.v1`, `agent.step.completed.v1` (one per graph node that finishes), `agent.run.interrupted.v1`, `agent.run.completed.v1`, `agent.run.failed.v1`. Events carry lifecycle, timings and counts, never a step's output or anything a user wrote ([0039](0039-privacy-and-retention.md)).
 
-**The graph.** A supervisor graph with specialist agents as subgraphs, all in one worker process. The specialist set is the application's business, not this ADR's. The graph is defined once in `app/` and is identical in every cloud. Only model access differs ([0011](0011-model-access-claude-per-cloud.md)).
+**The graph.** A supervisor graph with specialist agents as subgraphs, all in one worker process. The specialist set is the application's business, not this ADR's: see [0016](0016-the-application-plan-risk-briefings.md) and [0018](0018-assessment-graph.md). The graph is defined once in `app/` and is identical in every cloud. Only model access differs ([0011](0011-model-access-claude-per-cloud.md)).
 
-**Read model.** The api's read-model consumer writes run events into a Postgres table keyed by event id ([0008](0008-event-envelope-cloudevents-json.md)), so each cloud can list runs from all three clouds. It does not need order between clouds. Within one run, events arrive in order because they share a key and an origin.
+**Read model.** The api's read-model consumer writes run events into a Postgres table keyed by event id ([0008](0008-event-envelope-cloudevents-json.md)), so each cloud can list runs from all three clouds. It does not need order between clouds. Within one run, events arrive in order because they share a key and an origin. The list across clouds is for operators. A user reads one run, with its token ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 
 **Where a run executes.** In the cloud that received the request. There is no global load balancer and no cross-cloud routing of requests. Each cloud's api is reached at its own address.
 
@@ -58,7 +58,6 @@ Events on `shared.agent.run-events.v1` (types per [0008](0008-event-envelope-clo
 
 ## Open questions
 
-- Human-in-the-loop: how an interrupted run is resumed (`POST /threads/{id}/resume` publishing a resume request is the likely shape).
 - Whether the read model needs history beyond the topic's retention.
 - KEDA for scaling workers on consumer lag, or a fixed replica count for the sandbox.
 
@@ -66,3 +65,4 @@ Events on `shared.agent.run-events.v1` (types per [0008](0008-event-envelope-clo
 
 - LangGraph documentation: multi-agent systems, persistence, interrupts
 - [0005](0005-topic-classes-local-and-shared.md), [0008](0008-event-envelope-cloudevents-json.md), [0010](0010-agent-state-per-cloud-checkpointer.md), [0011](0011-model-access-claude-per-cloud.md), [0013](0013-delivery-one-image-one-chart-manual-helm.md)
+- The application built on this shape: [0016](0016-the-application-plan-risk-briefings.md), [0018](0018-assessment-graph.md), [0033](0033-public-entry-and-client-side-cloud-selection.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md), [0039](0039-privacy-and-retention.md)
