@@ -218,6 +218,16 @@ relied_on contains id if {
 	some id in counting(row)
 }
 
+# METADATA
+# description: |
+#   When each source relied on stops being fresh: the time it was fetched,
+#   plus its strictest maximum age. The verdict reads this for the time it
+#   expires (ADR 0020).
+fresh_until_ns[id] := until if {
+	some id in relied_on
+	until := time.parse_rfc3339_ns(reports[id].fetched) + limit_ns(id)
+}
+
 # ---- Each domain -------------------------------------------------------------
 
 # A domain is short when a row failed, or when a row has a requirement this

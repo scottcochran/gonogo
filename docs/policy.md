@@ -20,8 +20,10 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | The emergency plan check, with its schemas and golden cases | Built |
 | The emergency tables for the five profiles, the emergency numbers, and the first fixed sentences | Built. The values and the wording are provisional |
 | Source requirements for the five profiles, the lead-time horizons, and a registry of sources written by hand | Built. The values are provisional |
-| The other four decision points: admission, prompt, verdict, release | To come |
-| Thresholds, margins, prompts, and the rest of the fixed text | To come |
+| The verdict, with its schemas and golden cases | Built |
+| Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
+| The other three decision points: admission, prompt, release | To come |
+| Margins, limits, prompts, and the rest of the fixed text | To come |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
 ## The parts
@@ -74,7 +76,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | Source plan | `langchain_cloud.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
 | Sufficiency | `langchain_cloud.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
 | Emergency plan | `langchain_cloud.emergency` | What the emergency plan must contain, and whether it does | Not complete |
-| Verdict | `langchain_cloud.verdict` | The class, the conditions, and when the verdict expires | `insufficient-information` |
+| Verdict | `langchain_cloud.verdict` | The class, what blocks, what is short, the conditions, and when the verdict expires | `insufficient-information` |
 | Release | `langchain_cloud.release` | Whether a briefing may be shown | Withhold |
 
 ## What stops a bad policy from being built
@@ -90,7 +92,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | The completeness check, `cells_test.rego` | A table cell with no test. A table test with no cases passes in OPA |
 | Full coverage | A line of a rule that no test runs |
 | The data schema, applied to the built bundle | A table with no declared shape, or a YAML value that was read as something else |
-| Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other |
+| Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other. Where the default has a different shape from a judged answer, the output schema must tell the two apart |
 | Canary tests | A change in OPA's own behaviour when the pinned version moves |
 
 ## The contract with the app
@@ -168,6 +170,50 @@ Every briefing carries an emergency plan, whatever its verdict ([0031](adr/0031-
 
 The default, not complete with no detail, is the answer when the input cannot be judged at all: a profile the table does not have, or a time that does not parse.
 
+## How the verdict works
+
+The verdict is the last judgement of a run ([0030](adr/0030-verdict-thresholds.md)). It is sent the findings and every fact the sufficiency and emergency checks were sent, and it reads those two decisions itself. Each profile has a thresholds table.
+
+**The order is fixed.**
+
+| Order | Class | When |
+| --- | --- | --- |
+| 1 | `do-not-proceed` | Anything blocks: a finding, or the loss of every way out |
+| 2 | `insufficient-information` | Anything is short: a domain without enough sources, a missing part of the emergency plan, a finding that cannot be settled, or a profile with no limits yet |
+| 3 | `proceed` | The profile has limits, nothing blocks, nothing is short, every finding was placed in exactly one class, sufficiency holds, and the emergency plan is complete. The branch states each of these itself |
+
+**Each finding is placed in one of three classes.** Two are established by a positive test. The third is what is left.
+
+| Class | A finding is placed there when |
+| --- | --- |
+| Blocks | It is current, on the plan itself, reached by a method that may block, and either a row of what always blocks matches it, or its authority and kind may block and both its levels are at or above the profile's |
+| Condition | It cannot block: it has expired, it is in the margin, it was read from prose where that may not block, it is about past years, or its authority is too low. Or it was weighed and its severity or its certainty came out below the profile's level |
+| Unsettled | Everything else: a level of `Unknown` where the level decides, and any finding whose facts do not add up |
+
+A condition names the first reason that applies, in the order above. A finding that could not block at any level is a condition even when its levels are `Unknown`: there is nothing left to settle.
+
+**Severity and certainty decide together** ([0019](adr/0019-findings-in-cap-vocabulary.md)).
+
+| Severity down, certainty across | Below the profile's level | At or above it | `Unknown` |
+| --- | --- | --- | --- |
+| Below the profile's level | Condition | Condition | Condition |
+| At or above it | Condition | Blocks | Unsettled |
+| `Unknown` | Unsettled | Unsettled | Unsettled |
+
+**Some things block whatever their levels.** Each civilian profile's table has rows for them: an official closure of the destination, an order to evacuate any part of the plan, and a "do not travel" advisory for the destination. A row matches on the finding's kind, its response, what it meets and its tier. The first row that matches names the rule.
+
+**A finding is current until the second it expires.** One with no expiry is current. One whose expiry does not parse is neither current nor expired, so it is unsettled.
+
+**The responder profiles are held.** `mission` and `emergency-response` have a table that says `not-designed`. Their findings are placed nowhere, nothing blocks them, and their verdict is always `insufficient-information` with the shortfall `profile-limits-not-defined`. Their source and emergency shortfalls are still listed.
+
+**Every verdict lists everything.** Whatever the class, the answer carries every blocker, every shortfall and every condition, each with the rule behind it, in the order the findings were sent. The `rules` of the verdict are the rules of what decided the class: of the blockers, or of the shortfalls, or `verdict.proceed`.
+
+**The verdict says when it expires** ([0020](adr/0020-briefing-contract.md)). `valid_until` is the earliest of three times: the first expiry among the current findings, the time each source relied on stops being fresh (when it was fetched, plus its strictest maximum age), and the time of the decision plus the profile's cap. With the provisional registry a plan that starts soon relies on feeds that are good for one hour, so its verdict holds for an hour at most.
+
+**Adding a finding never helps.** Each finding is placed on its own, and none cancels another. A finding added to a plan can only add to the lists, bring the expiry forward, and leave the class where it was or move it towards `do-not-proceed` ([0029](adr/0029-source-requirements-policy.md)).
+
+The default, `insufficient-information` with the rule `verdict.default`, is the answer when the input cannot be judged at all: a profile the table does not have, a time that does not parse, or findings that are not a list. It has no `valid_until`, because there is no time to count from. An assessed briefing needs one ([0020](adr/0020-briefing-contract.md)), so this answer cannot become a briefing's verdict as it stands. The app validates its input before it asks, so it should never see this answer. What it does if it does is not yet decided; the cautious reading of [0026](adr/0026-policy-engine-opa-sidecar.md) is to treat it as no answer at all.
+
 ## A run, in order
 
 | Step | Asked | With |
@@ -179,7 +225,7 @@ The default, not complete with no detail, is the answer when the input cannot be
 | 5 | Source plan | The profile and the time until the plan starts |
 | 6 | Sufficiency | The facts about each source asked: covered, reached, when fetched, what it reported |
 | 7 | Emergency plan | Each way out as open or lost, the facilities found, the country, and the check-in times |
-| 8 | Verdict | The findings. It reads decisions 6 and 7 itself |
+| 8 | Verdict | The findings, and the facts of steps 6 and 7 again. It reads those two decisions itself |
 | 9 | Release | The checks made on the finished briefing, and the guardrail signals |
 
 ## When the contract is broken

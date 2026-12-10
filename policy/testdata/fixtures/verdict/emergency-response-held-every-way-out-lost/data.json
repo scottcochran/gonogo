@@ -1,0 +1,198 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "profile": "emergency-response",
+    "place": {
+      "country": "US"
+    },
+    "envelope": {
+      "window": {
+        "start": "2026-07-02T12:00:00Z",
+        "end": "2026-07-04T12:00:00Z"
+      }
+    },
+    "sources": [
+      {
+        "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-airnow",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-cdc-health-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-cdc-travel-notices",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-dhs-ntas",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-dot-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-fema-disaster-declarations",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nhc-outlooks",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nifc-wildfires",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-noaa-storm-events",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nps-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-climate-normals",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-nws-forecast",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-state-travel-advisories",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-usgs-earthquakes",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      },
+      {
+        "id": "us-usgs-water",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "findings"
+      }
+    ],
+    "routes": {
+      "egress": [
+        {
+          "role": "primary",
+          "lost": true
+        },
+        {
+          "role": "alternate",
+          "lost": true,
+          "independent": true
+        }
+      ]
+    },
+    "facilities": [
+      {
+        "kind": "hospital",
+        "distance_m": 12000,
+        "source": "us-cms-hospitals",
+        "fetched": "2026-06-20T00:00:00Z"
+      }
+    ],
+    "communications": {
+      "gaps_reported": false
+    },
+    "check_ins": [
+      "2026-07-02T16:00:00Z",
+      "2026-07-02T20:00:00Z",
+      "2026-07-03T00:00:00Z",
+      "2026-07-03T04:00:00Z",
+      "2026-07-03T08:00:00Z",
+      "2026-07-03T12:00:00Z",
+      "2026-07-03T16:00:00Z",
+      "2026-07-03T20:00:00Z",
+      "2026-07-04T00:00:00Z",
+      "2026-07-04T04:00:00Z",
+      "2026-07-04T08:00:00Z",
+      "2026-07-04T12:00:00Z"
+    ],
+    "findings": []
+  },
+  "decision": {
+    "class": "insufficient-information",
+    "rules": [
+      "verdict.short.emergency",
+      "verdict.short.profile-limits-not-defined"
+    ],
+    "blockers": [],
+    "shortfalls": [
+      {
+        "rule": "verdict.short.profile-limits-not-defined"
+      },
+      {
+        "rule": "verdict.short.emergency",
+        "element": "egress-primary"
+      },
+      {
+        "rule": "verdict.short.emergency",
+        "element": "egress-alternate"
+      }
+    ],
+    "conditions": [],
+    "valid_until": "2026-07-01T13:00:00Z"
+  }
+}

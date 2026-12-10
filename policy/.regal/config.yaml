@@ -33,6 +33,7 @@ rules:
         files:
           - bundle/langchain_cloud/emergency/emergency.rego
           - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
+          - bundle/langchain_cloud/verdict/verdict.rego
   imports:
     # Regal resolves references against Rego files. The policy's tables are
     # data.yaml files, which it does not read, so each data root is named

@@ -1,0 +1,12 @@
+{
+  "input": {},
+  "decision": {
+    "class": "insufficient-information",
+    "rules": [
+      "verdict.default"
+    ],
+    "blockers": [],
+    "shortfalls": [],
+    "conditions": []
+  }
+}

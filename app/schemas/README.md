@@ -122,6 +122,7 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | An emergency briefing has a `place` and no plan. Its findings are placed against the place alone | 0031 |
 | A verdict lists `blockers`, `shortfalls` and `conditions`, each naming the policy rule behind it | 0030 |
 | `proceed` allows no blocker and no shortfall; `insufficient-information` allows no blocker; `do-not-proceed` from policy needs one | 0030 |
+| A shortfall for a missing part of the emergency plan names the part in `element` | 0030, 0031 |
 | A ledger line holds the app's `facts` beside policy's `status` | 0029 |
 | An alternate way out carries `independent`: whether it avoids the stretch of the primary most likely to close. No other route does | 0031 |
 | The emergency plan carries `instructions`: the fixed sentences the emergency decision chose, each with its name in the text table | 0020, 0031 |
@@ -135,4 +136,4 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | The margins used to build the envelope | The admission policy change |
 | How the summary cites findings | Phase 9, with the narrate role's output schema |
 
-Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger and the emergency plan are written in the next changes of phase 7 ([PLAN.md](../../PLAN.md)), and may reshape those sections of version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.
+Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger and the emergency plan now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists and `valid_until` are copied from the verdict decision as they stand. The remaining changes of phase 7 ([PLAN.md](../../PLAN.md)) may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.

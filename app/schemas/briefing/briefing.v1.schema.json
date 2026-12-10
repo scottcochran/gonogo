@@ -193,11 +193,16 @@
                 "x-vocabulary": "vocabulary.domains"
               },
               "sources": {
-                "description": "The sources that failed the domain. The ledger says how.",
+                "description": "The sources the domain is short of. The ledger says how each answered.",
                 "type": "array",
                 "minItems": 1,
                 "uniqueItems": true,
                 "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" }
+              },
+              "element": {
+                "description": "The part of the emergency plan that is missing (ADR 0031).",
+                "enum": ["egress-primary", "egress-alternate", "hospital", "shelter", "station", "numbers", "check-ins"],
+                "x-vocabulary": "vocabulary.emergency_elements"
               },
               "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
             }

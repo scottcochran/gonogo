@@ -55,7 +55,7 @@
           }
         },
         "profiles": {
-          "description": "The tables each activity profile selects (ADR 0016). So far: source requirements.",
+          "description": "The tables each activity profile selects (ADR 0016). So far: source requirements, the emergency plan and the verdict's thresholds.",
           "type": "object",
           "additionalProperties": false,
           "required": ["camping", "emergency-response", "event", "mission", "travel"],
@@ -199,8 +199,9 @@
     "profile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["emergency", "requirements"],
+      "required": ["emergency", "requirements", "thresholds"],
       "properties": {
+        "thresholds": { "$ref": "#/$defs/thresholds" },
         "emergency": {
           "description": "What the emergency plan must contain (ADR 0031).",
           "type": "object",
@@ -245,6 +246,54 @@
             "security": { "$ref": "#/$defs/requirement_cells" },
             "weather": { "$ref": "#/$defs/requirement_cells" }
           }
+        }
+      }
+    },
+    "thresholds": {
+      "description": "What blocks a plan, and how long a verdict holds (ADR 0030). A profile with no limits yet says so, and has no other key but the cap.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "valid_for_hours"],
+      "properties": {
+        "mode": { "enum": ["thresholds", "not-designed"] },
+        "severity": { "description": "A level in the order of severity.", "enum": ["Minor", "Moderate", "Severe", "Extreme"] },
+        "certainty": {
+          "description": "A level in the order of certainty.",
+          "enum": ["Unlikely", "Possible", "Likely", "Observed"]
+        },
+        "min_tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "extracted_may_block": { "type": "boolean" },
+        "baseline_may_block": { "type": "boolean" },
+        "valid_for_hours": { "$ref": "#/$defs/hours" },
+        "always": {
+          "description": "What blocks whatever its levels. The first row that matches names the rule.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "kinds", "responses", "meets", "min_tier"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 64 },
+              "kinds": { "$ref": "#/$defs/names" },
+              "responses": { "$ref": "#/$defs/names" },
+              "meets": { "$ref": "#/$defs/names" },
+              "min_tier": { "type": "integer", "minimum": 1, "maximum": 4 }
+            }
+          }
+        }
+      },
+      "if": { "required": ["mode"], "properties": {"mode": {"const": "thresholds"}} },
+      "then": {
+        "required": ["severity", "certainty", "min_tier", "extracted_may_block", "baseline_may_block", "always"]
+      },
+      "else": {
+        "properties": {
+          "severity": { "not": {} },
+          "certainty": { "not": {} },
+          "min_tier": { "not": {} },
+          "extracted_may_block": { "not": {} },
+          "baseline_may_block": { "not": {} },
+          "always": { "not": {} }
         }
       }
     },

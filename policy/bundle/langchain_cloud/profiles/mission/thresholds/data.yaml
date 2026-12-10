@@ -1,0 +1,16 @@
+# thresholds for the mission profile (ADR 0030). There are none yet.
+#
+# Its teams go towards hazards, so the civilian limits are wrong for it.
+# Until a later ADR designs its limits, its verdict is always
+# insufficient-information, with the reason profile-limits-not-defined. It
+# never blocks and never proceeds. Its findings, its source requirements and
+# its emergency plan are judged as for any profile.
+#
+# PROVISIONAL first value. It is the project owner's to set (ADR 0030).
+#
+#   mode              "not-designed": no limits, and so no other key but the
+#                     one below
+#   valid_for_hours   the longest a verdict holds, from the time of the
+#                     decision (ADR 0020)
+mode: "not-designed"
+valid_for_hours: 6

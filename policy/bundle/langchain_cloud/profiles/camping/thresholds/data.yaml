@@ -1,0 +1,54 @@
+# thresholds for the camping profile: what blocks a plan, and how long a
+# verdict holds (ADR 0030). Nights outdoors, away from shelter and often from help.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   mode                  "thresholds": this profile has limits, and they are
+#                         below
+#   severity, certainty   a finding blocks when both its levels are at or
+#                         above these (ADR 0019). A level of Unknown is
+#                         neither: the finding is unsettled
+#   min_tier              the lowest authority whose finding may block, 1 the
+#                         highest. A finding from a lower one is a condition
+#   extracted_may_block   whether a finding a model read from prose may block
+#                         (ADR 0023). Where it may not, it is a condition
+#   baseline_may_block    whether a finding about past years may block
+#                         (ADR 0025). Where it may not, it is a condition
+#   valid_for_hours       the longest a verdict holds, from the time of the
+#                         decision (ADR 0020)
+#   always                what blocks whatever its levels. A row matches a
+#                         finding of one of its kinds, with one of its
+#                         responses, that meets one of its parts of the plan,
+#                         from its tier or a higher one. The first row that
+#                         matches names the rule: verdict.blocks.<name>
+#
+# Only a current finding on the plan itself can block, by a row or by its
+# levels. One in the margin, and one that has expired, is a condition.
+mode: "thresholds"
+severity: "Severe"
+certainty: "Possible"
+min_tier: 2
+extracted_may_block: true
+baseline_may_block: false
+valid_for_hours: 12
+always:
+  # An official closure of the destination. Not one that says it has ended.
+  # A closure on the way in or out is judged by its levels, and a way out
+  # with no way round it is reported as lost (ADR 0031).
+  - name: "closure"
+    kinds: ["closure"]
+    responses: ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "None"]
+    meets: ["destination"]
+    min_tier: 2
+  # An order to evacuate any part of the plan.
+  - name: "evacuation"
+    kinds: ["alert", "advisory", "closure", "incident"]
+    responses: ["Evacuate"]
+    meets: ["destination", "ingress", "egress"]
+    min_tier: 2
+  # A "do not travel" advisory for the destination.
+  - name: "do-not-travel"
+    kinds: ["advisory"]
+    responses: ["Avoid"]
+    meets: ["destination"]
+    min_tier: 2
