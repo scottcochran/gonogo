@@ -71,7 +71,7 @@ The Free Plan launches only Free Tier-eligible instance types. In us-east-2 the 
 aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true
 ```
 
-At about $0.44 an hour, the AWS part alone would use $100 of credits in about ten days.
+At about $0.44 an hour, the AWS part alone would use $100 of credits in about ten days. When the credits run out the plan ends and the account closes unless it is upgraded, so the budget alert ([Budgets](#budgets)) counts the spend the credits pay.
 
 ## Azure subscription
 
@@ -80,18 +80,7 @@ The Azure subscription started as a Free Trial and was upgraded to pay-as-you-go
 - **4 vCPUs per region, in every VM family**, with no quota increases. Phase 1 fit only with the `apps` pool at 1 node and in-place upgrades (`-var apps_node_count=1 -var node_upgrade_max_unavailable=1`).
 - **A spending limit**, which disables the subscription when the credit runs out.
 
-Pay-as-you-go has no spending limit, so a budget alert is the only warning that a cluster was left running. `scripts/azure-budget.sh <usd>` creates `langchain-cloud-monthly`:
-
-| Setting | Value | Why |
-|---|---|---|
-| Scope | The subscription, filtered to `langchain-cloud-sandbox` and `langchain-cloud-sandbox-aks-nodes` | Counts the cluster's VMs and disks, which AKS puts in its own group; leaves out multi-cloud |
-| Lives | Outside OpenTofu, like the resource group | Survives `tofu destroy` and `az group delete`; keeps counting across rebuilds |
-| Alerts | 50%, 90% and 100% of actual spend; 100% of forecast | The forecast alert fires before the money is spent |
-| Sent to | `BUDGET_EMAIL` from `.env`, and subscription Owners | Azure requires an address at subscription scope; the address stays out of git |
-
-Created on 2026-12-09 at $25 a month. Azure evaluates budgets from cost data that lags usage by 8 to 24 hours, so an alert is a warning about yesterday, not a brake. At about $0.39 an hour, $25 is about 64 hours of phase 1. The subscription also holds multi-cloud's `multi-cloud-monthly`, $10 across the whole subscription, which this project's spend trips as well.
-
-Its default quota in eastus2 is 10 vCPUs in the region and 10 in the Dsv7 family:
+Pay-as-you-go has no spending limit, so the budget alert ([Budgets](#budgets)) is the only warning that a cluster was left running. Its default quota in eastus2 is 10 vCPUs in the region and 10 in the Dsv7 family:
 
 | Shape | vCPUs | During an upgrade | Fits in 10 |
 |---|---|---|---|
@@ -103,6 +92,25 @@ Not every size is offered to every subscription. eastus2 did not offer Standard_
 ## GCP capacity
 
 GCP's limit on 2026-12-09 was capacity, not quota: us-east5 had no E2 or N2 machines to give, and GKE spent 35 minutes per attempt before failing the create. The GCP layer moved to us-east1 ([0015](adr/0015-gcp-in-us-east1.md)). GKE bills its control plane while it waits.
+
+## Budgets
+
+Each cloud has a `langchain-cloud-monthly` budget, created by `scripts/set-budget.sh <cloud> <usd>`. They live outside OpenTofu, like the Azure resource group, so they survive teardown and keep counting across rebuilds. multi-cloud shares the accounts and has its own budgets, so each one counts only this project's spend, as far as the cloud allows:
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Lives on | The account (the Budgets API answers only in us-east-1) | The billing account | The subscription |
+| Counts | Services `Amazon Elastic Container Service for Kubernetes`, `Amazon Elastic Compute Cloud - Compute`, `EC2 - Other` (NAT gateway, EBS) and `Amazon Elastic Load Balancing`. The first three were checked against Cost Explorer on 2026-12-10; check the last once phase 3 creates a load balancer | This project, label `project=langchain-cloud` | Resource groups `langchain-cloud-sandbox` and `langchain-cloud-sandbox-aks-nodes` |
+| Misses | Public IPv4 addresses and ECR, which bill under services multi-cloud also uses | Costs with no label, such as Cloud NAT | Nothing this project creates |
+| Why not a tag filter | The account is linked to an AWS-managed payer and cannot activate cost allocation tags | Labels need no activation | AKS does not tag what Kubernetes creates for it |
+| Credits | Excluded, so the Free Plan's credits do not hide spend | Excluded | None |
+| Alerts | 50%, 90% and 100% of actual spend; 100% of forecast | Same | Same |
+| Sent to | `BUDGET_EMAIL` from `.env` | The billing account's administrators | `BUDGET_EMAIL` and subscription Owners |
+| Amount | $25 a month, about 57 hours of phase 1; created on 2026-12-10 | $25, about 60 hours; created on 2026-12-10 | $25, about 64 hours; created on 2026-12-09 |
+
+Budgets read cost data that lags usage by 8 to 24 hours, so an alert is a warning about yesterday, not a brake. Tear down at the end of every session regardless. Raise the amounts in phase 2 by running the script again with a new amount.
+
+multi-cloud's own budgets, `multi-cloud-monthly` on AWS and Azure and `multi-cloud-sandbox monthly` on GCP, are $10 each. The AWS and Azure ones cover the whole account and subscription, and the GCP one the whole project, so this project's spend trips them as well.
 
 ## Teardown
 
