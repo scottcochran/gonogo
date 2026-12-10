@@ -62,11 +62,11 @@ Three facts about OPA shape the design:
 | OPA not reachable, or slow past a short limit | The call fails. No retry with a different answer |
 | No result, or one that does not match the output schema | Treated as failure |
 | The policy digest or the contract version is not the one the pod expects ([0027](0027-policy-bundle-as-a-second-image.md)) | The pod is not ready |
-| Any of these during a run | The run ends as failed with reason `policy-unavailable`. The user sees the fixed emergency guidance and is told no assessment was made |
+| Any of these during a run | The run ends with a negative recommendation: `do-not-proceed`, with the reason `policy-unavailable` ([0030](0030-verdict-thresholds.md)). The user is told that no assessment was made, and sees the fixed emergency guidance and the evidence gathered |
 
-There is no fallback to the model's judgement, and no cached decision.
+There is no fallback to the model's judgement, and no cached decision. The negative recommendation is the one verdict the app sets itself, by a fixed rule in code, because policy is the thing that is missing. That rule can give no other answer.
 
-**Failing closed withholds the judgement, not the evidence.** A run that ends this way still returns what it had gathered: the plan as understood, the envelope and routes if they were built, the facts about each source asked, and the findings so far, each with its source's link. It is stored as a briefing with no verdict, no conditions and no summary ([0020](0020-briefing-contract.md)). It opens with the notice that no assessment was made, and that a warning missing from the list means nothing. Returning evidence is not a decision: a finding is a source's own statement.
+**A policy failure says no, and still shows the evidence.** A run that ends this way still returns what it had gathered: the plan as understood, the envelope and routes if they were built, the facts about each source asked, and the findings so far, each with its source's link. It is stored as a briefing whose verdict is the negative recommendation, with no conditions and no summary ([0020](0020-briefing-contract.md)). It opens with the notice that no assessment was made, that the recommendation is negative for that reason and not because of a source, and that a warning missing from the list means nothing. Returning evidence is not a decision: a finding is a source's own statement.
 
 **The bundle carries a contract version.** It is raised when an input or output schema changes in a way that breaks a caller. The app image and the policy image are deployed separately ([0027](0027-policy-bundle-as-a-second-image.md)). The contract version stops an app built for one shape from asking a bundle that expects another.
 

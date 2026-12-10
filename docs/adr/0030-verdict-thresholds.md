@@ -22,9 +22,11 @@ The errors are not equal. Wrongly saying "do not go" costs a trip. Wrongly sayin
 | --- | --- | --- |
 | `proceed` | No reason found not to go | Every required source answered, and nothing reached a blocking threshold. May carry conditions |
 | `insufficient-information` | Not enough information | Something required did not answer, or the plan is outside coverage |
-| `do-not-proceed` | Not recommended | At least one blocking finding |
+| `do-not-proceed` | Not recommended | At least one blocking finding, or policy could not be asked ([0026](0026-policy-engine-opa-sidecar.md)) |
 
-**The default is `insufficient-information`.** The policy declares it as the default value of the verdict. If no other rule produces a result, that is the answer. A missing input, a rule error or no reply from OPA is treated the same way ([0026](0026-policy-engine-opa-sidecar.md)).
+**The default is `insufficient-information`.** The policy declares it as the default value of the verdict. If no other rule produces a result, that is the answer.
+
+**A policy failure is `do-not-proceed`.** When policy cannot be asked, does not answer, or answers with something that is not a decision ([0026](0026-policy-engine-opa-sidecar.md)), the app returns `do-not-proceed` with the reason `policy-unavailable`. It is the one verdict not set by a rule in the bundle, and it can only ever be negative. It is shown as not recommended because the assessment could not be completed, and it says that no source is behind it. It still carries the evidence the run had gathered ([0020](0020-briefing-contract.md)).
 
 **Rules are evaluated in a fixed order.**
 
@@ -72,6 +74,7 @@ An unsettled finding gives `insufficient-information`. It is shown with its sour
 - The same findings and the same policy always give the same verdict. It can be tested exactly ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
 - The app errs towards "not enough information" and "not recommended". Some users will find it too cautious.
 - Thresholds are visible and arguable. A disputed verdict is settled by reading a table.
+- `do-not-proceed` has two causes: a source's warning, or a failure of our own. The reason tells them apart and the briefing says which. An outage of policy in one cloud makes every run there negative for as long as it lasts.
 - Whoever sets the tables carries real responsibility. They are reviewed as carefully as code, and the repository cannot enforce that review ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
 
 ## Decided against
@@ -80,6 +83,7 @@ An unsettled finding gives `insufficient-information`. It is shown with its sour
 - **A fourth class, "proceed with conditions".** The requirement names three. Conditions attach to `proceed`, so a reader cannot take the positive without them. Revisit if users read `proceed` and skip the conditions.
 - **Letting the model decide and policy check.** A check after the fact can only reject. It cannot make the decision repeatable.
 - **Defaulting to positive when nothing is found.** The failure this whole ADR exists to prevent.
+- **Treating a policy failure as "not enough information", or as no recommendation at all.** Both read as "we could not tell", which invites going ahead. When the part that decides is broken, the answer is no. Revisit if users learn to discount "not recommended" because of outages.
 
 ## Open questions
 

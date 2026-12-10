@@ -34,9 +34,9 @@ A briefing is also evidence. Someone may ask later why the app said what it said
 | --- | --- | --- | --- |
 | `assessed` | Policy reached a verdict | Every section | Nothing |
 | `emergency` | A request signalled an emergency in progress ([0031](0031-emergency-planning-policy.md)) | The fixed emergency text first. Then why this path was taken, the place as understood, the sources asked and how each answered, and every finding for the area | A verdict, a summary |
-| `not-assessed` | Policy could not be asked or did not answer ([0026](0026-policy-engine-opa-sidecar.md)) | The notice that no assessment was made, and the emergency guidance. Then the plan as understood, the envelope and routes if built, the facts about each source asked, and the findings so far | A verdict, conditions, a summary |
+| `not-assessed` | Policy could not be asked or did not answer ([0026](0026-policy-engine-opa-sidecar.md)) | The notice that no assessment was made, and the emergency guidance. Then the plan as understood, the envelope and routes if built, the facts about each source asked, and the findings so far. Its verdict is `do-not-proceed` with the reason `policy-unavailable` ([0030](0030-verdict-thresholds.md)) | Conditions, a summary |
 
-A `not-assessed` briefing says first that the absence of a warning in it means nothing. That notice is fixed text held in the web app, as the emergency text is, because the bundle may be the thing that failed.
+A `not-assessed` briefing says first that its negative recommendation comes from the failure and not from a source, and that the absence of a warning in it means nothing. That notice is fixed text held in the web app, as the emergency text is, because the bundle may be the thing that failed.
 
 **The verdict is not prose.** The class and conditions are fields set by policy. The summary explains them and is checked against them before release ([0028](0028-prompts-and-guardrails-as-policy.md)). If the two disagree, the briefing is not released.
 
@@ -57,7 +57,7 @@ A source is relied on when its answer counted towards sufficiency. After `valid_
 ## Consequences
 
 - The page, the voice, the map and the files cannot contradict each other on the verdict.
-- A user who is told "not recommended", "not enough information" or "no assessment was made" still sees everything the sources said. The risk is that evidence without a verdict is read as a clean result; the fixed notice is the guard against that.
+- A user who is told "not recommended" or "not enough information" still sees everything the sources said. So does one whose run ended in a policy failure. The risk there is that the evidence is read as a clean result; the negative recommendation and the fixed notice are the guard against that.
 - A briefing answers "why" by itself: which rules, which sources, which policy version.
 - The web app can be tested with briefing fixtures, without the graph or the sources.
 - The schema becomes a contract that is costly to change once downloads exist in users' hands.

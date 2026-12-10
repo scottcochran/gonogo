@@ -52,7 +52,7 @@ Status snapshot, 2026-12-10:
 | Untrusted text | Structured fields decide; tool-less extraction with verified quotes; raise a severity, never lower one | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |
 | Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
 | Baselines | Seasonal and historical context from named catalogues, counted by code, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
-| Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
+| Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed: a policy failure is a negative recommendation | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
 | Policy bundle | `policy/` built into a second image, `agents-policy`, pinned by digest; the digest on every briefing | [0027](docs/adr/0027-policy-bundle-as-a-second-image.md) |
 | Prompts and guardrails | Prompts are bundle data; guardrails are rules over signals from code and a classifier; any model may suggest a negative label, and the classifier and policy still decide | [0028](docs/adr/0028-prompts-and-guardrails-as-policy.md) |
 | Source requirements | Per profile, domain and lead time; "answered" is strict; the most severe current reading wins | [0029](docs/adr/0029-source-requirements-policy.md) |
