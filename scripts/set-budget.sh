@@ -152,7 +152,7 @@ gcp_budget() {
     --threshold-rule=percent=0.5
     --threshold-rule=percent=0.9
     --threshold-rule=percent=1.0
-    --threshold-rule=percent=1.0,basis=forecasted-spend)
+    "--threshold-rule=percent=1.0,basis=forecasted-spend")
   local update=(gcloud billing budgets update "$existing"
     --billing-account="$account"
     --budget-amount="${amount}USD")
