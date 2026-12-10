@@ -48,9 +48,9 @@ A schema registry (Confluent Schema Registry, Apicurio) is the usual way to mana
 
 ## Open questions
 
-- Whether `data` should be large (full agent outputs) or a reference to object storage. Large payloads cross the internet twice per event ([0006](0006-three-way-active-active-mm2-mesh.md)).
+None. Whether `data` should be large or a reference to object storage is settled: events on shared topics are small, carry no user content ([0039](0039-privacy-and-retention.md)), and refer to stored data instead of carrying it ([0022](0022-source-access-cache-and-evidence.md)).
 
 ## References
 
 - CloudEvents 1.0 specification and its Kafka protocol binding
-- [0005](0005-topic-classes-local-and-shared.md), [0006](0006-three-way-active-active-mm2-mesh.md), [0009](0009-langgraph-app-shape.md)
+- [0005](0005-topic-classes-local-and-shared.md), [0006](0006-three-way-active-active-mm2-mesh.md), [0009](0009-langgraph-app-shape.md), [0022](0022-source-access-cache-and-evidence.md), [0039](0039-privacy-and-retention.md)

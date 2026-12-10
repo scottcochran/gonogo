@@ -4,6 +4,8 @@
 
 Deploy one LangGraph multi-agent application to AWS, Google Cloud and Azure, from one codebase and one set of charts. Give each cloud its own Kafka cluster, and connect the three with a MirrorMaker 2 mesh that copies shared topics, so that each cloud has the global view of agent activity while running on its own.
 
+The application is a planning aid ([0016](docs/adr/0016-the-application-plan-risk-briefings.md)). It takes a plan for travel, camping, an event, a mission or an emergency response, checks government and NGO sources for the destination, the way in and the way out, and returns a briefing: a verdict set by policy, the findings behind it, an emergency plan, a map and downloads. It has a public web interface with voice, and runs in all three clouds.
+
 ## Approach
 
 Reuse what `../multi-cloud` proved: OpenTofu with a bootstrap layer, a module and a stack per cloud, state in each cloud's own storage, CI that checks and plans but never applies, and one identity per workload. Change what this project needs changed: Kubernetes instead of serverless containers, Strimzi for Kafka and MM2, and Helm for everything inside the clusters.
@@ -17,6 +19,7 @@ Status snapshot, 2026-12-09:
 - Phase 0 is done: the ADRs and the repository skeleton.
 - Nothing is deployed. No cloud resources exist for this project.
 - ADRs 0001 to 0007 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
+- ADRs 0016 to 0040, added 2026-12-10, define the advisory application. All are Proposed, and are to be confirmed before their phase. No application, policy or web code exists yet.
 
 ## Design decisions
 
@@ -37,6 +40,31 @@ Status snapshot, 2026-12-09:
 | Identity and secrets | Cluster workload identity per service account, External Secrets from each cloud's store | [0012](docs/adr/0012-identity-and-secrets.md) |
 | Delivery | One image to three registries; Helm per layer by hand; OpenTofu stops at the cluster | [0013](docs/adr/0013-delivery-one-image-one-chart-manual-helm.md) |
 | Observability | Prometheus metrics in each cluster, MM2 lag and certificate expiry alerts, OTel traces | [0014](docs/adr/0014-observability-baseline.md) |
+| The application | A plan in, a briefing out; five activity profiles; a planning aid that never says "safe" | [0016](docs/adr/0016-the-application-plan-risk-briefings.md) |
+| Plan and envelope | Destination, ingress, egress and window, widened by policy margins; geometry computed by code | [0017](docs/adr/0017-plan-model-and-assessment-envelope.md) |
+| Graph | A fixed pipeline; seven domain specialists; the model extracts and explains, policy decides | [0018](docs/adr/0018-assessment-graph.md) |
+| Findings | One record shape in CAP vocabulary; ordinal levels; native scales mapped by table | [0019](docs/adr/0019-findings-in-cap-vocabulary.md) |
+| Briefing | One structured document; the page, the voice, the map and the files render from it | [0020](docs/adr/0020-briefing-contract.md) |
+| Source registry | One YAML file per source under `sources/`, with tier, coverage, licence and mapping | [0021](docs/adr/0021-source-registry.md) |
+| Source access | One adapter per access pattern, cache per cloud, raw responses kept as evidence, source health on `shared.source.status.v1` | [0022](docs/adr/0022-source-access-cache-and-evidence.md) |
+| Untrusted text | Structured fields decide; tool-less extraction with verified quotes; raise a severity, never lower one | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |
+| Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
+| Baselines | Seasonal and historical context from named catalogues, counted by code, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
+| Policy engine | An OPA sidecar asked at seven fixed points; time passed in; fail closed | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
+| Policy bundle | `policy/` built into a second image, `agents-policy`, pinned by digest; the digest on every briefing | [0027](docs/adr/0027-policy-bundle-as-a-second-image.md) |
+| Prompts and guardrails | Prompts are bundle data; guardrails are rules over signals from code and a classifier; any model may suggest a negative label, and the classifier and policy still decide | [0028](docs/adr/0028-prompts-and-guardrails-as-policy.md) |
+| Source requirements | Per profile, domain and lead time; "answered" is strict; the most severe current reading wins | [0029](docs/adr/0029-source-requirements-policy.md) |
+| Verdicts | `proceed`, `insufficient-information`, `do-not-proceed`; default insufficient; negative evaluated first | [0030](docs/adr/0030-verdict-thresholds.md) |
+| Emergency planning | A required emergency plan in every briefing; an emergency in progress short-circuits the graph | [0031](docs/adr/0031-emergency-planning-policy.md) |
+| Web app | A static TypeScript progressive web app, built into the app image and served by the api | [0032](docs/adr/0032-web-app-served-by-the-api.md) |
+| Public entry | Each cloud at its own name behind one gateway; the web app picks a healthy cloud | [0033](docs/adr/0033-public-entry-and-client-side-cloud-selection.md) |
+| Users | Anonymous; a run belongs to its token; quotas in policy; a daily model-token stop per cloud | [0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md) |
+| Speech | faster-whisper and Kokoro in each cluster on a `services` node pool; audio never stored | [0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md) |
+| Maps | MapLibre with OpenStreetMap PMTiles from each cloud's object storage, light and dark | [0036](docs/adr/0036-maps-maplibre-and-pmtiles.md) |
+| Downloads | A self-contained pack per briefing: PDF, routes, a map extract and the source ledger | [0037](docs/adr/0037-downloads-and-offline-pack.md) |
+| Interface standard | WCAG 2.2 AA as the meaning of "ADA compliant"; light and dark themes; responsive from 320 pixels | [0038](docs/adr/0038-accessible-themed-responsive-interface.md) |
+| Privacy | Plans, locations and transcripts stay in the home cloud; shared events carry no user content | [0039](docs/adr/0039-privacy-and-retention.md) |
+| Evaluation | Policy table tests, geometry tests, recorded scenarios, a model suite and interface checks | [0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md) |
 
 ## Risks and how to handle them
 
@@ -50,6 +78,14 @@ Status snapshot, 2026-12-09:
 | **AWS single-Region rule.** The AWS project is limited to `us-east-2`. | Everything on AWS is in `us-east-2`. Bedrock cross-Region inference profiles are an open question ([0011](docs/adr/0011-model-access-claude-per-cloud.md)). |
 | **Shared accounts with multi-cloud.** | Every resource carries the `langchain-cloud` prefix and `project` tag or label; inventory and teardown filter on it. |
 | **Three Kubernetes upgrade schedules.** | Pin versions; upgrade one cloud at a time, AWS first. |
+| **Advice that touches safety.** A wrong "go" can cost a life. | Policy decides the verdict, not the model. The default is "insufficient information". The app never says "safe" ([0016](docs/adr/0016-the-application-plan-risk-briefings.md), [0030](docs/adr/0030-verdict-thresholds.md)). Every change is held to recorded scenarios ([0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). |
+| **Public, anonymous use spends the budget.** | Quotas in policy and a daily model-token stop per cloud ([0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). |
+| **Hostile text in a source or a request.** | Tool-less extraction, verified quotes, and a rule that extraction can only raise a severity ([0023](docs/adr/0023-fetched-text-is-untrusted-data.md)). |
+| **A person's plan copied into three clouds.** | Shared events carry no user content; plans stay in the home cloud and are deleted on a schedule ([0039](docs/adr/0039-privacy-and-retention.md)). |
+| **A source blocks one cloud's egress address.** | Source health is shared between clouds, and the briefing names the cloud and each source's state ([0022](docs/adr/0022-source-access-cache-and-evidence.md)). |
+| **Source and map licence terms.** The three clouds' maps platforms forbid drawing their routes on another map or saving them. | Routes and maps use open data only ([0024](docs/adr/0024-geocoding-and-routes-on-open-data.md), [0036](docs/adr/0036-maps-maplibre-and-pmtiles.md)). Each source's terms are read before it joins the registry ([0021](docs/adr/0021-source-registry.md)). |
+| **The `services` node pool.** Speech and routing need a larger node, on the order of $140 a month per cloud if left running. | Scale it to zero between sessions; update the cost estimate before the first apply ([0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md)). |
+| **Policy differs between clouds after a hand deploy.** | The policy digest is on every briefing and run event; an alert fires when the three differ ([0027](docs/adr/0027-policy-bundle-as-a-second-image.md)). |
 
 ## Phases
 
@@ -57,9 +93,18 @@ Status snapshot, 2026-12-09:
 1. **Networks and clusters.** `bootstrap/<cloud>` for all three: state, registry, network with a fixed egress IP, cluster with `system`, `kafka` and `apps` node pools, CI identity. Done when `kubectl get nodes` works in all three contexts and each egress IP is an output. Confirm the cost estimate first.
 2. **Kafka in each cloud.** Strimzi and a KRaft `Kafka` in each cluster, internal TLS listener, topic spec and schema, `KafkaTopic` rendering. Done when a test client in each cloud produces to and consumes from `shared.test.ping.v1`.
 3. **The mesh.** External listeners with allowlists, `KafkaUser mm2-<target>` on each source, `sync-mm2-certs.sh`, `KafkaMirrorMaker2` in each cloud. Done when a record produced to `shared.test.ping.v1` in each cloud appears as `<alias>.shared.test.ping.v1` in the other two, no doubly prefixed topic exists, and the rotation runbook has been run once.
-4. **The app.** `app/` with the supervisor graph, api and worker; image push to three registries; `charts/agents`. Confirm 0008 and 0009 first. Done when a run started in each cloud is visible in the read model of all three.
+4. **The app.** `app/` with the supervisor graph, api and worker; image push to three registries; `charts/agents`. Confirm 0008 and 0009 first, and 0016, 0018 and 0039, which change what events may carry. Done when a run started in each cloud is visible in the read model of all three.
 5. **State and models.** CloudNativePG with backups; model access per cloud through workload identity. Confirm 0010 and 0011 first, including the Bedrock Region question. Done when an interrupted run survives a worker restart, and each cloud calls Claude without an API key.
 6. **Observability.** Metrics, alerts and traces. Confirm 0014 first. Done when stopping one MM2 flow raises its alert.
+
+Phases 7 to 12 build the advisory application. Phases 7 to 9 need nothing deployed and can run beside phases 1 to 3.
+
+7. **Contracts and policy, offline.** Schemas for the plan, the finding and the briefing; `policy/` with its tests in `scripts/check.sh`. Confirm 0017, 0019, 0020 and 0026 to 0031 first. Done when every threshold and requirement table has a passing test for each cell.
+8. **Sources.** `sources/` with its schema, the adapters, recorded fixtures and baselines. Confirm 0021, 0022, 0023 and 0025 first. Done when every registered source answers from each cloud's egress address or is recorded as blocked.
+9. **The assessment graph.** The pipeline run locally against fixtures, with the scenario suite. Confirm 0040 first. Done when one fixture plan gives the same verdict and policy digest in all three clouds, and stopping OPA or blocking a required source gives the fail-closed outcome.
+10. **Routes and storage.** The `services` node pool, the router and gazetteer, the evidence, tile and download buckets. Confirm 0024 first, and update the cost estimate. Done when a route with an alternate is returned in each cloud and no shared event carries user content.
+11. **Web.** Public entry, anonymous sessions and quotas, maps and downloads. Confirm 0032, 0033, 0034, 0036, 0037 and 0038 first. Done when every screen passes the interface checks in both themes at phone, tablet and desktop widths, the manual checklist has been run once, and a downloaded pack opens offline.
+12. **Speech and drills.** Confirm 0035 first. Done when a spoken request yields a briefing in each cloud, and four drills have been run: the injection set, a source outage, a cloud outage and a policy digest mismatch.
 
 ## Open decisions
 
@@ -69,3 +114,16 @@ Status snapshot, 2026-12-09:
 - Where metrics and traces are stored and viewed ([0014](docs/adr/0014-observability-baseline.md)).
 - Whether event payloads carry full agent outputs or references to object storage ([0008](docs/adr/0008-event-envelope-cloudevents-json.md)).
 - Whether to share code with multi-cloud or keep copying ([0002](docs/adr/0002-follow-the-multi-cloud-structure.md)).
+
+For the advisory application:
+
+- The domain name, where its DNS is hosted, and how a first visit finds a healthy cloud ([0033](docs/adr/0033-public-entry-and-client-side-cloud-selection.md)).
+- The size and cost of the `services` node pool, against budgets of $25 a month ([0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md)).
+- The speech server image: the candidate has one maintainer and no stable release in a year ([0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md)).
+- A challenge for anonymous users, on top of quotas ([0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).
+- Coverage beyond the United States in the first source catalogue ([0021](docs/adr/0021-source-registry.md)).
+- What `do-not-proceed` means for the `emergency-response` and `mission` profiles, whose teams go towards hazards ([0030](docs/adr/0030-verdict-thresholds.md)).
+- The retention period for plans and briefings ([0039](docs/adr/0039-privacy-and-retention.md)).
+- Whether to commission an outside accessibility audit before the app is opened to the public ([0038](docs/adr/0038-accessible-themed-responsive-interface.md)).
+- Who may approve a change to policy, given that the repository cannot enforce review ([0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
+- The smaller models for the extraction and classifier roles are bounded by the same Bedrock Region question ([0011](docs/adr/0011-model-access-claude-per-cloud.md)).

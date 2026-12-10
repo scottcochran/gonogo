@@ -31,7 +31,7 @@ Using each cloud's own endpoint means each cloud's workloads authenticate with t
 
 **One model factory.** `app/` has one module that reads `MODEL_PROVIDER` (`bedrock`, `vertex`, `foundry`, `anthropic`) and the model ids from the environment and returns the chat model the graph uses. Nothing else in the app knows which cloud it runs in. The chart's per-cloud values set these variables.
 
-**Models.** The default for every agent is `claude-opus-5-5`, with `effort` set per agent role. The values file can name another model per role, for example a cheaper one for routing; that is a cost decision taken per role, with evaluation, not a default. Model ids are written in each cloud's form in its values file.
+**Models.** The default for every agent is `claude-opus-5-5`, with `effort` set per agent role. The values file can name another model per role, for example a cheaper one for routing; that is a cost decision taken per role, with evaluation ([0040](0040-evaluation-scenarios-and-policy-tests.md)), not a default. The application's roles are listed in [0018](0018-assessment-graph.md). Model ids are written in each cloud's form in its values file.
 
 **Request shape.** The same in every cloud: adaptive thinking (the only mode on current models), `effort` per role, streaming for long outputs, and a check of `stop_reason` before reading content. On Bedrock, Vertex and Foundry, refusal fallback is done client-side with the SDK's fallback middleware, because server-side `fallbacks` is a first-party API feature.
 
@@ -54,10 +54,12 @@ Using each cloud's own endpoint means each cloud's workloads authenticate with t
 
 - **Bedrock and the single-Region rule.** multi-cloud's AWS project may only use `us-east-2`. Some Claude models on Bedrock are served only through cross-Region inference profiles (`us.` or `global.` prefixes), which route requests to other Regions. Confirm which models the Mantle endpoint serves in `us-east-2` before relying on it; if the chosen model needs an inference profile, decide whether that is allowed or use the Anthropic API in AWS.
 - **Foundry authentication from Python with Entra ID.** Confirm the SDK path for a workload identity token, as opposed to an API key, in phase 5.
-- Whether to add LangSmith tracing ([0014](0014-observability-baseline.md)), which sends prompts and outputs to a third party.
+- Whether a structured output feature is offered on all three platforms, for the extraction and classifier roles ([0028](0028-prompts-and-guardrails-as-policy.md)).
+
+LangSmith tracing, which sends prompts and outputs to a third party, is settled in [0039](0039-privacy-and-retention.md): off wherever user content flows.
 
 ## References
 
 - Anthropic documentation: Claude on Amazon Bedrock, Vertex AI and Microsoft Foundry; workload identity federation
-- [0009](0009-langgraph-app-shape.md), [0012](0012-identity-and-secrets.md), [0014](0014-observability-baseline.md)
+- [0009](0009-langgraph-app-shape.md), [0012](0012-identity-and-secrets.md), [0014](0014-observability-baseline.md), [0018](0018-assessment-graph.md), [0039](0039-privacy-and-retention.md), [0040](0040-evaluation-scenarios-and-policy-tests.md)
 - `../multi-cloud/CLAUDE.md`, AWS constraints

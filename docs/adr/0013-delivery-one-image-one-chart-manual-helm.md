@@ -28,6 +28,14 @@ multi-cloud builds an image once, pushes it to all three registries with `script
 
 Each chart has `values.yaml` (shared) and `values-aws.yaml`, `values-gcp.yaml`, `values-azure.yaml`. Values files hold no secrets and no account identifiers that are not already public (load balancer addresses and egress IPs are needed by the other clouds anyway).
 
+**Additions for the advisory application.** The shape above holds; these are added to it:
+
+- A second image, `agents-policy`, carries the policy bundle and is pushed the same way ([0027](0027-policy-bundle-as-a-second-image.md)). The app image gains a Node build stage for the web app ([0032](0032-web-app-served-by-the-api.md)).
+- `charts/agents` gains the OPA sidecar and its init container ([0026](0026-policy-engine-opa-sidecar.md)), the `speech` and router Deployments ([0035](0035-speech-whisper-and-kokoro-in-each-cluster.md), [0024](0024-geocoding-and-routes-on-open-data.md)), and the gateway routes ([0033](0033-public-entry-and-client-side-cloud-selection.md)).
+- The upstream charts gain a Gateway API controller and cert-manager ([0033](0033-public-entry-and-client-side-cloud-selection.md)).
+- OpenTofu gains the buckets, the reserved public addresses and the `services` node pool ([0022](0022-source-access-cache-and-evidence.md), [0033](0033-public-entry-and-client-side-cloud-selection.md), [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md)).
+- `check.sh` gains the policy, source registry, scenario and web checks ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
+
 **OpenTofu stops at the cluster.** It creates the cluster, node pools, network, identities and registries. It installs nothing with Helm. Its outputs (egress IP, registry path, identity ids) are copied into the values files by `scripts/render-values.sh <cloud>`, which writes only the generated keys.
 
 **Applying.** `scripts/deploy.sh <cloud> [layer]` runs `helm upgrade --install` for each layer in order, against that cloud's kube context, with `--atomic` for the app chart. It refuses to run if the current context does not match the cloud. As in multi-cloud, applying is manual.
@@ -57,4 +65,4 @@ Each chart has `values.yaml` (shared) and `values-aws.yaml`, `values-gcp.yaml`, 
 ## References
 
 - `../multi-cloud/scripts/push-image.sh`, `../multi-cloud/PLAN.md` (Phase 4, "Decided against")
-- [0004](0004-kafka-per-cloud-with-strimzi-kraft.md), [0005](0005-topic-classes-local-and-shared.md), [0012](0012-identity-and-secrets.md)
+- [0004](0004-kafka-per-cloud-with-strimzi-kraft.md), [0005](0005-topic-classes-local-and-shared.md), [0012](0012-identity-and-secrets.md), [0027](0027-policy-bundle-as-a-second-image.md), [0032](0032-web-app-served-by-the-api.md), [0033](0033-public-entry-and-client-side-cloud-selection.md)

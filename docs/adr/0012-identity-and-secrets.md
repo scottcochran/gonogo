@@ -27,8 +27,9 @@ What changes is that workloads now run as Kubernetes pods, and some secrets are 
 
 | Service account | Needs |
 | --- | --- |
-| `agents/worker` | Model access ([0011](0011-model-access-claude-per-cloud.md)) |
-| `agents/api` | Nothing beyond the cluster |
+| `agents/worker` | Model access ([0011](0011-model-access-claude-per-cloud.md)). Write to the evidence bucket ([0022](0022-source-access-cache-and-evidence.md)) and the download bucket ([0037](0037-downloads-and-offline-pack.md)) |
+| `agents/api` | Read the map tile bucket ([0036](0036-maps-maplibre-and-pmtiles.md)) and the download bucket ([0037](0037-downloads-and-offline-pack.md)) |
+| `agents/speech`, `agents/router` | Nothing beyond the cluster, unless their model and tile files are kept in object storage ([0035](0035-speech-whisper-and-kokoro-in-each-cluster.md), [0024](0024-geocoding-and-routes-on-open-data.md)) |
 | `agents/agents-db` (CloudNativePG) | Write to its backup bucket ([0010](0010-agent-state-per-cloud-checkpointer.md)) |
 | `external-secrets/external-secrets` | Read secrets under the project prefix |
 | `kube-system/aws-load-balancer-controller` (AWS only) | The controller's documented policy |
@@ -51,8 +52,12 @@ Each `ExternalSecret` names the secrets one workload needs, and the store identi
 | MM2 trust and credentials for a remote cluster | The remote cluster's Strimzi; copied by `scripts/sync-mm2-certs.sh` | Cloud secret store, then External Secrets |
 | Postgres credentials | CloudNativePG | The Kubernetes secret it creates |
 | Anthropic API key (fallback only) | `scripts/set-secret.sh` | Cloud secret store, then External Secrets |
+| Keys for sources that need one, and the contact address sent to sources ([0022](0022-source-access-cache-and-evidence.md)) | `scripts/set-secret.sh` | Cloud secret store, then External Secrets |
+| The public TLS certificate and key ([0033](0033-public-entry-and-client-side-cloud-selection.md)) | cert-manager; saved to the cloud secret store so a rebuild can restore it | The Kubernetes secret cert-manager creates |
 
 Strimzi and CloudNativePG secrets stay in the cluster that created them, except for the MM2 copies.
+
+**End users have no identity.** The application is public and anonymous. A run is reached with the token issued when it was created ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 
 **CI.** As in multi-cloud's `bootstrap/<cloud>/ci.tf`: one read-only identity per cloud for `tofu plan`, with the subject pinned to the repository's numeric ids, and an explicit deny on reading secret values. CI gets no Kubernetes credentials.
 
@@ -79,4 +84,4 @@ Strimzi and CloudNativePG secrets stay in the cluster that created them, except 
 ## References
 
 - `../multi-cloud/bootstrap/*/ci.tf`, `../multi-cloud/scripts/set-secret.sh`
-- [0007](0007-cross-cloud-connectivity.md), [0010](0010-agent-state-per-cloud-checkpointer.md), [0011](0011-model-access-claude-per-cloud.md)
+- [0007](0007-cross-cloud-connectivity.md), [0010](0010-agent-state-per-cloud-checkpointer.md), [0011](0011-model-access-claude-per-cloud.md), [0022](0022-source-access-cache-and-evidence.md), [0033](0033-public-entry-and-client-side-cloud-selection.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)
