@@ -1,0 +1,15 @@
+[
+  {"name": "no-label", "base": "two.json", "remove": ["/0/label"], "rejects": ["required"], "at": "/0"},
+  {"name": "label-outside-the-fixed-set", "base": "two.json", "set": {"/0/label": "looks-fine"}, "rejects": ["enum"], "at": "/0/label",
+   "why": "A role suggests from the bundle's list and no other (ADR 0028)."},
+  {"name": "label-only-the-classifier-gives", "base": "two.json", "set": {"/0/label": "unmarked-background"}, "rejects": ["enum"], "at": "/0/label"},
+  {"name": "a-label-cleared", "base": "two.json", "set": {"/0/cleared": true}, "rejects": ["additionalProperties"], "at": "/0",
+   "why": "A role can raise a concern and never lower one. There is no field for clearing (ADR 0040)."},
+  {"name": "a-label-said-not-to-apply", "base": "two.json", "set": {"/0/applies": false}, "rejects": ["additionalProperties"], "at": "/0"},
+  {"name": "a-confidence-claimed", "base": "two.json", "set": {"/0/confidence": 0.01}, "rejects": ["additionalProperties"], "at": "/0",
+   "why": "Confidence is the classifier's to give. A role that set it could talk a label down."},
+  {"name": "a-check-to-skip", "base": "two.json", "set": {"/-": {"skip": "release"}}, "rejects": ["additionalProperties", "required"], "at": "/2"},
+  {"name": "a-bare-name", "base": "two.json", "set": {"/0": "out-of-scope"}, "rejects": ["type"], "at": "/0"},
+  {"name": "the-same-label-twice", "base": "two.json", "set": {"/1/label": "emergency-in-progress"}, "rejects": ["uniqueItems"], "at": ""},
+  {"name": "not-a-list", "base": "none.json", "set": {"": {"label": "abusive"}}, "rejects": ["type"], "at": ""}
+]

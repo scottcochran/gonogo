@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langchain-cloud:schema:finding:v1",
+  "title": "Finding",
+  "description": "One thing a source said, in one shape, with levels from the Common Alerting Protocol (ADR 0019). Policy compares findings; it can only compare what is written the same way. A finding outside the envelope is dropped and counted, so it never takes this shape (ADR 0017). The schema sets no limit on the length of a source's own words: a finding must not be lost because its headline is long.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "source", "kind", "domain", "category", "severity", "urgency", "certainty", "response",
+    "area", "fetched", "headline", "link", "evidence", "method", "relation", "meets"
+  ],
+  "properties": {
+    "id": {
+      "description": "Names the finding within one briefing, so a condition or a sentence of the summary can cite it.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id"
+    },
+    "source": {
+      "description": "Who said it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tier"],
+      "properties": {
+        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
+        "tier": {
+          "description": "The source's authority, 1 the highest (ADR 0021).",
+          "enum": [1, 2, 3, 4],
+          "x-vocabulary": "vocabulary.tiers"
+        }
+      }
+    },
+    "kind": {
+      "enum": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
+      "x-vocabulary": "vocabulary.kinds"
+    },
+    "domain": {
+      "enum": [
+        "advisories", "weather", "hazards", "access-and-traffic", "health", "security",
+        "seasonal-and-historical"
+      ],
+      "x-vocabulary": "vocabulary.domains"
+    },
+    "category": {
+      "description": "The CAP category.",
+      "enum": [
+        "Geo", "Met", "Safety", "Security", "Rescue", "Fire", "Health", "Env", "Transport", "Infra",
+        "CBRNE", "Other"
+      ],
+      "x-vocabulary": "vocabulary.categories"
+    },
+    "severity": {
+      "description": "Required on every finding. Unknown is a level of its own: it is not low, and a finding with no severity is invalid, not harmless.",
+      "enum": ["Minor", "Moderate", "Severe", "Extreme", "Unknown"],
+      "x-vocabulary": "scales.severity"
+    },
+    "urgency": {
+      "enum": ["Past", "Future", "Expected", "Immediate", "Unknown"],
+      "x-vocabulary": "scales.urgency"
+    },
+    "certainty": {
+      "enum": ["Unlikely", "Possible", "Likely", "Observed", "Unknown"],
+      "x-vocabulary": "scales.certainty"
+    },
+    "response": {
+      "description": "The CAP response type. None where the source gives and implies none. With the kind, this is how policy recognises a closure, an evacuation order or a do-not-travel advisory.",
+      "enum": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
+      "x-vocabulary": "vocabulary.responses"
+    },
+    "area": {
+      "description": "Where it applies. A region the source only names is resolved to a geometry before the finding exists.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["geometry"],
+      "properties": {
+        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+        "geometry": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/geometry" }
+      }
+    },
+    "issued": {
+      "description": "When the source issued it, if it says.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "effective": {
+      "description": "When it takes effect, if the source says.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "expires": {
+      "description": "When it ends, if the source says. A finding with no expiry is current.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "fetched": {
+      "description": "When this cloud retrieved it. A cached result keeps its first time (ADR 0022).",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "headline": {
+      "description": "The source's own words.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+    },
+    "link": {
+      "description": "The source's page for it.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/link"
+    },
+    "evidence": {
+      "description": "The raw response this was read from (ADR 0022).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "location"],
+      "properties": {
+        "sha256": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/sha256" },
+        "location": {
+          "description": "Where the raw response is kept, in this cloud's evidence store.",
+          "type": "string",
+          "pattern": "^(s3|gs|https)://\\S+$"
+        }
+      }
+    },
+    "method": {
+      "description": "mapped: the levels came from a table. extracted: a model read them from prose (ADR 0023).",
+      "enum": ["mapped", "extracted"],
+      "x-vocabulary": "vocabulary.methods"
+    },
+    "quote": {
+      "description": "The exact source text an extracted finding relies on.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+    },
+    "relation": {
+      "description": "on-plan: its area and period meet the plan itself. in-margin: they meet only the widened envelope (ADR 0017).",
+      "enum": ["on-plan", "in-margin"],
+      "x-vocabulary": "vocabulary.relations"
+    },
+    "meets": {
+      "description": "The parts of the envelope it touches. At least one, or it would be outside.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["destination", "ingress", "egress"],
+        "x-vocabulary": "vocabulary.meets"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "An extracted finding carries its quote. A mapped one has none.",
+      "if": {
+        "required": ["method"],
+        "properties": { "method": { "const": "extracted", "x-vocabulary": "vocabulary.methods" } }
+      },
+      "then": { "required": ["quote"] },
+      "else": { "properties": { "quote": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } }
+    }
+  ]
+}

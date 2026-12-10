@@ -1,0 +1,137 @@
+# app/schemas
+
+The shapes of the documents the app passes around: the plan, the finding and the briefing, and the list of labels a model role may suggest. JSON Schema, draft 2020-12.
+
+They are contracts. The app validates a document against its schema before policy sees it, and the web app renders a briefing from nothing else. A schema that quietly accepts too much is worse than none, so the schemas are strict and are themselves checked.
+
+Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (the plan), [0019](../../docs/adr/0019-findings-in-cap-vocabulary.md) (the finding), [0020](../../docs/adr/0020-briefing-contract.md) (the briefing) and [0028](../../docs/adr/0028-prompts-and-guardrails-as-policy.md) (suggested labels). Read them before changing a schema.
+
+## What is here
+
+| Schema | Describes | Identifier |
+| --- | --- | --- |
+| [`plan/plan.v1.schema.json`](plan/plan.v1.schema.json) | What the user means to do: profile, destination, way in, way out, time window. Its `confirmed` definition is the plan once every place is located and both routes are drawn | `urn:langchain-cloud:schema:plan:v1` |
+| [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels | `urn:langchain-cloud:schema:finding:v1` |
+| [`briefing/briefing.v1.schema.json`](briefing/briefing.v1.schema.json) | The one document a run produces. Its `outcome` says which sections are present | `urn:langchain-cloud:schema:briefing:v1` |
+| [`labels/suggested-labels.v1.schema.json`](labels/suggested-labels.v1.schema.json) | The negative labels a model role may suggest | `urn:langchain-cloud:schema:suggested-labels:v1` |
+| [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:langchain-cloud:schema:common:v1` |
+
+Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-envelope-cloudevents-json.md)). The questions and answers of each policy decision have their own schemas, in [`policy/schemas/`](../../policy/README.md).
+
+## Layout
+
+| Path | Holds |
+| --- | --- |
+| `<name>/<name>.v<N>.schema.json` | The schema. The version is in the file name and in the identifier |
+| `<name>/examples/v<N>/valid/*.json` | Whole documents that must pass |
+| `<name>/examples/v<N>/invalid.json` | Cases that must be rejected. Each is one valid example with one change |
+
+The examples are invented. No source said these things.
+
+## The briefing, by outcome
+
+| Section | `assessed` | `emergency` | `not-assessed` |
+| --- | --- | --- | --- |
+| `outcome.reason` | Absent | `phrase-matched` or `label-confirmed` | `policy-unavailable` |
+| `verdict` | The verdict policy reached | Absent | `do-not-proceed`, reason `policy-unavailable` |
+| `summary` | Present, unless release withheld it | Absent | Absent |
+| `findings`, `sources` | Present | Present | Present |
+| A source's `status` | On every source | Only `link-only` | Only `link-only` |
+| `plan` | Present, and confirmed | Optional | Optional |
+| `place` | Absent | Optional | Absent |
+| `envelope`, `routes`, `emergency_plan` | Present | Optional | Optional |
+| `valid_until` | Present | Absent | Absent |
+| `schema`, `generated`, `provenance` | Present | Present | Present |
+
+Policy names a source's status from the facts the app reports ([0029](../../docs/adr/0029-source-requirements-policy.md)). Where policy did not answer, a source has facts and no status.
+
+## Rules for writing a schema
+
+**Objects are closed.** Every object sets `"additionalProperties": false`. A misspelt field is rejected, not ignored. To add a field, add it to the schema.
+
+**Names are spelt once.** Every `enum`, and every `const` that is text, carries one of two marks. `"x-vocabulary": "vocabulary.kinds"` names the list in the policy data that it must equal, in the same order. `"x-fixed-by": "RFC 7946"` names the outside standard that fixes it. This covers the conditions of `if` rules too, where a misspelt name would switch a rule off without a sound. To add a name, add it to [`vocabulary/data.yaml`](../../policy/bundle/langchain_cloud/vocabulary/data.yaml) and its test first.
+
+**Times are UTC, to the second, written with `Z`.** One spelling per instant, so two times sort as text in clock order. A local time zone is its own field.
+
+**Levels are required.** A finding states its severity, urgency, certainty and response. `Unknown` and `None` are written out. A missing level is invalid, never low ([0019](../../docs/adr/0019-findings-in-cap-vocabulary.md)).
+
+**A list that may be empty is still present.** A positive verdict says that nothing blocks with an empty list, not by leaving the question out.
+
+**Size is not the schema's to limit.** Admission refuses a plan that is too large, with the reason ([0034](../../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). A source's own words have no maximum length, so a finding is never lost for a long headline.
+
+**One schema refers to another by its identifier,** such as `urn:langchain-cloud:schema:common:v1#/$defs/time`. Nothing is fetched from the network.
+
+**Only `date` and `date-time` formats are used.** A validator ignores a format it has no checker for. Anything else is a `pattern`.
+
+**To forbid a property, point it at `absent`** in the common schema.
+
+## What a schema cannot check
+
+Code checks these, in phase 9:
+
+- Ids are unique among their kind, and every id cited exists: a condition's finding, a trigger's route.
+- A polygon's ring closes. A window ends after it starts.
+- Every condition on the verdict has a turn-back trigger ([0031](../../docs/adr/0031-emergency-planning-policy.md)).
+- Findings are in the order of the domains.
+
+## Invalid cases
+
+`invalid.json` is a list. Each case names a valid example, makes one change to it, and names the rule that must reject the result.
+
+```json
+{"name": "no-severity", "base": "alert-mapped.json", "remove": ["/severity"],
+ "rejects": ["required"], "at": "",
+ "why": "A level left out must never be read as low (ADR 0019)."}
+```
+
+| Key | Holds |
+| --- | --- |
+| `name` | What is wrong. Unique in the file |
+| `base` | The valid example to start from |
+| `remove` | JSON pointers to delete |
+| `set` | JSON pointers and the values to put there. A pointer ending in `/-` appends to a list |
+| `rejects` | The schema keywords that must reject it |
+| `at` | The JSON pointer where they must reject it |
+| `why` | Optional. The reason the rule exists |
+
+A case fails the check if the document is accepted, or if it is rejected by any other keyword or at any other place. So a case cannot pass for the wrong reason, and cannot go stale when the schema gains a rule: its base is a valid example, which must be kept valid.
+
+**Every required key has a case that removes it.** A key that stops being required then fails its case. A new required key fails the check until it has one.
+
+## Running the checks
+
+`scripts/check.sh` runs them in its Schemas step. By hand:
+
+```sh
+scripts/build-policy.sh /tmp/policy
+uv run --locked --script scripts/check-schemas.py --data /tmp/policy/data.json
+```
+
+The first command builds the policy data that the lists of names are compared with. [`scripts/check-schemas.py`](../../scripts/check-schemas.py) explains each check in its opening comment.
+
+## Where the schemas say more than the ADRs
+
+The ADRs name the sections and fields. Writing the schemas settled details they leave open. Each is a reading of the ADR named, not a new decision. If one is wrong, it is changed here; if it is disputed, it needs an ADR.
+
+| Detail | Reading of |
+| --- | --- |
+| A finding has an `id`, so a condition, a trigger or the summary can cite it | 0020, 0028 |
+| `response` is required, and `None` is written out | 0019 |
+| `findings` is one list in domain order, not an object keyed by domain. Each finding names its domain | 0020 |
+| A plan is valid before it is located; `confirmed` is the located, routed plan | 0017, 0018 |
+| An emergency briefing has a `place` and no plan. Its findings are placed against the place alone | 0031 |
+| A verdict lists `blockers`, `shortfalls` and `conditions`, each naming the policy rule behind it | 0030 |
+| `proceed` allows no blocker and no shortfall; `insufficient-information` allows no blocker; `do-not-proceed` from policy needs one | 0030 |
+| A ledger line holds the app's `facts` beside policy's `status` | 0029 |
+| The briefing names its own schema and version | 0020 |
+
+## Not in version 1 yet
+
+| Missing | Arrives with |
+| --- | --- |
+| The rendered fixed text: the verdict sentence and the standing notices | The text tables, in the emergency and release policy changes |
+| The margins used to build the envelope | The admission policy change |
+| The mark that an alternate way out avoids the stretch most likely to close | The emergency policy change |
+| How the summary cites findings | Phase 9, with the narrate role's output schema |
+
+Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger and the emergency plan are written in the next changes of phase 7 ([PLAN.md](../../PLAN.md)), and may reshape those sections of version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.

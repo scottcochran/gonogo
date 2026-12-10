@@ -1,0 +1,617 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langchain-cloud:schema:briefing:v1",
+  "title": "Briefing",
+  "description": "The one document a run produces. The page, the voice, the map and the downloads are all rendered from it (ADR 0020). The outcome says how the run ended and so which sections are present; the rules for each outcome are at the end. The class of a verdict never changes what is shown: every outcome carries every finding and the whole source ledger.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "outcome", "generated", "provenance", "findings", "sources"],
+  "properties": {
+    "schema": {
+      "description": "The name and version of this schema, so a saved file says what it was made with.",
+      "const": "briefing.v1",
+      "x-fixed-by": "this schema's name"
+    },
+    "outcome": { "$ref": "#/$defs/outcome" },
+    "generated": {
+      "description": "When the briefing was made.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "valid_until": {
+      "description": "When it stops being reliable. The verdict decision computes it (ADR 0030), so only an assessed briefing has one.",
+      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+    },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "verdict": {
+      "description": "The recommendation. Its shape depends on the outcome: a verdict policy reached, or the one the app sets when policy fails."
+    },
+    "summary": { "$ref": "#/$defs/summary" },
+    "findings": {
+      "description": "Every finding that met the envelope, whatever the verdict, in the order of the domains. Each names its own domain; a renderer groups by it.",
+      "type": "array",
+      "items": { "$ref": "urn:langchain-cloud:schema:finding:v1" }
+    },
+    "sources": {
+      "description": "The ledger: every source asked, and every link-only source for the user to check by hand.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "place": {
+      "description": "On the emergency path, the place as understood. There is no plan there. Findings are placed against this place alone, as its destination.",
+      "$ref": "urn:langchain-cloud:schema:plan:v1#/$defs/place"
+    },
+    "plan": {
+      "description": "What was asked.",
+      "$ref": "urn:langchain-cloud:schema:plan:v1"
+    },
+    "envelope": { "$ref": "#/$defs/envelope" },
+    "routes": { "$ref": "#/$defs/routes" },
+    "emergency_plan": { "$ref": "#/$defs/emergency_plan" }
+  },
+  "allOf": [
+    {
+      "$comment": "Assessed: policy reached a verdict. Every section is present. The summary alone may be missing, when release withheld it (ADR 0028).",
+      "if": {
+        "required": ["outcome"],
+        "properties": {
+          "outcome": {
+            "required": ["kind"],
+            "properties": { "kind": { "const": "assessed", "x-vocabulary": "vocabulary.outcomes" } }
+          }
+        }
+      },
+      "then": {
+        "required": ["verdict", "valid_until", "plan", "envelope", "routes", "emergency_plan"],
+        "properties": {
+          "outcome": {
+            "properties": { "reason": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+          },
+          "verdict": { "$ref": "#/$defs/verdict" },
+          "plan": { "$ref": "urn:langchain-cloud:schema:plan:v1#/$defs/confirmed" },
+          "sources": { "items": { "required": ["status"] } },
+          "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+        }
+      }
+    },
+    {
+      "$comment": "Emergency: the request signalled an emergency in progress (ADR 0031). No verdict and no summary: a verdict about a plan is the wrong answer to a person in danger. The fixed emergency text is in the web app and is shown first.",
+      "if": {
+        "required": ["outcome"],
+        "properties": {
+          "outcome": {
+            "required": ["kind"],
+            "properties": { "kind": { "const": "emergency", "x-vocabulary": "vocabulary.outcomes" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "required": ["reason"],
+            "properties": {
+              "reason": {
+                "description": "Why the emergency path was taken.",
+                "enum": ["phrase-matched", "label-confirmed"],
+                "x-vocabulary": "vocabulary.emergency_reasons"
+              }
+            }
+          },
+          "verdict": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
+        }
+      }
+    },
+    {
+      "$comment": "Not assessed: policy could not be asked or did not answer (ADR 0026). The verdict is the negative one the app sets itself. No conditions and no summary. Whatever was gathered is still here.",
+      "if": {
+        "required": ["outcome"],
+        "properties": {
+          "outcome": {
+            "required": ["kind"],
+            "properties": { "kind": { "const": "not-assessed", "x-vocabulary": "vocabulary.outcomes" } }
+          }
+        }
+      },
+      "then": {
+        "required": ["verdict"],
+        "properties": {
+          "outcome": {
+            "required": ["reason"],
+            "properties": {
+              "reason": { "const": "policy-unavailable", "x-vocabulary": "vocabulary.failure_reasons" }
+            }
+          },
+          "verdict": { "$ref": "#/$defs/failure_verdict" },
+          "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "outcome": {
+      "description": "How the run ended, with the reason when it ended without an assessment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": ["assessed", "emergency", "not-assessed"],
+          "x-vocabulary": "vocabulary.outcomes"
+        },
+        "reason": { "type": "string" }
+      }
+    },
+    "verdict": {
+      "description": "A verdict policy reached (ADR 0030). It is fields, not prose. Whatever the class, it lists everything that blocks, everything that is short and every condition. The three rules below mirror the fixed order of the decision: a positive verdict with a blocker or a shortfall is not a valid document.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "rules", "blockers", "shortfalls", "conditions"],
+      "properties": {
+        "class": {
+          "enum": ["proceed", "insufficient-information", "do-not-proceed"],
+          "x-vocabulary": "vocabulary.verdicts"
+        },
+        "rules": {
+          "description": "The policy rules that produced the class.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" }
+        },
+        "blockers": {
+          "description": "What blocks the plan: a finding, or the loss of every way out.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule"],
+            "properties": {
+              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" },
+              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+            }
+          }
+        },
+        "shortfalls": {
+          "description": "What is missing or unsettled: a domain without enough sources, a part of the emergency plan, a finding that cannot be placed, or a profile with no limits yet.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule"],
+            "properties": {
+              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" },
+              "domain": {
+                "enum": [
+                  "advisories", "weather", "hazards", "access-and-traffic", "health", "security",
+                  "seasonal-and-historical"
+                ],
+                "x-vocabulary": "vocabulary.domains"
+              },
+              "sources": {
+                "description": "The sources that failed the domain. The ledger says how.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" }
+              },
+              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+            }
+          }
+        },
+        "conditions": {
+          "description": "Findings that do not block and still matter. Each has a turn-back trigger in the emergency plan (ADR 0031). They belong to every class, because people go anyway.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finding", "rule"],
+            "properties": {
+              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
+              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["class"],
+            "properties": { "class": { "const": "proceed", "x-vocabulary": "vocabulary.verdicts" } }
+          },
+          "then": { "properties": { "blockers": { "maxItems": 0 }, "shortfalls": { "maxItems": 0 } } }
+        },
+        {
+          "if": {
+            "required": ["class"],
+            "properties": {
+              "class": { "const": "insufficient-information", "x-vocabulary": "vocabulary.verdicts" }
+            }
+          },
+          "then": { "properties": { "blockers": { "maxItems": 0 } } }
+        },
+        {
+          "if": {
+            "required": ["class"],
+            "properties": { "class": { "const": "do-not-proceed", "x-vocabulary": "vocabulary.verdicts" } }
+          },
+          "then": { "properties": { "blockers": { "minItems": 1 } } }
+        }
+      ]
+    },
+    "failure_verdict": {
+      "description": "The one verdict the app sets itself, when policy is the thing that is missing. It can only be negative, and no source is behind it (ADR 0030).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "reason"],
+      "properties": {
+        "class": { "const": "do-not-proceed", "x-vocabulary": "vocabulary.verdicts" },
+        "reason": { "const": "policy-unavailable", "x-vocabulary": "vocabulary.failure_reasons" }
+      }
+    },
+    "summary": {
+      "description": "The narrated explanation. The only prose a model wrote, checked against the verdict before release (ADR 0028).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+      }
+    },
+    "source": {
+      "description": "One line of the ledger. The app reports facts; policy names the status from them, because only policy knows how old a result may be (ADR 0029). A link-only source is never asked, so it has a status and no facts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "link", "domains"],
+      "properties": {
+        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
+        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+        "link": {
+          "description": "The source's own page, so the user can check it.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/link"
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "advisories", "weather", "hazards", "access-and-traffic", "health", "security",
+              "seasonal-and-historical"
+            ],
+            "x-vocabulary": "vocabulary.domains"
+          }
+        },
+        "status": {
+          "enum": ["answered", "empty", "stale", "unreachable", "not-covered", "link-only"],
+          "x-vocabulary": "vocabulary.statuses"
+        },
+        "facts": { "$ref": "#/$defs/facts" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["status"],
+            "properties": { "status": { "const": "link-only", "x-vocabulary": "vocabulary.statuses" } }
+          },
+          "then": { "properties": { "facts": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } },
+          "else": { "required": ["facts"] }
+        }
+      ]
+    },
+    "source_without_policy": {
+      "description": "A ledger line in a briefing policy did not assess. Policy named no status, so the only one allowed is link-only, which the registry gives.",
+      "properties": { "status": { "const": "link-only", "x-vocabulary": "vocabulary.statuses" } }
+    },
+    "facts": {
+      "description": "What the app saw of one source, in the order policy tests it: covered, reached, how old, what it said (ADR 0029).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["covered", "reached"],
+      "properties": {
+        "covered": {
+          "description": "Whether the source's coverage includes the envelope.",
+          "type": "boolean"
+        },
+        "reached": {
+          "description": "Whether it returned a valid response. A timeout, an error or an empty body is not one.",
+          "type": "boolean"
+        },
+        "fetched": {
+          "description": "When the result was retrieved.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+        },
+        "reported": {
+          "description": "findings, or nothing where the response says there is nothing for the area.",
+          "enum": ["findings", "nothing"],
+          "x-vocabulary": "vocabulary.reports"
+        },
+        "outside": {
+          "description": "How many of its findings fell outside the envelope. They are counted here and not listed.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "A source that does not cover the envelope is not asked.",
+          "if": { "required": ["covered"], "properties": { "covered": { "const": false } } },
+          "then": { "properties": { "reached": { "const": false } } }
+        },
+        {
+          "$comment": "Only a source that was reached has a time and a report.",
+          "if": { "required": ["reached"], "properties": { "reached": { "const": true } } },
+          "then": { "required": ["fetched", "reported"] },
+          "else": {
+            "properties": {
+              "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+              "reported": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+            }
+          }
+        },
+        {
+          "$comment": "Only a source that reported findings has a count of those outside.",
+          "if": {
+            "required": ["reported"],
+            "properties": { "reported": { "const": "findings", "x-vocabulary": "vocabulary.reports" } }
+          },
+          "then": { "required": ["outside"] },
+          "else": { "properties": { "outside": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } }
+        }
+      ]
+    },
+    "envelope": {
+      "description": "What was assessed: the plan widened by the policy's margins (ADR 0017).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["destination", "ingress", "egress", "window"],
+      "properties": {
+        "destination": {
+          "description": "The destination with a radius around it.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+        },
+        "ingress": {
+          "description": "The way in and its alternates, with a width either side.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+        },
+        "egress": {
+          "description": "The same for the way out.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+        },
+        "window": {
+          "description": "The travel and the stay, with slack before and after.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
+            "end": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+          }
+        }
+      }
+    },
+    "routes": {
+      "description": "The ways in and out, with alternates (ADR 0024). Each leg has exactly one primary route. The egress routes are the emergency plan's ways out.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ingress", "egress"],
+      "properties": {
+        "ingress": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route",
+            "properties": { "lost": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+          },
+          "contains": {
+            "required": ["role"],
+            "properties": { "role": { "const": "primary", "x-vocabulary": "vocabulary.route_roles" } }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        "egress": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/route", "required": ["lost"] },
+          "contains": {
+            "required": ["role"],
+            "properties": { "role": { "const": "primary", "x-vocabulary": "vocabulary.route_roles" } }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        "data_date": {
+          "description": "The date of the routing data, when a router drew the routes.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/date"
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "geometry", "distance_m"],
+      "properties": {
+        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
+        "role": {
+          "enum": ["primary", "alternate"],
+          "x-vocabulary": "vocabulary.route_roles"
+        },
+        "geometry": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/line" },
+        "distance_m": { "type": "integer", "minimum": 0 },
+        "duration_minutes": {
+          "description": "An estimate without traffic. Missing for a route drawn by hand.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost": {
+          "description": "On a way out: whether a closure lies on it with no way round (ADR 0031).",
+          "type": "boolean"
+        }
+      }
+    },
+    "emergency_plan": {
+      "description": "What to do if it goes wrong (ADR 0031). Delivered whatever the verdict. The ways out are the egress routes. A part that could not be found is an empty list here and a shortfall on the verdict.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["facilities", "numbers", "triggers", "communications", "check_ins"],
+      "properties": {
+        "facilities": {
+          "description": "The nearest hospital, shelter and staffed station, each with its source and the time it was retrieved.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "name", "location", "distance_m", "source", "fetched"],
+            "properties": {
+              "kind": {
+                "enum": ["hospital", "shelter", "station"],
+                "x-vocabulary": "vocabulary.facilities"
+              },
+              "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+              "location": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/point" },
+              "distance_m": { "type": "integer", "minimum": 0 },
+              "source": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
+              "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+            }
+          }
+        },
+        "numbers": {
+          "description": "Emergency numbers, from the policy bundle's table. The model does not write them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["service", "number"],
+            "properties": {
+              "service": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+              "number": { "type": "string", "pattern": "^[0-9+*#][0-9 *#-]{1,19}$" },
+              "country": {
+                "description": "The ISO 3166 country the number is for. Missing on the default entry, used when the place is not known.",
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          }
+        },
+        "triggers": {
+          "description": "One turn-back trigger for each condition on the verdict: if this finding comes about, leave by that route. Code writes them after the verdict.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finding", "route"],
+            "properties": {
+              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
+              "route": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+            }
+          }
+        },
+        "communications": {
+          "description": "Gaps in coverage that a source reports. An empty list does not mean coverage is good: it is shown as coverage unknown.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gaps"],
+          "properties": {
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "area", "fetched"],
+                "properties": {
+                  "source": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
+                  "area": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area" },
+                  "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+                }
+              }
+            }
+          }
+        },
+        "check_ins": {
+          "description": "Times to check in, from the plan's window and the profile.",
+          "type": "array",
+          "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+        }
+      }
+    },
+    "provenance": {
+      "description": "What made this briefing, so it can answer why by itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "decisions", "models", "cloud", "app"],
+      "properties": {
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["digest", "contract"],
+          "properties": {
+            "digest": {
+              "description": "The policy digest: which policy was loaded (ADR 0027).",
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "contract": {
+              "description": "The contract version of the decision schemas (ADR 0026).",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "decisions": {
+          "description": "Every policy decision the run asked for, in order. Admission and prompt appear more than once.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["point", "id"],
+            "properties": {
+              "point": {
+                "enum": [
+                  "admission", "prompt", "sources.plan", "sources.sufficiency", "emergency", "verdict",
+                  "release"
+                ],
+                "x-vocabulary": "vocabulary.decision_points"
+              },
+              "id": {
+                "description": "The id OPA gave the decision.",
+                "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+              }
+            }
+          }
+        },
+        "models": {
+          "description": "The model each role used.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "id"],
+            "properties": {
+              "role": {
+                "enum": ["intake", "extract", "classify", "narrate"],
+                "x-vocabulary": "vocabulary.roles"
+              },
+              "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+            }
+          }
+        },
+        "cloud": {
+          "description": "The home cloud that ran it. A source can block one cloud's address and not another's (ADR 0022).",
+          "enum": ["aws", "gcp", "azure"],
+          "x-vocabulary": "vocabulary.clouds"
+        },
+        "app": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version"],
+          "properties": {
+            "version": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+          }
+        }
+      }
+    }
+  }
+}

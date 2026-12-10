@@ -2,7 +2,7 @@
 
 The rules that decide what a briefing says. Open Policy Agent (OPA) runs them as a sidecar in every `api` and `worker` pod, and the app asks at seven fixed points ([0026](../docs/adr/0026-policy-engine-opa-sidecar.md)). The model never decides a verdict; these files do ([0030](../docs/adr/0030-verdict-thresholds.md)).
 
-Built in phase 7. So far: the tooling, the level comparison and the shared vocabulary. The seven decision points follow, one or two per change.
+Built in phase 7. So far: the tooling, the level comparison and the shared vocabulary. The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). The seven decision points follow, one or two per change.
 
 Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../docs/adr/0031-emergency-planning-policy.md). Tested as [0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md) asks. Read them before changing anything here. For how the parts fit together and what the app and the policy promise each other, see [docs/policy.md](../docs/policy.md).
 
@@ -34,7 +34,7 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 
 **Do not negate a comparison.** In Rego, `not` over a call, a comparison or a membership test of a missing field is undefined, not true. A rule written `not low(finding)` silently drops a finding that has no level. So `lib/levels` returns sets of record indices, and rules combine sets. In a rule, `not` may only be written as `not <name> in <set>`. `scripts/check.sh` enforces this, and `canary_test.rego` shows the behaviour. Tests may negate freely.
 
-**Names are spelt once.** Fixed lists (profiles, domains, verdict classes and the rest) live in `vocabulary/data.yaml`. Quote every value in YAML.
+**Names are spelt once.** Fixed lists (profiles, domains, verdict classes and the rest) live in `vocabulary/data.yaml`. Quote every value in YAML. The app's schemas repeat these lists, and `scripts/check.sh` fails when a schema's list differs from the one here. To add a name, change the list, `cells_test.rego` and the schema in the same commit.
 
 **Durations and distances are integers** with the unit in the key: `max_age_hours`, `radius_km`.
 

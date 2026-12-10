@@ -1,0 +1,515 @@
+{
+  "schema": "briefing.v1",
+  "outcome": {
+    "kind": "assessed"
+  },
+  "generated": "2026-07-18T02:01:10Z",
+  "valid_until": "2026-07-18T08:00:30Z",
+  "provenance": {
+    "policy": {
+      "digest": "sha256:341fc3d73cbb70d940c9cbb9738d7a3d763e4ce0b480766a10076c6e5d333851",
+      "contract": 1
+    },
+    "decisions": [
+      {
+        "point": "admission",
+        "id": "efb5158f-a35e-5ebb-9665-756c347ff491"
+      },
+      {
+        "point": "prompt",
+        "id": "554bf82c-d865-59dc-afb3-087954d33a89"
+      },
+      {
+        "point": "admission",
+        "id": "de66e62c-8ec0-5f83-84a2-a99d7d3bac2b"
+      },
+      {
+        "point": "admission",
+        "id": "e141d948-21b8-556d-9518-729c7ff361dd"
+      },
+      {
+        "point": "sources.plan",
+        "id": "93c786f9-7c78-5dc6-a9bf-d1e5b308e1d9"
+      },
+      {
+        "point": "prompt",
+        "id": "1c8c32e7-c2dc-5025-99df-38612405377e"
+      },
+      {
+        "point": "sources.sufficiency",
+        "id": "76eeec9d-5561-5a5c-8d22-ed5f8fecbccf"
+      },
+      {
+        "point": "emergency",
+        "id": "a4ec5dc1-86bd-5cc4-852a-eb1eeafdb6ba"
+      },
+      {
+        "point": "verdict",
+        "id": "eec97cef-25d3-5cac-aea4-c9822fda58f7"
+      },
+      {
+        "point": "prompt",
+        "id": "f8802229-d733-50b5-a0c8-35b9fc15f2e7"
+      },
+      {
+        "point": "release",
+        "id": "30d94f41-11f9-53a8-bdf9-d3460f7cdcbf"
+      }
+    ],
+    "models": [
+      {
+        "role": "intake",
+        "id": "claude-haiku-5-5"
+      },
+      {
+        "role": "extract",
+        "id": "claude-haiku-5-5"
+      },
+      {
+        "role": "classify",
+        "id": "claude-haiku-5-5"
+      },
+      {
+        "role": "narrate",
+        "id": "claude-sonnet-5-5"
+      }
+    ],
+    "cloud": "aws",
+    "app": {
+      "version": "0.1.0"
+    }
+  },
+  "verdict": {
+    "class": "proceed",
+    "rules": ["verdict.proceed"],
+    "blockers": [],
+    "shortfalls": [],
+    "conditions": [
+      {
+        "finding": "nws-flood-watch",
+        "rule": "verdict.condition.in-margin"
+      },
+      {
+        "finding": "seasonal-thunderstorms",
+        "rule": "verdict.condition.baseline"
+      }
+    ]
+  },
+  "summary": {
+    "text": "No source gave a reason not to go. A flood watch covers the area around the trailhead from Saturday noon [nws-flood-watch], and afternoon thunderstorms are usual above the treeline in July [seasonal-thunderstorms]. Leave by the main road if either comes about."
+  },
+  "findings": [
+    {
+      "id": "nws-flood-watch",
+      "source": {
+        "id": "us-nws-alerts",
+        "tier": 1
+      },
+      "kind": "alert",
+      "domain": "weather",
+      "category": "Met",
+      "severity": "Moderate",
+      "urgency": "Future",
+      "certainty": "Possible",
+      "response": "Monitor",
+      "area": {
+        "name": "Larimer County below 9000 feet",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-105.7, 40.25],
+              [-105.3, 40.25],
+              [-105.3, 40.55],
+              [-105.7, 40.55],
+              [-105.7, 40.25]
+            ]
+          ]
+        }
+      },
+      "issued": "2026-07-17T21:10:00Z",
+      "effective": "2026-07-18T18:00:00Z",
+      "expires": "2026-07-19T03:00:00Z",
+      "fetched": "2026-07-18T02:00:30Z",
+      "headline": "Flood Watch in effect from Saturday noon through Saturday evening",
+      "link": "https://weather.example/alerts/flood-watch-0718",
+      "evidence": {
+        "sha256": "43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4",
+        "location": "s3://langchain-cloud-evidence-aws/us-nws-alerts/43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4.json"
+      },
+      "method": "mapped",
+      "relation": "in-margin",
+      "meets": ["destination", "egress"]
+    },
+    {
+      "id": "seasonal-thunderstorms",
+      "source": {
+        "id": "us-nws-climate-normals",
+        "tier": 1
+      },
+      "kind": "baseline",
+      "domain": "seasonal-and-historical",
+      "category": "Met",
+      "severity": "Minor",
+      "urgency": "Future",
+      "certainty": "Likely",
+      "response": "None",
+      "area": {
+        "name": "Front Range above 9000 feet",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-105.8, 40.2],
+              [-105.55, 40.2],
+              [-105.55, 40.45],
+              [-105.8, 40.45],
+              [-105.8, 40.2]
+            ]
+          ]
+        }
+      },
+      "fetched": "2026-07-18T02:00:52Z",
+      "headline": "Afternoon thunderstorms are usual above the treeline in July",
+      "link": "https://weather.example/climate/front-range-july",
+      "evidence": {
+        "sha256": "9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97",
+        "location": "s3://langchain-cloud-evidence-aws/us-nws-climate-normals/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
+      },
+      "method": "mapped",
+      "relation": "on-plan",
+      "meets": ["destination"]
+    }
+  ],
+  "sources": [
+    {
+      "id": "us-nws-alerts",
+      "name": "National Weather Service alerts",
+      "link": "https://nws-alerts.example/",
+      "domains": ["weather"],
+      "status": "answered",
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-18T02:00:30Z",
+        "reported": "findings",
+        "outside": 4
+      }
+    },
+    {
+      "id": "us-usgs-earthquakes",
+      "name": "USGS earthquakes",
+      "link": "https://usgs-earthquakes.example/",
+      "domains": ["hazards"],
+      "status": "empty",
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-18T02:00:47Z",
+        "reported": "nothing"
+      }
+    },
+    {
+      "id": "us-airnow",
+      "name": "AirNow air quality",
+      "link": "https://airnow.example/",
+      "domains": ["hazards", "health"],
+      "status": "stale",
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-17T09:15:00Z",
+        "reported": "nothing"
+      }
+    },
+    {
+      "id": "us-nps-alerts",
+      "name": "National Park Service alerts",
+      "link": "https://nps-alerts.example/",
+      "domains": ["access-and-traffic"],
+      "status": "empty",
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-18T02:00:41Z",
+        "reported": "nothing"
+      }
+    },
+    {
+      "id": "us-co-road-conditions",
+      "name": "Colorado road conditions",
+      "link": "https://co-road-conditions.example/",
+      "domains": ["access-and-traffic"],
+      "status": "link-only"
+    },
+    {
+      "id": "us-cdc-travel-notices",
+      "name": "CDC travel health notices",
+      "link": "https://cdc-travel-notices.example/",
+      "domains": ["health"],
+      "status": "not-covered",
+      "facts": {
+        "covered": false,
+        "reached": false
+      }
+    },
+    {
+      "id": "us-nws-climate-normals",
+      "name": "National Weather Service climate normals",
+      "link": "https://nws-climate-normals.example/",
+      "domains": ["seasonal-and-historical"],
+      "status": "answered",
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-18T02:00:52Z",
+        "reported": "findings",
+        "outside": 0
+      }
+    }
+  ],
+  "plan": {
+    "profile": "travel",
+    "destination": [
+      {
+        "name": "Bear Lake Trailhead, Rocky Mountain National Park",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [-105.6458, 40.312]
+        }
+      }
+    ],
+    "ingress": {
+      "place": {
+        "name": "Estes Park, Colorado",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [-105.5217, 40.3772]
+        }
+      },
+      "mode": "drive",
+      "route": {
+        "type": "LineString",
+        "coordinates": [
+          [-105.5217, 40.3772],
+          [-105.556, 40.366],
+          [-105.586, 40.356],
+          [-105.602, 40.34],
+          [-105.623, 40.32],
+          [-105.6458, 40.312]
+        ]
+      }
+    },
+    "egress": {
+      "place": {
+        "name": "Estes Park, Colorado",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [-105.5217, 40.3772]
+        }
+      },
+      "mode": "drive",
+      "route": {
+        "type": "LineString",
+        "coordinates": [
+          [-105.6458, 40.312],
+          [-105.623, 40.32],
+          [-105.602, 40.34],
+          [-105.586, 40.356],
+          [-105.556, 40.366],
+          [-105.5217, 40.3772]
+        ]
+      }
+    },
+    "window": {
+      "arrive": "2026-07-18T15:00:00Z",
+      "depart": "2026-07-18T22:00:00Z",
+      "time_zone": "America/Denver"
+    }
+  },
+  "envelope": {
+    "destination": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [-105.71, 40.262],
+          [-105.58, 40.262],
+          [-105.58, 40.362],
+          [-105.71, 40.362],
+          [-105.71, 40.262]
+        ]
+      ]
+    },
+    "ingress": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [-105.66, 40.3],
+          [-105.5, 40.3],
+          [-105.5, 40.42],
+          [-105.66, 40.42],
+          [-105.66, 40.3]
+        ]
+      ]
+    },
+    "egress": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [-105.66, 40.3],
+          [-105.5, 40.3],
+          [-105.5, 40.42],
+          [-105.66, 40.42],
+          [-105.66, 40.3]
+        ]
+      ]
+    },
+    "window": {
+      "start": "2026-07-18T12:00:00Z",
+      "end": "2026-07-19T02:00:00Z"
+    }
+  },
+  "routes": {
+    "ingress": [
+      {
+        "id": "ingress-primary",
+        "role": "primary",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-105.5217, 40.3772],
+            [-105.556, 40.366],
+            [-105.586, 40.356],
+            [-105.602, 40.34],
+            [-105.623, 40.32],
+            [-105.6458, 40.312]
+          ]
+        },
+        "distance_m": 16900,
+        "duration_minutes": 31
+      },
+      {
+        "id": "ingress-alternate",
+        "role": "alternate",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-105.5217, 40.3772],
+            [-105.58, 40.402],
+            [-105.61, 40.39],
+            [-105.586, 40.356],
+            [-105.602, 40.34],
+            [-105.623, 40.32],
+            [-105.6458, 40.312]
+          ]
+        },
+        "distance_m": 22400,
+        "duration_minutes": 42
+      }
+    ],
+    "egress": [
+      {
+        "id": "egress-primary",
+        "role": "primary",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-105.6458, 40.312],
+            [-105.623, 40.32],
+            [-105.602, 40.34],
+            [-105.586, 40.356],
+            [-105.556, 40.366],
+            [-105.5217, 40.3772]
+          ]
+        },
+        "distance_m": 16900,
+        "duration_minutes": 31,
+        "lost": false
+      },
+      {
+        "id": "egress-alternate",
+        "role": "alternate",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-105.6458, 40.312],
+            [-105.623, 40.32],
+            [-105.602, 40.34],
+            [-105.586, 40.356],
+            [-105.61, 40.39],
+            [-105.58, 40.402],
+            [-105.5217, 40.3772]
+          ]
+        },
+        "distance_m": 22400,
+        "duration_minutes": 42,
+        "lost": false
+      }
+    ],
+    "data_date": "2026-06-30"
+  },
+  "emergency_plan": {
+    "facilities": [
+      {
+        "kind": "hospital",
+        "name": "Estes Park hospital",
+        "location": {
+          "type": "Point",
+          "coordinates": [-105.512, 40.3716]
+        },
+        "distance_m": 17800,
+        "source": "us-hifld-hospitals",
+        "fetched": "2026-07-18T02:00:55Z"
+      },
+      {
+        "kind": "station",
+        "name": "Bear Lake ranger station",
+        "location": {
+          "type": "Point",
+          "coordinates": [-105.6452, 40.3118]
+        },
+        "distance_m": 60,
+        "source": "us-nps-facilities",
+        "fetched": "2026-07-18T02:00:56Z"
+      }
+    ],
+    "numbers": [
+      {
+        "service": "Emergency services",
+        "number": "911",
+        "country": "US"
+      }
+    ],
+    "triggers": [
+      {
+        "finding": "nws-flood-watch",
+        "route": "egress-primary"
+      },
+      {
+        "finding": "seasonal-thunderstorms",
+        "route": "egress-primary"
+      }
+    ],
+    "communications": {
+      "gaps": [
+        {
+          "source": "us-nps-alerts",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [-105.67, 40.29],
+                [-105.62, 40.29],
+                [-105.62, 40.33],
+                [-105.67, 40.33],
+                [-105.67, 40.29]
+              ]
+            ]
+          },
+          "fetched": "2026-07-18T02:00:41Z"
+        }
+      ]
+    },
+    "check_ins": ["2026-07-18T15:00:00Z", "2026-07-18T22:00:00Z"]
+  }
+}

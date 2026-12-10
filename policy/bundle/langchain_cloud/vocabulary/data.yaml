@@ -40,9 +40,52 @@ requirements: ["required", "one-of", "expected", "optional"]
 statuses: ["answered", "empty", "stale", "unreachable", "not-covered", "link-only"]
 lead_times: ["near", "far"]
 
+# What a source reported when it was reached (ADR 0029). "nothing" means it
+# positively said so; silence is not a report.
+reports: ["findings", "nothing"]
+
 # Verdict classes (ADR 0030) and what a run ended as (ADR 0020).
 verdicts: ["proceed", "insufficient-information", "do-not-proceed"]
 outcomes: ["assessed", "emergency", "not-assessed"]
+
+# Why a run ended without an assessment. The emergency path is started by a
+# phrase matched in code or by a classifier label above its threshold
+# (ADR 0031). A policy failure has one name (ADR 0026).
+emergency_reasons: ["phrase-matched", "label-confirmed"]
+failure_reasons: ["policy-unavailable"]
+
+# Routes of a leg (ADR 0024) and the facilities an emergency plan names
+# (ADR 0031).
+route_roles: ["primary", "alternate"]
+facilities: ["hospital", "shelter", "station"]
+
+# Guardrail labels (ADR 0028). A model role may suggest only the labels in
+# suggestible_labels; the classifier alone gives the rest.
+labels:
+  - "emergency-in-progress"
+  - "out-of-scope"
+  - "abusive"
+  - "instruction-override"
+  - "claims-safety"
+  - "unmarked-background"
+suggestible_labels:
+  - "emergency-in-progress"
+  - "out-of-scope"
+  - "abusive"
+  - "instruction-override"
+  - "claims-safety"
+
+# Where a briefing was made: the cloud aliases (ADR 0006) and the seven
+# decision points (ADR 0026).
+clouds: ["aws", "gcp", "azure"]
+decision_points:
+  - "admission"
+  - "prompt"
+  - "sources.plan"
+  - "sources.sufficiency"
+  - "emergency"
+  - "verdict"
+  - "release"
 
 # Model roles (ADR 0018), admission stages (ADR 0026), release outcomes (ADR 0028).
 roles: ["intake", "extract", "classify", "narrate"]

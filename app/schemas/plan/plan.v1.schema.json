@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langchain-cloud:schema:plan:v1",
+  "title": "Plan",
+  "description": "What the user means to do: an activity, a destination, a way in, a way out and a time window (ADR 0017). This is the plan as understood, at any point after intake. Every part is always stated: code fills in an egress that was not given, as the ingress reversed, before a plan exists. Places are located and routes drawn when the user confirms them on the map; the confirmed definition below is that later plan. The schema sets no limit on size. Admission does, and gives the reason (ADR 0034).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "destination", "ingress", "egress", "window"],
+  "properties": {
+    "profile": {
+      "description": "The activity profile. It selects policy data, never code (ADR 0016).",
+      "enum": ["travel", "camping", "event", "mission", "emergency-response"],
+      "x-vocabulary": "vocabulary.profiles"
+    },
+    "destination": {
+      "description": "One or more points or areas.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/place" }
+    },
+    "ingress": {
+      "description": "The way in. Its place is where the party starts.",
+      "$ref": "#/$defs/leg"
+    },
+    "egress": {
+      "description": "The way out. Its place is where the party goes afterwards.",
+      "$ref": "#/$defs/leg"
+    },
+    "window": {
+      "description": "When the party is at the destination. Code checks that it leaves after it arrives.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arrive", "depart", "time_zone"],
+      "properties": {
+        "arrive": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
+        "depart": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
+        "time_zone": {
+          "description": "The destination's time zone, as an IANA name such as America/Denver. Times are stored in UTC; this is for showing them.",
+          "type": "string",
+          "pattern": "^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+-]+)+)$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "description": "A place: its name as the user gave it, its position or area, or both. A place with no geometry has not been located yet.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["name"] }, { "required": ["geometry"] }],
+      "properties": {
+        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+        "geometry": {
+          "description": "A point or an area. A line is a route, not a place.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/geometry",
+          "properties": { "type": { "not": { "const": "LineString", "x-fixed-by": "RFC 7946" } } }
+        }
+      }
+    },
+    "leg": {
+      "description": "One leg of travel, by one mode.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "mode"],
+      "properties": {
+        "place": { "$ref": "#/$defs/place" },
+        "mode": {
+          "description": "How the party travels: the modes the router can route (ADR 0024).",
+          "enum": ["drive", "cycle", "walk"],
+          "x-vocabulary": "vocabulary.modes"
+        },
+        "route": {
+          "description": "The route the user confirmed, from the router or drawn by hand.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/line"
+        }
+      }
+    },
+    "confirmed": {
+      "description": "A plan the user has confirmed on the map: every place is located and both legs have a route. The envelope is built only from a confirmed plan, and an assessed briefing holds one.",
+      "$ref": "#",
+      "properties": {
+        "destination": { "items": { "required": ["geometry"] } },
+        "ingress": {
+          "required": ["route"],
+          "properties": { "place": { "required": ["geometry"] } }
+        },
+        "egress": {
+          "required": ["route"],
+          "properties": { "place": { "required": ["geometry"] } }
+        }
+      }
+    }
+  }
+}

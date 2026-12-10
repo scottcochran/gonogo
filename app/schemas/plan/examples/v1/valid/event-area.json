@@ -1,0 +1,63 @@
+{
+  "profile": "event",
+  "destination": [
+    {
+      "name": "Stanley Park fairgrounds",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-105.5, 40.371],
+            [-105.489, 40.371],
+            [-105.489, 40.378],
+            [-105.5, 40.378],
+            [-105.5, 40.371]
+          ]
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Lyons, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-105.2714, 40.2247]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [-105.2714, 40.2247],
+        [-105.39, 40.27],
+        [-105.47, 40.34],
+        [-105.495, 40.374]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Lyons, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-105.2714, 40.2247]
+      }
+    },
+    "mode": "cycle",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [-105.495, 40.374],
+        [-105.47, 40.34],
+        [-105.39, 40.27],
+        [-105.2714, 40.2247]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-09-12T16:00:00Z",
+    "depart": "2026-09-13T04:00:00Z",
+    "time_zone": "America/Denver"
+  }
+}

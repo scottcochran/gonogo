@@ -1,0 +1,59 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Bear Lake Trailhead, Rocky Mountain National Park",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-105.6458, 40.312]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Estes Park, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-105.5217, 40.3772]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [-105.5217, 40.3772],
+        [-105.556, 40.366],
+        [-105.586, 40.356],
+        [-105.602, 40.34],
+        [-105.623, 40.32],
+        [-105.6458, 40.312]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Estes Park, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-105.5217, 40.3772]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [-105.6458, 40.312],
+        [-105.623, 40.32],
+        [-105.602, 40.34],
+        [-105.586, 40.356],
+        [-105.556, 40.366],
+        [-105.5217, 40.3772]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-07-18T15:00:00Z",
+    "depart": "2026-07-18T22:00:00Z",
+    "time_zone": "America/Denver"
+  }
+}

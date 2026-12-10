@@ -14,8 +14,9 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
 | The contract version | Built, at 1 |
+| The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
+| The check that the schemas' lists of names match the vocabulary | Built |
 | The seven decision points, with their input and output schemas | To come |
-| The check that the schemas' lists of names match the vocabulary | To come, with the schemas |
 | Thresholds, margins, source requirements, prompts and fixed text | To come |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
@@ -95,7 +96,7 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 | --- | --- | --- |
 | The question | The app asks for `data.langchain_cloud.<package>.decision` and gets one whole document back. It never asks for single rules and combines them | The seven packages |
 | The shapes | Each decision point has one input schema and one output schema | `policy/schemas/decisions/` |
-| The names | Profiles, verdict classes, source statuses and the rest are spelt once. The schemas' lists of names must match them | [`vocabulary/data.yaml`](../policy/bundle/langchain_cloud/vocabulary/data.yaml) |
+| The names | Profiles, verdict classes, source statuses and the rest are spelt once. The schemas' lists of names must match them, and [`scripts/check-schemas.py`](../scripts/check-schemas.py) fails when one does not | [`vocabulary/data.yaml`](../policy/bundle/langchain_cloud/vocabulary/data.yaml) |
 | The contract version | A number, raised when a schema changes in a way that breaks a caller | `data.langchain_cloud.contract.version` |
 | The policy digest | A hash that names exactly which policy is loaded | `data.langchain_cloud.build.digest`, and the bundle's revision |
 

@@ -1,0 +1,28 @@
+{
+  "profile": "camping",
+  "destination": [
+    {
+      "name": "Glacier Gorge backcountry site"
+    },
+    {
+      "name": "Mills Lake"
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Glacier Gorge Trailhead"
+    },
+    "mode": "walk"
+  },
+  "egress": {
+    "place": {
+      "name": "Glacier Gorge Trailhead"
+    },
+    "mode": "walk"
+  },
+  "window": {
+    "arrive": "2026-08-07T20:00:00Z",
+    "depart": "2026-08-09T16:00:00Z",
+    "time_zone": "America/Denver"
+  }
+}

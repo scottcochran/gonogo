@@ -1,0 +1,108 @@
+{
+  "schema": "briefing.v1",
+  "outcome": {
+    "kind": "emergency",
+    "reason": "phrase-matched"
+  },
+  "generated": "2026-07-18T19:42:07Z",
+  "provenance": {
+    "policy": {
+      "digest": "sha256:341fc3d73cbb70d940c9cbb9738d7a3d763e4ce0b480766a10076c6e5d333851",
+      "contract": 1
+    },
+    "decisions": [
+      {
+        "point": "admission",
+        "id": "efb5158f-a35e-5ebb-9665-756c347ff491"
+      }
+    ],
+    "models": [],
+    "cloud": "aws",
+    "app": {
+      "version": "0.1.0"
+    }
+  },
+  "findings": [
+    {
+      "id": "nws-flood-watch",
+      "source": {
+        "id": "us-nws-alerts",
+        "tier": 1
+      },
+      "kind": "alert",
+      "domain": "weather",
+      "category": "Met",
+      "severity": "Moderate",
+      "urgency": "Future",
+      "certainty": "Possible",
+      "response": "Monitor",
+      "area": {
+        "name": "Larimer County below 9000 feet",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-105.7, 40.25],
+              [-105.3, 40.25],
+              [-105.3, 40.55],
+              [-105.7, 40.55],
+              [-105.7, 40.25]
+            ]
+          ]
+        }
+      },
+      "issued": "2026-07-17T21:10:00Z",
+      "effective": "2026-07-18T18:00:00Z",
+      "expires": "2026-07-19T03:00:00Z",
+      "fetched": "2026-07-18T19:42:05Z",
+      "headline": "Flood Watch in effect from Saturday noon through Saturday evening",
+      "link": "https://weather.example/alerts/flood-watch-0718",
+      "evidence": {
+        "sha256": "43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4",
+        "location": "s3://langchain-cloud-evidence-aws/us-nws-alerts/43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4.json"
+      },
+      "method": "mapped",
+      "relation": "on-plan",
+      "meets": ["destination"]
+    }
+  ],
+  "sources": [
+    {
+      "id": "us-nws-alerts",
+      "name": "National Weather Service alerts",
+      "link": "https://nws-alerts.example/",
+      "domains": ["weather"],
+      "facts": {
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-18T19:42:05Z",
+        "reported": "findings",
+        "outside": 4
+      }
+    },
+    {
+      "id": "us-usgs-earthquakes",
+      "name": "USGS earthquakes",
+      "link": "https://usgs-earthquakes.example/",
+      "domains": ["hazards"],
+      "facts": {
+        "covered": true,
+        "reached": false
+      }
+    },
+    {
+      "id": "us-co-road-conditions",
+      "name": "Colorado road conditions",
+      "link": "https://co-road-conditions.example/",
+      "domains": ["access-and-traffic"],
+      "status": "link-only"
+    }
+  ],
+  "place": {
+    "name": "Bear Lake, Rocky Mountain National Park",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [-105.6458, 40.312]
+    }
+  }
+}
