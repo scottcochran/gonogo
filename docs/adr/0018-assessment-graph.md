@@ -29,7 +29,7 @@ What a model is needed for is narrower: understanding a request in plain languag
 | Triggers | Code | Writes one turn-back trigger for each condition on the verdict ([0031](0031-emergency-planning-policy.md)) |
 | Narrate | Model | Writes the summary from findings and the verdict |
 | Release | Policy | Checks the briefing before it is shown ([0028](0028-prompts-and-guardrails-as-policy.md)) |
-| Package | Code | Stores the briefing ([0020](0020-briefing-contract.md)) |
+| Package | Code | Stores the briefing ([0020](0020-briefing-contract.md)). A run that took the emergency path, or that policy could not assess, is packaged too, with what it had gathered |
 
 **Seven specialists, one per domain:** advisories, weather, hazards, access and traffic, health, security, and seasonal and historical ([0025](0025-seasonal-and-historical-baselines.md)). Each is a subgraph with the same two steps: fetch its sources through adapters ([0022](0022-source-access-cache-and-evidence.md)), then extract findings from any free text ([0023](0023-fetched-text-is-untrusted-data.md)). They run in parallel and return findings ([0019](0019-findings-in-cap-vocabulary.md)). A specialist that fails returns its sources as `unreachable`; it does not stop the others.
 

@@ -66,6 +66,8 @@ Three facts about OPA shape the design:
 
 There is no fallback to the model's judgement, and no cached decision.
 
+**Failing closed withholds the judgement, not the evidence.** A run that ends this way still returns what it had gathered: the plan as understood, the envelope and routes if they were built, the facts about each source asked, and the findings so far, each with its source's link. It is stored as a briefing with no verdict, no conditions and no summary ([0020](0020-briefing-contract.md)). It opens with the notice that no assessment was made, and that a warning missing from the list means nothing. Returning evidence is not a decision: a finding is a source's own statement.
+
 **The bundle carries a contract version.** It is raised when an input or output schema changes in a way that breaks a caller. The app image and the policy image are deployed separately ([0027](0027-policy-bundle-as-a-second-image.md)). The contract version stops an app built for one shape from asking a bundle that expects another.
 
 **The API is read-only.** OPA's authorisation policy allows data queries and health checks only. Policy and data cannot be changed over the API.

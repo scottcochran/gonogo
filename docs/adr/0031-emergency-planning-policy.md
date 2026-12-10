@@ -32,7 +32,7 @@ The requirement puts emergency planning in policy.
 
 **Code reports each egress route as open or lost.** A route is lost when a closure lies on it with no way round. The emergency decision reports whether every route is lost. That is what makes the verdict `do-not-proceed`.
 
-**The plan is delivered whatever the verdict.** A negative or insufficient briefing still carries the emergency plan and every negative finding. People go anyway.
+**The plan is delivered whatever the verdict.** A negative or insufficient briefing still carries the emergency plan, every finding, and the conditions with their turn-back triggers ([0030](0030-verdict-thresholds.md)). People go anyway.
 
 **Fixed text comes from policy.** Emergency numbers and instructions are templates in the bundle ([0027](0027-policy-bundle-as-a-second-image.md)). The model does not write them and cannot change them.
 
@@ -44,6 +44,7 @@ The requirement puts emergency planning in policy.
 | Respond first | The first thing returned is fixed text: contact the emergency services now, with the number for the place if it is known. It is sent before any source is asked |
 | No verdict | The run does not produce a `proceed` or `do-not-proceed`. A verdict about a plan is the wrong answer to a person in danger |
 | Then help | Official instructions and links for the area follow, if sources answer |
+| Return the context | The response records why this path was taken (the matched phrase or the classifier's label), the place as understood, the sources asked and how each answered, and every finding for the area. It is stored as a briefing with no verdict ([0020](0020-briefing-contract.md)). The context follows the fixed text and never delays it |
 
 **The fixed emergency text is also in the web app itself** ([0032](0032-web-app-served-by-the-api.md)), so it shows when the service does not answer or the quota is spent ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 

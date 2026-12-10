@@ -46,7 +46,7 @@ Status snapshot, 2026-12-10:
 | Plan and envelope | Destination, ingress, egress and window, widened by policy margins; geometry computed by code | [0017](docs/adr/0017-plan-model-and-assessment-envelope.md) |
 | Graph | A fixed pipeline; seven domain specialists; the model extracts and explains, policy decides | [0018](docs/adr/0018-assessment-graph.md) |
 | Findings | One record shape in CAP vocabulary; ordinal levels; native scales mapped by table | [0019](docs/adr/0019-findings-in-cap-vocabulary.md) |
-| Briefing | One structured document; the page, the voice, the map and the files render from it | [0020](docs/adr/0020-briefing-contract.md) |
+| Briefing | One structured document; the page, the voice, the map and the files render from it; every outcome, including an emergency and a policy failure, carries its evidence | [0020](docs/adr/0020-briefing-contract.md) |
 | Source registry | One YAML file per source under `sources/`, with tier, coverage, licence and mapping | [0021](docs/adr/0021-source-registry.md) |
 | Source access | One adapter per access pattern, cache per cloud, raw responses kept as evidence, source health on `shared.source.status.v1` | [0022](docs/adr/0022-source-access-cache-and-evidence.md) |
 | Untrusted text | Structured fields decide; tool-less extraction with verified quotes; raise a severity, never lower one | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |

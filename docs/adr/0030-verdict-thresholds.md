@@ -59,7 +59,9 @@ An unsettled finding gives `insufficient-information`. It is shown with its sour
 
 **The `mission` and `emergency-response` profiles have no thresholds yet.** Their teams go towards hazards, so the civilian tables are wrong for them. Users are anonymous ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)), so a laxer table would be open to anyone who picked the profile. Until their limits are designed, their verdict is always `insufficient-information`, with the reason `profile-limits-not-defined`. They never get `proceed` or `do-not-proceed`. The briefing still carries every finding, the source ledger and the emergency plan.
 
-**A positive verdict carries its conditions.** Findings in the margin, baseline findings ([0025](0025-seasonal-and-historical-baselines.md)) and sub-threshold findings on the plan become conditions and turn-back triggers. A `proceed` with conditions is still `proceed`; the conditions are part of the verdict, not a footnote.
+**Every verdict carries all the evidence.** The class changes the recommendation, never what is shown. Whatever the class, the decision returns every blocking finding, every shortfall, every unsettled finding and every condition. The briefing carries every finding in the envelope, the source ledger and the emergency plan ([0020](0020-briefing-contract.md), [0031](0031-emergency-planning-policy.md)). A `do-not-proceed` still lists what was short. An `insufficient-information` still lists what would block.
+
+**Conditions belong to every class.** Findings in the margin, baseline findings ([0025](0025-seasonal-and-historical-baselines.md)) and sub-threshold findings on the plan become conditions and turn-back triggers, under all three classes, because people go anyway. A `proceed` with conditions is still `proceed`; the conditions are part of the verdict, not a footnote.
 
 **Every verdict names the rules that produced it** and carries the time it expires ([0020](0020-briefing-contract.md)).
 
