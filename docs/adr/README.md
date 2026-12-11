@@ -38,7 +38,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0032](0032-web-app-served-by-the-api.md) | Web app: a static progressive web app served by the api | Proposed |
 | [0033](0033-public-entry-and-client-side-cloud-selection.md) | Public entry in each cloud; the client picks a cloud | Proposed |
 | [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md) | Anonymous sessions, quotas and abuse controls | Proposed |
-| [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md) | Speech: Whisper and Kokoro, self-hosted in each cluster | Proposed |
+| [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md) | Speech: Whisper and Kokoro, self-hosted in each cluster | Proposed; deferred to phase 13 by 0044 |
 | [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Proposed |
 | [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Proposed |
 | [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
@@ -47,6 +47,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Accepted |
 | [0042](0042-the-project-is-named-gonogo.md) | The project is named gonogo | Accepted |
 | [0043](0043-weather-zone-outlines-kept-in-the-repository.md) | Weather zone outlines kept in the repository | Accepted |
+| [0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md) | Build the app locally before the rest of the sources | Accepted |
 
 ## How the decisions fit together
 
@@ -58,6 +59,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
+- **Order of work.** 0044: the graph and the web app are built on one machine before the rest of the sources, and speech is built last.
 - **Repository.** 0041: the licences the work is offered under. 0042: its name, and every place the name is written.
 
 A reader new to the application should start with 0016, then 0018, 0030 and 0039.

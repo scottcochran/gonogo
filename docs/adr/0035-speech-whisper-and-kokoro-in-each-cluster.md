@@ -1,6 +1,6 @@
 # 0035. Speech: Whisper and Kokoro, self-hosted in each cluster
 
-- Status: Proposed
+- Status: Proposed. Deferred by [0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md): built in phase 13, after every other phase
 - Date: 2026-12-10
 
 ## Context
@@ -71,7 +71,7 @@ It starts at one node of about 4 vCPU and 16 GiB and is set by hand to zero or o
 
 ## Open questions
 
-- **The server image.** The candidate, speaches (MIT), offers both endpoints with these models, but has one maintainer and no stable release in a year, and it bundles the GPL Piper library. Confirm it in phase 12. The fallbacks are another upstream server, or a thin server of our own around the two libraries, which would be a third image.
+- **The server image.** The candidate, speaches (MIT), offers both endpoints with these models, but has one maintainer and no stable release in a year, and it bundles the GPL Piper library. Confirm it in phase 13. The fallbacks are another upstream server, or a thin server of our own around the two libraries, which would be a third image.
 - **Model size and speed.** No published figure exists for 4 vCPU. Measure `base` and `small` before choosing, with real place names.
 - **Where model files come from:** baked into the image, or kept in each cloud's object storage. Downloading from a public hub at start is a dependency to avoid.
 - How place names, the words that matter most, can be checked against the gazetteer ([0024](0024-geocoding-and-routes-on-open-data.md)) to catch mishearing.
