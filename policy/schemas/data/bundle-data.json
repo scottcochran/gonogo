@@ -9,7 +9,10 @@
     "langchain_cloud": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["build", "contract", "lead_time", "numbers", "profiles", "registry", "scales", "text", "vocabulary"],
+      "required": [
+        "build", "contract", "labels", "lead_time", "limits", "numbers", "profiles", "registry", "scales", "text",
+        "vocabulary"
+      ],
       "properties": {
         "build": {
           "description": "Written by scripts/build-policy.sh. The policy digest names the bundle on every decision and briefing.",
@@ -108,12 +111,90 @@
             }
           }
         },
-        "text": {
-          "description": "The fixed sentences a briefing carries (ADR 0020, 0031).",
+        "labels": {
+          "description": "The guardrail labels: who acts on each, at what confidence, and what it does (ADR 0028).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["emergency"],
+          "required": [
+            "abusive", "claims-safety", "emergency-in-progress", "instruction-override", "out-of-scope",
+            "unmarked-background"
+          ],
           "properties": {
+            "abusive": { "$ref": "#/$defs/label_row" },
+            "claims-safety": { "$ref": "#/$defs/label_row" },
+            "emergency-in-progress": { "$ref": "#/$defs/label_row" },
+            "instruction-override": { "$ref": "#/$defs/label_row" },
+            "out-of-scope": { "$ref": "#/$defs/label_row" },
+            "unmarked-background": { "$ref": "#/$defs/label_row" }
+          }
+        },
+        "limits": {
+          "description": "The quotas that apply to every request, whatever its profile (ADR 0034).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["request", "session", "address", "cloud", "run"],
+          "properties": {
+            "request": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["max_bytes", "max_audio_seconds"],
+              "properties": {
+                "max_bytes": { "$ref": "#/$defs/whole" },
+                "max_audio_seconds": { "$ref": "#/$defs/whole" }
+              }
+            },
+            "session": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["briefings_per_hour", "briefings_per_day", "runs_at_once"],
+              "properties": {
+                "briefings_per_hour": { "$ref": "#/$defs/whole" },
+                "briefings_per_day": { "$ref": "#/$defs/whole" },
+                "runs_at_once": { "$ref": "#/$defs/whole" }
+              }
+            },
+            "address": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["briefings_per_hour", "briefings_per_day"],
+              "properties": {
+                "briefings_per_hour": { "$ref": "#/$defs/whole" },
+                "briefings_per_day": { "$ref": "#/$defs/whole" }
+              }
+            },
+            "cloud": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tokens_per_day"],
+              "properties": {
+                "tokens_per_day": { "$ref": "#/$defs/whole" }
+              }
+            },
+            "run": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tokens_per_run"],
+              "properties": {
+                "tokens_per_run": { "$ref": "#/$defs/whole" }
+              }
+            }
+          }
+        },
+        "text": {
+          "description": "The fixed sentences a briefing and a refusal carry (ADR 0020, 0031, 0034).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["emergency", "refusals"],
+          "properties": {
+            "refusals": {
+              "description": "The plain reason a refused request is given, by the names in vocabulary.refusals.",
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "patternProperties": {
+                "^[a-z][a-z0-9]*(-[a-z0-9]+)*$": { "type": "string", "minLength": 1, "pattern": "^\\S(.*\\S)?$" }
+              }
+            },
             "emergency": {
               "type": "array",
               "minItems": 1,
@@ -145,13 +226,14 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "admission_stages", "categories", "clouds", "decision_points", "domains",
-            "emergency_elements", "emergency_reasons", "facilities", "failure_reasons", "kinds", "labels", "lead_times",
-            "meets", "methods", "modes", "outcomes", "profiles", "relations", "release_outcomes",
-            "reports", "requirements", "responses", "roles", "route_roles", "statuses",
+            "admission_outcomes", "admission_stages", "categories", "clouds", "decision_points", "domains",
+            "emergency_elements", "emergency_reasons", "facilities", "failure_reasons", "kinds", "label_outcomes",
+            "labels", "lead_times", "meets", "methods", "modes", "outcomes", "profiles", "refusals", "relations",
+            "release_outcomes", "reports", "requirements", "responses", "roles", "route_roles", "statuses",
             "suggestible_labels", "tiers", "verdicts"
           ],
           "properties": {
+            "admission_outcomes": { "$ref": "#/$defs/names" },
             "admission_stages": { "$ref": "#/$defs/names" },
             "categories": { "$ref": "#/$defs/names" },
             "clouds": { "$ref": "#/$defs/names" },
@@ -162,6 +244,7 @@
             "facilities": { "$ref": "#/$defs/names" },
             "failure_reasons": { "$ref": "#/$defs/names" },
             "kinds": { "$ref": "#/$defs/names" },
+            "label_outcomes": { "$ref": "#/$defs/names" },
             "labels": { "$ref": "#/$defs/names" },
             "lead_times": { "$ref": "#/$defs/names" },
             "meets": { "$ref": "#/$defs/names" },
@@ -169,6 +252,7 @@
             "modes": { "$ref": "#/$defs/names" },
             "outcomes": { "$ref": "#/$defs/names" },
             "profiles": { "$ref": "#/$defs/names" },
+            "refusals": { "$ref": "#/$defs/names" },
             "relations": { "$ref": "#/$defs/names" },
             "release_outcomes": { "$ref": "#/$defs/names" },
             "reports": { "$ref": "#/$defs/names" },
@@ -196,11 +280,79 @@
       "type": "integer",
       "minimum": 1
     },
+    "whole": {
+      "description": "A whole number, at least one.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "label_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "threshold", "outcome", "suggestible"],
+      "properties": {
+        "owner": { "description": "The decision point that acts on the label.", "enum": ["admission", "release"] },
+        "threshold": {
+          "description": "A confidence above 0 and at most 1. At 0 every text would be confirmed.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "outcome": { "enum": ["emergency", "refuse", "count", "withhold-summary"] },
+        "suggestible": { "type": "boolean" }
+      }
+    },
+    "margin_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["corridor_width_km", "delay_hours"],
+      "properties": {
+        "corridor_width_km": { "$ref": "#/$defs/whole" },
+        "delay_hours": { "$ref": "#/$defs/hours" }
+      }
+    },
     "profile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["emergency", "requirements", "thresholds"],
+      "required": ["emergency", "limits", "margins", "requirements", "thresholds"],
       "properties": {
+        "margins": {
+          "description": "How much wider than the plan the assessment looks (ADR 0017).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["destination_radius_km", "slack_before_hours", "slack_after_hours", "modes"],
+          "properties": {
+            "destination_radius_km": { "$ref": "#/$defs/whole" },
+            "slack_before_hours": { "$ref": "#/$defs/hours" },
+            "slack_after_hours": { "$ref": "#/$defs/hours" },
+            "modes": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["drive", "cycle", "walk"],
+              "properties": {
+                "drive": { "$ref": "#/$defs/margin_row" },
+                "cycle": { "$ref": "#/$defs/margin_row" },
+                "walk": { "$ref": "#/$defs/margin_row" }
+              }
+            }
+          }
+        },
+        "limits": {
+          "description": "The largest envelope that is assessed (ADR 0017, 0034).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["envelope"],
+          "properties": {
+            "envelope": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["max_area_km2", "max_duration_hours"],
+              "properties": {
+                "max_area_km2": { "$ref": "#/$defs/whole" },
+                "max_duration_hours": { "$ref": "#/$defs/hours" }
+              }
+            }
+          }
+        },
         "thresholds": { "$ref": "#/$defs/thresholds" },
         "emergency": {
           "description": "What the emergency plan must contain (ADR 0031).",

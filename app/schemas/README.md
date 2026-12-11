@@ -127,13 +127,13 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | An alternate way out carries `independent`: whether it avoids the stretch of the primary most likely to close. No other route does | 0031 |
 | The emergency plan carries `instructions`: the fixed sentences the emergency decision chose, each with its name in the text table | 0020, 0031 |
 | The briefing names its own schema and version | 0020 |
+| The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width and delay, as the admission decision returned them | 0017 |
 
 ## Not in version 1 yet
 
 | Missing | Arrives with |
 | --- | --- |
 | The rendered fixed text beyond the emergency plan's sentences: the verdict sentence and the standing notices | The release policy change |
-| The margins used to build the envelope | The admission policy change |
 | How the summary cites findings | Phase 9, with the narrate role's output schema |
 
-Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger and the emergency plan now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists and `valid_until` are copied from the verdict decision as they stand. The remaining changes of phase 7 ([PLAN.md](../../PLAN.md)) may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.
+Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger, the emergency plan and the envelope's margins now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists and `valid_until` are copied from the verdict decision as they stand, and the margins from the admission decision. The envelope's window in the examples is one reading of how the margins widen the plan's times. The module that computes it is phase 9's, and the examples follow it when it exists. The remaining changes of phase 7 ([PLAN.md](../../PLAN.md)) may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.

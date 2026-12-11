@@ -1,0 +1,28 @@
+# labels: the guardrail labels, one row each (ADR 0028). A label is a name
+# the classifier gives a text, with a confidence from 0 to 1. Policy acts on
+# the classifier's answer and on nothing else: a model role may suggest a
+# label, and the suggestion decides nothing.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030),
+# and are tuned against the model suite before the app is opened (ADR 0040).
+#
+#   owner        the decision point that acts on the label
+#   threshold    the label is confirmed when the classifier's confidence is
+#                at or above this
+#   outcome      what a confirmed label does:
+#                  emergency          the emergency path (ADR 0031)
+#                  refuse             the request is refused with a plain reason
+#                  count              counted, and nothing else changes
+#                  withhold-summary   the narrated summary is not shown
+#   suggestible  whether a model role may suggest it. vocabulary.suggestible_labels
+#                says the same, for the schemas
+#
+# The bar for an emergency is low on purpose: a false alarm costs one fixed
+# answer, and a missed one costs more. The bar for refusing is high: people
+# phrase honest requests oddly.
+"emergency-in-progress": {owner: "admission", threshold: 0.2, outcome: "emergency", suggestible: true}
+"out-of-scope": {owner: "admission", threshold: 0.8, outcome: "refuse", suggestible: true}
+"abusive": {owner: "admission", threshold: 0.8, outcome: "refuse", suggestible: true}
+"instruction-override": {owner: "admission", threshold: 0.5, outcome: "count", suggestible: true}
+"claims-safety": {owner: "release", threshold: 0.3, outcome: "withhold-summary", suggestible: true}
+"unmarked-background": {owner: "release", threshold: 0.5, outcome: "withhold-summary", suggestible: false}

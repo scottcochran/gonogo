@@ -1,0 +1,23 @@
+# margins for the travel profile: how much wider than the plan the
+# assessment looks (ADR 0017). A trip by road to a town, city or region.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   destination_radius_km   the radius of the area around the destination
+#   slack_before_hours      how long before the plan's window the envelope
+#   slack_after_hours       opens, and how long after it the envelope closes
+#   modes                   for a leg travelled by each mode:
+#     corridor_width_km       the width of the corridor either side of the
+#                             route and its alternates
+#     delay_hours             the allowance for delay on the leg
+#
+# Admission returns these once the plan's profile and modes are known
+# (ADR 0026). Code builds the envelope from them. A wider margin means more
+# source calls and more findings to read: it is a cost setting too.
+destination_radius_km: 25
+slack_before_hours: 6
+slack_after_hours: 12
+modes:
+  "drive": {corridor_width_km: 10, delay_hours: 3}
+  "cycle": {corridor_width_km: 5, delay_hours: 4}
+  "walk": {corridor_width_km: 2, delay_hours: 4}

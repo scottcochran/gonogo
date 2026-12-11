@@ -1,0 +1,26 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "envelope",
+    "counts": {
+      "run": {
+        "tokens": 1000
+      }
+    },
+    "plan": {
+      "profile": "event"
+    },
+    "envelope": {
+      "area_km2": 320.5,
+      "duration_hours": 30
+    }
+  },
+  "decision": {
+    "outcome": "admit",
+    "refusals": [],
+    "counted": [],
+    "rules": [
+      "admission.admit.envelope"
+    ]
+  }
+}

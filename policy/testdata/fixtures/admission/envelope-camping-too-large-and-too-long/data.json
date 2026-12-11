@@ -1,0 +1,60 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "envelope",
+    "counts": {
+      "run": {
+        "tokens": 1000
+      }
+    },
+    "plan": {
+      "profile": "camping"
+    },
+    "envelope": {
+      "area_km2": 20000.5,
+      "duration_hours": 400
+    }
+  },
+  "decision": {
+    "outcome": "refuse",
+    "rules": [
+      "admission.refuse.envelope-area",
+      "admission.refuse.envelope-duration"
+    ],
+    "refusals": [
+      {
+        "rule": "admission.refuse.envelope-area",
+        "text": "The plan covers too large an area to assess. Shorten the route or choose a smaller destination.",
+        "limit": 20000
+      },
+      {
+        "rule": "admission.refuse.envelope-duration",
+        "text": "The plan covers too long a time to assess. Shorten the stay.",
+        "limit": 336
+      }
+    ],
+    "counted": [],
+    "guidance": {
+      "instructions": [
+        {
+          "key": "call-first",
+          "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+        },
+        {
+          "key": "place-unknown",
+          "text": "The country is not known, so its emergency number is not known. 112 reaches the emergency services from most mobile phones, and 911 does in North America."
+        }
+      ],
+      "numbers": [
+        {
+          "number": "112",
+          "service": "Emergency services"
+        },
+        {
+          "number": "911",
+          "service": "Emergency services"
+        }
+      ]
+    }
+  }
+}

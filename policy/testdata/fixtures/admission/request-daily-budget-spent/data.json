@@ -1,0 +1,69 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "request",
+    "request": {
+      "bytes": 300,
+      "audio_seconds": 0
+    },
+    "counts": {
+      "session": {
+        "briefings_hour": 0,
+        "briefings_day": 0,
+        "runs_in_progress": 0
+      },
+      "address": {
+        "briefings_hour": 0,
+        "briefings_day": 0
+      },
+      "cloud": {
+        "tokens_today": 200000,
+        "stopped": false,
+        "speech_stopped": false
+      }
+    },
+    "signals": {
+      "phrase_matched": false,
+      "labels": {
+        "emergency-in-progress": 0.02,
+        "out-of-scope": 0.05,
+        "abusive": 0.01,
+        "instruction-override": 0.03
+      },
+      "suggested": []
+    },
+    "place": {
+      "country": "US"
+    }
+  },
+  "decision": {
+    "outcome": "refuse",
+    "rules": [
+      "admission.refuse.daily-budget"
+    ],
+    "refusals": [
+      {
+        "rule": "admission.refuse.daily-budget",
+        "text": "This service has reached its limit for today. Try again tomorrow.",
+        "limit": 200000,
+        "retry_at": "2026-07-02T00:00:00Z"
+      }
+    ],
+    "counted": [],
+    "guidance": {
+      "instructions": [
+        {
+          "key": "call-first",
+          "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+        }
+      ],
+      "numbers": [
+        {
+          "service": "Emergency services",
+          "number": "911",
+          "country": "US"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "plan",
+    "counts": {},
+    "plan": {
+      "profile": "travel",
+      "ingress": {
+        "mode": "drive"
+      },
+      "egress": {
+        "mode": "drive"
+      }
+    }
+  },
+  "decision": {
+    "outcome": "refuse",
+    "rules": [
+      "admission.default"
+    ],
+    "refusals": [],
+    "counted": [],
+    "guidance": {
+      "instructions": [
+        {
+          "key": "call-first",
+          "text": "In an emergency, contact the emergency services first. Do not wait for this app."
+        },
+        {
+          "key": "place-unknown",
+          "text": "The country is not known, so its emergency number is not known. 112 reaches the emergency services from most mobile phones, and 911 does in North America."
+        }
+      ],
+      "numbers": [
+        {
+          "number": "112",
+          "service": "Emergency services"
+        },
+        {
+          "number": "911",
+          "service": "Emergency services"
+        }
+      ]
+    }
+  }
+}

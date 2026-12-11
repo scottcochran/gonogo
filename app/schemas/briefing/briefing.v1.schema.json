@@ -373,7 +373,7 @@
       "description": "What was assessed: the plan widened by the policy's margins (ADR 0017).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["destination", "ingress", "egress", "window"],
+      "required": ["destination", "ingress", "egress", "window", "margins"],
       "properties": {
         "destination": {
           "description": "The destination with a radius around it.",
@@ -396,6 +396,60 @@
             "start": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
             "end": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
           }
+        },
+        "margins": {
+          "description": "The margins the envelope was built with, as the admission decision gave them for the plan's profile and the mode of each leg (ADR 0017). A reader can see how much wider than the plan the assessment looked.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["destination_radius_km", "slack_before_hours", "slack_after_hours", "ingress", "egress"],
+          "properties": {
+            "destination_radius_km": {
+              "description": "The radius around the destination.",
+              "$ref": "#/$defs/whole"
+            },
+            "slack_before_hours": {
+              "description": "The time added before the way in starts.",
+              "$ref": "#/$defs/whole"
+            },
+            "slack_after_hours": {
+              "description": "The time added after the way out ends.",
+              "$ref": "#/$defs/whole"
+            },
+            "ingress": {
+              "description": "The margins of the way in.",
+              "$ref": "#/$defs/leg_margins"
+            },
+            "egress": {
+              "description": "The margins of the way out.",
+              "$ref": "#/$defs/leg_margins"
+            }
+          }
+        }
+      }
+    },
+    "whole": {
+      "description": "A whole number, at least one.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "leg_margins": {
+      "description": "The margins of one leg, chosen by its mode (ADR 0017).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "corridor_width_km", "delay_hours"],
+      "properties": {
+        "mode": {
+          "description": "The leg's mode, which chose the two numbers.",
+          "enum": ["drive", "cycle", "walk"],
+          "x-vocabulary": "vocabulary.modes"
+        },
+        "corridor_width_km": {
+          "description": "The width looked at either side of the route and its alternates.",
+          "$ref": "#/$defs/whole"
+        },
+        "delay_hours": {
+          "description": "The delay allowed for on the leg.",
+          "$ref": "#/$defs/whole"
         }
       }
     },

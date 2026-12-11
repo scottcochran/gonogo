@@ -45,10 +45,12 @@ Checks, in order:
      schema. Its decision is the point's default exactly when its input fails
      the input schema: the default is the answer to what should never have
      been asked, and to nothing else. Each point has a case of each kind.
-  9. Where a point's default lacks a key that a judged answer has, the output
-     schema tells the two apart. It rejects the default given that key, and
-     the judged answer without it. No golden case has either shape, so no
-     golden case would notice the schema losing that rule.
+  9. A golden answer has exactly the keys its kind of answer has. The output
+     schema rejects it with any one of its keys taken away, and with any one
+     key added that another golden answer of the point has: the default with
+     a judged answer's key, a refusal with an admitted plan's. No golden case
+     has any of those shapes, so no golden case would notice the schema
+     losing the rule that forbids one.
 
 The versions above are pinned, with hashes, in check-schemas.py.lock. To move
 them, edit the list and run: uv lock --script scripts/check-schemas.py
@@ -395,7 +397,7 @@ def decisions(data, formats):
         default = f"{point}.default"
         directory = FIXTURES.joinpath(*point.split("."))
         kinds = set()
-        answers = {"default": [], "judged": []}  # kind -> [(where, decision)]
+        answers = []  # [(where, decision)]
         for path in sorted(directory.glob("*/data.json")):
             fixtures += 1
             where = relative(path)
@@ -417,21 +419,23 @@ def decisions(data, formats):
                     problem(where, f"input /{'/'.join(map(str, error.absolute_path))}: {error.message}")
             kinds.add("default" if is_default else "judged")
             if isinstance(case["decision"], dict):
-                answers["default" if is_default else "judged"].append((where, case["decision"]))
+                answers.append((where, case["decision"]))
         if kinds != {"default", "judged"}:
             problem(relative(directory), "a decision point needs a golden case that is judged and one that is not")
             continue
-        plain = answers["default"][0][1]
-        for where, answer in answers["judged"]:
-            extra = sorted(set(answer) - set(plain))
-            if not extra:
-                continue
-            cut = {key: value for key, value in answer.items() if key not in extra}
-            if validators["output"].is_valid(cut):
-                problem(where, f"the output schema accepts this judged answer without {extra}")
-            dressed = plain | {key: answer[key] for key in extra}
-            if validators["output"].is_valid(dressed):
-                problem(where, f"the output schema accepts the default with this answer's {extra}")
+        # Check 9. One value for each key, from the first answer that has it.
+        lent = {}
+        for where, answer in answers:
+            for key, value in answer.items():
+                lent.setdefault(key, value)
+        for where, answer in answers:
+            for key in answer:
+                cut = {name: value for name, value in answer.items() if name != key}
+                if validators["output"].is_valid(cut):
+                    problem(where, f"the output schema accepts this answer without {key!r}")
+            for key, value in lent.items():
+                if key not in answer and validators["output"].is_valid(answer | {key: value}):
+                    problem(where, f"the output schema accepts this answer with {key!r} added")
     if problems:
         return
 

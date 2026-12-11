@@ -1,0 +1,497 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Admission: output",
+  "description": "What data.langchain_cloud.admission.decision answers (ADR 0026). admit: the run goes on. refuse: it does not, and the answer says why. emergency: the emergency path (ADR 0031). Every answer that is not admit carries the fixed emergency guidance: refusal is never silence (ADR 0034).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outcome",
+    "rules",
+    "refusals",
+    "counted"
+  ],
+  "properties": {
+    "outcome": {
+      "enum": [
+        "admit",
+        "refuse",
+        "emergency"
+      ],
+      "x-vocabulary": "vocabulary.admission_outcomes"
+    },
+    "rules": {
+      "description": "The rules that gave this answer. admission.default alone means the input could not be judged.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^admission\\.[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$",
+        "maxLength": 128
+      }
+    },
+    "reason": {
+      "description": "Why the emergency path was taken: a phrase code matched, or the classifier's label. The briefing records it (ADR 0020).",
+      "enum": [
+        "phrase-matched",
+        "label-confirmed"
+      ],
+      "x-vocabulary": "vocabulary.emergency_reasons"
+    },
+    "refusals": {
+      "description": "Each reason the request is refused, in a fixed order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "text"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "pattern": "^admission\\.refuse\\.[a-z][a-z0-9-]*$",
+            "maxLength": 128
+          },
+          "text": {
+            "description": "The plain reason, word for word from the policy bundle.",
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "description": "The limit that was reached or passed, where the reason is a limit.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "retry_at": {
+            "description": "A time by which the limit will have cleared, where there is one.",
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    },
+    "counted": {
+      "description": "Labels the classifier confirmed that are only counted. The request proceeds as data (ADR 0028).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "emergency-in-progress",
+          "out-of-scope",
+          "abusive",
+          "instruction-override",
+          "claims-safety",
+          "unmarked-background"
+        ],
+        "x-vocabulary": "vocabulary.labels"
+      }
+    },
+    "guidance": {
+      "description": "The fixed emergency guidance (ADR 0031).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instructions",
+        "numbers"
+      ],
+      "properties": {
+        "instructions": {
+          "description": "The fixed sentences, in the order they are shown, word for word from the policy bundle.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "text"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "numbers": {
+          "description": "The emergency numbers for the place, or those for an unknown place.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "service",
+              "number"
+            ],
+            "properties": {
+              "service": {
+                "type": "string",
+                "minLength": 1
+              },
+              "number": {
+                "type": "string",
+                "pattern": "^[0-9+*#][0-9 *#-]{1,19}$"
+              },
+              "country": {
+                "description": "The country the number is for. Left out when the place is not known.",
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "margins": {
+      "description": "How much wider than the plan the envelope is built (ADR 0017).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "destination_radius_km",
+        "slack_before_hours",
+        "slack_after_hours",
+        "ingress",
+        "egress"
+      ],
+      "properties": {
+        "destination_radius_km": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "slack_before_hours": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "slack_after_hours": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ingress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "corridor_width_km",
+            "delay_hours"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "drive",
+                "cycle",
+                "walk"
+              ],
+              "x-vocabulary": "vocabulary.modes"
+            },
+            "corridor_width_km": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "delay_hours": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "egress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "corridor_width_km",
+            "delay_hours"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "drive",
+                "cycle",
+                "walk"
+              ],
+              "x-vocabulary": "vocabulary.modes"
+            },
+            "corridor_width_km": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "delay_hours": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "limits": {
+      "description": "The limits the run is held to from here on (ADR 0034).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "envelope",
+        "run"
+      ],
+      "properties": {
+        "envelope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_area_km2",
+            "max_duration_hours"
+          ],
+          "properties": {
+            "max_area_km2": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_duration_hours": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "run": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokens_per_run"
+          ],
+          "properties": {
+            "tokens_per_run": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "emergency_plan": {
+      "description": "What the profile's emergency plan must contain, so code knows how far to look before that plan is checked (ADR 0031).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "egress",
+        "facilities",
+        "check_in_max_gap_hours"
+      ],
+      "properties": {
+        "egress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alternate"
+          ],
+          "properties": {
+            "alternate": {
+              "type": "boolean"
+            }
+          }
+        },
+        "facilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hospital",
+            "shelter",
+            "station"
+          ],
+          "properties": {
+            "hospital": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "max_distance_km",
+                "min_tier"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "max_distance_km": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "min_tier": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                }
+              }
+            },
+            "shelter": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "max_distance_km",
+                "min_tier"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "max_distance_km": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "min_tier": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                }
+              }
+            },
+            "station": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "required",
+                "max_distance_km",
+                "min_tier"
+              ],
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "max_distance_km": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "min_tier": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                }
+              }
+            }
+          }
+        },
+        "check_in_max_gap_hours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "outcome"
+    ],
+    "properties": {
+      "outcome": {
+        "const": "emergency",
+        "x-vocabulary": "vocabulary.admission_outcomes"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "reason",
+      "guidance"
+    ],
+    "properties": {
+      "refusals": {
+        "maxItems": 0
+      },
+      "margins": {
+        "not": {}
+      },
+      "limits": {
+        "not": {}
+      },
+      "emergency_plan": {
+        "not": {}
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "reason": {
+        "not": {}
+      }
+    },
+    "if": {
+      "required": [
+        "outcome"
+      ],
+      "properties": {
+        "outcome": {
+          "const": "refuse",
+          "x-vocabulary": "vocabulary.admission_outcomes"
+        }
+      }
+    },
+    "then": {
+      "required": [
+        "guidance"
+      ],
+      "properties": {
+        "margins": {
+          "not": {}
+        },
+        "limits": {
+          "not": {}
+        },
+        "emergency_plan": {
+          "not": {}
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "guidance": {
+          "not": {}
+        },
+        "refusals": {
+          "maxItems": 0
+        }
+      },
+      "if": {
+        "required": [
+          "rules"
+        ],
+        "properties": {
+          "rules": {
+            "const": [
+              "admission.admit.plan"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "margins",
+          "limits",
+          "emergency_plan"
+        ]
+      },
+      "else": {
+        "properties": {
+          "margins": {
+            "not": {}
+          },
+          "limits": {
+            "not": {}
+          },
+          "emergency_plan": {
+            "not": {}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "An instant in UTC, to the second, written with Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+    }
+  }
+}

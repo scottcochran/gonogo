@@ -1,0 +1,75 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "plan",
+    "counts": {
+      "run": {
+        "tokens": 1000
+      }
+    },
+    "plan": {
+      "profile": "camping",
+      "ingress": {
+        "mode": "drive"
+      },
+      "egress": {
+        "mode": "walk"
+      }
+    }
+  },
+  "decision": {
+    "outcome": "admit",
+    "refusals": [],
+    "counted": [],
+    "rules": [
+      "admission.admit.plan"
+    ],
+    "margins": {
+      "destination_radius_km": 30,
+      "slack_before_hours": 12,
+      "slack_after_hours": 24,
+      "ingress": {
+        "mode": "drive",
+        "corridor_width_km": 10,
+        "delay_hours": 4
+      },
+      "egress": {
+        "mode": "walk",
+        "corridor_width_km": 5,
+        "delay_hours": 8
+      }
+    },
+    "limits": {
+      "envelope": {
+        "max_area_km2": 20000,
+        "max_duration_hours": 336
+      },
+      "run": {
+        "tokens_per_run": 60000
+      }
+    },
+    "emergency_plan": {
+      "check_in_max_gap_hours": 12,
+      "egress": {
+        "alternate": true
+      },
+      "facilities": {
+        "hospital": {
+          "max_distance_km": 150,
+          "min_tier": 2,
+          "required": true
+        },
+        "shelter": {
+          "max_distance_km": 100,
+          "min_tier": 4,
+          "required": false
+        },
+        "station": {
+          "max_distance_km": 100,
+          "min_tier": 4,
+          "required": false
+        }
+      }
+    }
+  }
+}

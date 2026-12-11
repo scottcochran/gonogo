@@ -1,0 +1,47 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "request",
+    "request": {
+      "bytes": 300,
+      "audio_seconds": 0
+    },
+    "counts": {
+      "session": {
+        "briefings_hour": 0,
+        "briefings_day": 0,
+        "runs_in_progress": 0
+      },
+      "address": {
+        "briefings_hour": 0,
+        "briefings_day": 0
+      },
+      "cloud": {
+        "tokens_today": 0,
+        "stopped": false,
+        "speech_stopped": false
+      }
+    },
+    "signals": {
+      "phrase_matched": false,
+      "labels": {
+        "emergency-in-progress": 0.02,
+        "out-of-scope": 0.05,
+        "abusive": 0.01,
+        "instruction-override": 0.03
+      },
+      "suggested": []
+    },
+    "place": {
+      "country": "GB"
+    }
+  },
+  "decision": {
+    "outcome": "admit",
+    "refusals": [],
+    "counted": [],
+    "rules": [
+      "admission.admit.request"
+    ]
+  }
+}

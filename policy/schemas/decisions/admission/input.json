@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Admission: input",
+  "description": "What the app sends to data.langchain_cloud.admission.decision (ADR 0026, 0028, 0034). Facts only: sizes, counts, the classifier's answers. The stage says which question is asked, and what else must be here. Policy holds the limits and the thresholds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "now",
+    "stage",
+    "counts"
+  ],
+  "properties": {
+    "now": {
+      "description": "The time of the decision. Policy has no clock; this is the only one.",
+      "$ref": "#/$defs/time"
+    },
+    "stage": {
+      "description": "Which of the three questions is asked: on the request, on the plan once it exists, or on the envelope once it is built.",
+      "enum": [
+        "request",
+        "plan",
+        "envelope"
+      ],
+      "x-vocabulary": "vocabulary.admission_stages"
+    },
+    "place": {
+      "description": "Where the request is about, as far as the emergency numbers need it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "country": {
+          "description": "The ISO 3166-1 alpha-2 code of the country, when the request makes it known. Left out when it is not known.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      }
+    },
+    "request": {
+      "description": "The size of the request.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "audio_seconds"
+      ],
+      "properties": {
+        "bytes": {
+          "description": "The length of the request's text, as UTF-8 bytes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "audio_seconds": {
+          "description": "The length of the recording, in whole seconds, rounded up. 0 when the request was typed.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "counts": {
+      "description": "What the api has counted (ADR 0034). No count includes the request in hand, so the same question can be asked again part way through a run.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "session": {
+          "description": "Counted by the session token, which names no person (ADR 0034).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "briefings_hour",
+            "briefings_day",
+            "runs_in_progress"
+          ],
+          "properties": {
+            "briefings_hour": {
+              "description": "Briefings this session started in the hour before now.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "briefings_day": {
+              "description": "Briefings this session started in the 24 hours before now.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "runs_in_progress": {
+              "description": "Runs of this session that have not finished.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "address": {
+          "description": "Counted by a keyed hash of the network address (ADR 0039).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "briefings_hour",
+            "briefings_day"
+          ],
+          "properties": {
+            "briefings_hour": {
+              "description": "Briefings started from this network address in the hour before now.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "briefings_day": {
+              "description": "Briefings started from this network address in the 24 hours before now.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "cloud": {
+          "description": "This cloud's own counts. Each cloud counts by itself.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokens_today",
+            "stopped",
+            "speech_stopped"
+          ],
+          "properties": {
+            "tokens_today": {
+              "description": "Model tokens this cloud has spent since midnight, by UTC.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "stopped": {
+              "description": "An operator has stopped new briefings in this cloud.",
+              "type": "boolean"
+            },
+            "speech_stopped": {
+              "description": "An operator has stopped speech in this cloud.",
+              "type": "boolean"
+            }
+          }
+        },
+        "run": {
+          "description": "This run's own count.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokens"
+          ],
+          "properties": {
+            "tokens": {
+              "description": "Model tokens this run has spent so far.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "signals": {
+      "description": "What code and the classifier found in the request's text. Policy cannot read text; it reads these.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phrase_matched",
+        "labels",
+        "suggested"
+      ],
+      "properties": {
+        "phrase_matched": {
+          "description": "Code matched one of the fixed phrases that mean an emergency is in progress (ADR 0031).",
+          "type": "boolean"
+        },
+        "labels": {
+          "description": "The classifier's answer for each label it was asked about: a confidence from 0 to 1 (ADR 0028). A label is left out when the classifier has not answered for it. Admission then does not admit.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "emergency-in-progress": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "out-of-scope": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "abusive": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "instruction-override": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "claims-safety": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "unmarked-background": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "suggested": {
+          "description": "Labels a model role suggested (ADR 0028). Here to be recorded. Policy does not read them: a suggestion makes the classifier look, and only the classifier's answer above decides.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "label"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "intake",
+                  "extract",
+                  "classify",
+                  "narrate"
+                ],
+                "x-vocabulary": "vocabulary.roles"
+              },
+              "label": {
+                "enum": [
+                  "emergency-in-progress",
+                  "out-of-scope",
+                  "abusive",
+                  "instruction-override",
+                  "claims-safety"
+                ],
+                "x-vocabulary": "vocabulary.suggestible_labels"
+              }
+            }
+          }
+        }
+      }
+    },
+    "plan": {
+      "description": "The parts of the plan admission reads (ADR 0017).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile"
+      ],
+      "properties": {
+        "profile": {
+          "enum": [
+            "travel",
+            "camping",
+            "event",
+            "mission",
+            "emergency-response"
+          ],
+          "x-vocabulary": "vocabulary.profiles"
+        },
+        "ingress": {
+          "description": "The way in: how the party travels it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "drive",
+                "cycle",
+                "walk"
+              ],
+              "x-vocabulary": "vocabulary.modes"
+            }
+          }
+        },
+        "egress": {
+          "description": "The way out. The app fills in the default, the way in reversed, before it asks: how the party travels it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "drive",
+                "cycle",
+                "walk"
+              ],
+              "x-vocabulary": "vocabulary.modes"
+            }
+          }
+        }
+      }
+    },
+    "envelope": {
+      "description": "The size of the envelope code built from the plan and the margins.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area_km2",
+        "duration_hours"
+      ],
+      "properties": {
+        "area_km2": {
+          "description": "The envelope's area: the destination area and both corridors, in square kilometres.",
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_hours": {
+          "description": "From the envelope's opening to its close, slack and delay included, in hours.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "stage"
+    ],
+    "properties": {
+      "stage": {
+        "const": "request",
+        "x-vocabulary": "vocabulary.admission_stages"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "request",
+      "signals"
+    ],
+    "properties": {
+      "counts": {
+        "required": [
+          "session",
+          "address",
+          "cloud"
+        ]
+      }
+    }
+  },
+  "else": {
+    "if": {
+      "required": [
+        "stage"
+      ],
+      "properties": {
+        "stage": {
+          "const": "plan",
+          "x-vocabulary": "vocabulary.admission_stages"
+        }
+      }
+    },
+    "then": {
+      "required": [
+        "plan"
+      ],
+      "properties": {
+        "counts": {
+          "required": [
+            "run"
+          ]
+        },
+        "plan": {
+          "required": [
+            "ingress",
+            "egress"
+          ]
+        }
+      }
+    },
+    "else": {
+      "required": [
+        "plan",
+        "envelope"
+      ],
+      "properties": {
+        "counts": {
+          "required": [
+            "run"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "An instant in UTC, to the second, written with Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+    }
+  }
+}
