@@ -27,7 +27,10 @@ licence:
     - Do not claim the information as your own.
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
-# One file holds every storm that is active.
+# One file holds every storm that is active. Asked on 2026-12-11, it held
+# none: the season was over. So no record of a storm has been seen, and the
+# parameters and the mapping wait for one. A mapping written from the
+# Center's description alone would be a guess.
 access:
   adapter: json
   addresses:

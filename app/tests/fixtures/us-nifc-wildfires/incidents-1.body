@@ -1,0 +1,64 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "properties": {
+    "exceededTransferLimit": true
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1001,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.4753,
+          39.1872
+        ]
+      },
+      "properties": {
+        "OBJECTID": 1001,
+        "IncidentName": "Example Gulch",
+        "IncidentTypeCategory": "WF",
+        "IncidentSize": 7359,
+        "DiscoveryAcres": 0.1,
+        "PercentContained": 40,
+        "IncidentShortDescription": "6 Miles W from Sampleton, CO",
+        "FireDiscoveryDateTime": 1796774400000,
+        "ModifiedOnDateTime_dt": 1796947200000,
+        "POOState": "US-CO",
+        "FireOutDateTime": null,
+        "ContainmentDateTime": null
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1002,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -105.25,
+          38.5
+        ]
+      },
+      "properties": {
+        "OBJECTID": 1002,
+        "IncidentName": "Made Up Mesa Rx",
+        "IncidentTypeCategory": "RX",
+        "IncidentSize": 30,
+        "DiscoveryAcres": 0.1,
+        "PercentContained": null,
+        "IncidentShortDescription": null,
+        "FireDiscoveryDateTime": 1796774400000,
+        "ModifiedOnDateTime_dt": 1796947200000,
+        "POOState": "US-CO",
+        "FireOutDateTime": null,
+        "ContainmentDateTime": null
+      }
+    }
+  ]
+}

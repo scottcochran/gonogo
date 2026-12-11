@@ -1,0 +1,108 @@
+"""test_recordings.py: every source that is read, end to end from what is committed.
+
+The registry says which sources are read. Each must answer here twice, from
+a recording or from a response written by hand: once with records, and once
+saying there is nothing. Nothing calls a source (ADR 0022).
+
+Three things are required of every such answer, whatever the adapter:
+
+  - Every candidate passes the finding schema.
+  - Every value has a row. A value with none would be Unknown in a briefing,
+    and here it fails, naming the value (ADR 0022).
+  - An answer with no record is "nothing", and one with records is not.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from agents.sources import recorder
+from agents.sources.adapters.choose import ADAPTERS, adapter_for
+from agents.sources.question import Window
+from agents.sources.registry import Registry
+from support import WEEK, Checker, ask, box
+
+CANDIDATE = "urn:gonogo:schema:finding:v1#/$defs/candidate"
+FLORIDA = box(-83, 27, -80, 29)
+
+# What each committed case was asked: the envelope and the span of time. The
+# first case of a source has records, and the second has none.
+QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], Window]]] = {
+    "us-nifc-wildfires": ((box(-108, 37, -104, 40), WEEK), (FLORIDA, WEEK)),
+    "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    "us-usgs-earthquakes": (
+        (box(-121, 32, -114, 37), Window(start=WEEK.start - (WEEK.end - WEEK.start), end=WEEK.end)),
+        (FLORIDA, WEEK),
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def held(recordings: Path, fixtures: Path) -> tuple[recorder.Recording, ...]:
+    return (*recorder.load_all(recordings), *recorder.load_all(fixtures))
+
+
+def test_every_source_that_is_read_has_a_question_here(registry: Registry) -> None:
+    assert sorted(QUESTIONS) == sorted(source.id for source in registry.read())
+
+
+def test_every_committed_response_belongs_to_a_source_that_is_read(held: tuple[recorder.Recording, ...]) -> None:
+    assert {one.source for one in held} == set(QUESTIONS)
+
+
+@pytest.mark.parametrize("source_id", sorted(QUESTIONS))
+def test_an_answer_with_records_is_whole_and_valid_and_every_value_has_a_row(
+    registry: Registry, held: tuple[recorder.Recording, ...], checker: Checker, source_id: str
+) -> None:
+    envelope, window = QUESTIONS[source_id][0]
+    answer = ask(registry[source_id], recorder.replay(held), envelope, window)
+    assert answer.reached, answer.problem
+    assert answer.findings
+    assert not answer.nothing
+    assert answer.unknown == ()
+    assert len({finding["id"] for finding in answer.findings}) == len(answer.findings)
+    for finding in answer.findings:
+        assert checker.problems(CANDIDATE, finding) == [], finding["id"]
+        assert finding["source"] == {"id": source_id, "tier": registry[source_id].tier}
+
+
+@pytest.mark.parametrize("source_id", sorted(QUESTIONS))
+def test_an_answer_with_no_record_is_the_source_saying_there_is_nothing(
+    registry: Registry, held: tuple[recorder.Recording, ...], source_id: str
+) -> None:
+    envelope, window = QUESTIONS[source_id][1]
+    answer = ask(registry[source_id], recorder.replay(held), envelope, window)
+    assert answer.reached, answer.problem
+    assert answer.nothing
+    assert answer.findings == ()
+
+
+def test_a_response_written_by_hand_is_for_a_source_that_may_not_be_recorded(
+    registry: Registry, fixtures: Path, recordings: Path
+) -> None:
+    """A source is tested on one or the other, and its licence says which."""
+    by_hand = {one.source for one in recorder.load_all(fixtures)}
+    recorded = {one.source for one in recorder.load_all(recordings)}
+    assert not by_hand & recorded
+    for source_id in by_hand:
+        licence = registry[source_id].licence
+        assert licence is not None
+        assert licence.reading is not None
+        assert not licence.reading.redistribute, f"{source_id} may be recorded, so it should be"
+
+
+# The adapter is chosen by the pattern the entry names.
+
+
+def test_every_source_that_is_read_has_an_adapter(registry: Registry) -> None:
+    for source in registry.read():
+        assert source.access is not None
+        assert source.access.adapter in ADAPTERS, source.id
+
+
+def test_a_pattern_with_no_adapter_and_a_source_that_is_not_asked_are_refused(registry: Registry) -> None:
+    with pytest.raises(ValueError, match="follows the xml pattern, which has no adapter yet"):
+        adapter_for(registry["us-dhs-ntas"], None)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="does not say how it is asked"):
+        adapter_for(registry["us-cdc-health-alerts"], None)  # type: ignore[arg-type]

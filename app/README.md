@@ -11,12 +11,13 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
+| [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 
 Nothing here calls a model or policy yet. Nothing in the app asks a source yet either: the code that does is run only by the tests, against recordings, and by the recorder. The graph joins in phase 9.
 
 ## Asking a source
 
-One source is read end to end: `us-usgs-earthquakes`, through the `geojson` adapter ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)). Each module in `src/agents/sources/` does one thing.
+Three sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)): `us-usgs-earthquakes` through the `geojson` adapter, `us-nws-river-gauges` through the `json` adapter, and `us-nifc-wildfires` through the `arcgis` adapter. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -29,7 +30,12 @@ One source is read end to end: `us-usgs-earthquakes`, through the `geojson` adap
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
 | `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
 | `resolvers.py` | Places a record. So far by the geometry it carries |
-| `adapters/geojson.py` | Builds the request from the entry, and reads a GeoJSON feature collection into candidate findings |
+| `mappers.py` | The named mappers: one function for one source whose records need more than fields. A mapper lays a record out and decides no level |
+| `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, and joins the pages of an answer |
+| `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection |
+| `adapters/plainjson.py` | Reads a source that answers with JSON of its own shape, where the entry names the list of records |
+| `adapters/arcgis.py` | Reads the layers of an ArcGIS feature service, page by page |
+| `adapters/choose.py` | The adapter for a source, by the pattern its entry names |
 | `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, and each value that had no row |
 | `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
 | `recorder.py` | Records a source's response, and plays recordings back to the tests |
@@ -39,9 +45,13 @@ One source is read end to end: `us-usgs-earthquakes`, through the `geojson` adap
 
 **Nothing found is said only by the source.** An answer that is whole and holds no record is nothing. No failure is ever reported as nothing.
 
+**An answer in pages is whole or it is nothing to go on.** If any page of any layer fails, if a layer has more pages than the client reads, or if the time budget ends part way, the source is not reached. No finding is returned from the pages that did arrive.
+
+**A service that reports an error with a success status is not reached.** A feature service does this. So may any service that answers in JSON: its error parses, and has no list of records.
+
 **A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
 
-**Not here yet.** The stores on each cloud, the key for a source that needs one, a further page, asking by point or by codes, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+**Not here yet.** The `xml` adapter, the stores on each cloud, the key for a source that needs one, asking by point or by codes, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
 
 ## Recordings
 
@@ -54,9 +64,11 @@ A recording is one response of a source, kept as two files in `tests/recordings/
 
 **A recording holds no request header and no key.** The contact address is a header, so it is in none.
 
-**Only a source whose licence allows passing its results on is recorded.** The recorder refuses any other. Such a source is tested on a response written by hand in the same shape.
+**Only a source whose licence allows passing its results on is recorded.** The recorder refuses any other. Such a source is tested on a response written by hand in the same shape, in [`tests/fixtures/`](tests/fixtures/README.md). Its records are invented.
 
-**Each source that is read has two: one with records, and one with none.** A test requires every value in every recording to have a row in the entry's mapping.
+**Each source that is read answers twice: once with records, and once with none.** A test requires every value in every committed response to have a row in the entry's mapping, and every candidate to pass the finding schema.
+
+**No test opens a connection.** A fixture every test uses refuses one, and says where it was to.
 
 **A test's request must match a recording exactly.** The address and every parameter. A request that matches none fails the test.
 
@@ -67,9 +79,9 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
     --box -121,32,-114,37 --start 2026-11-27T00:00:00Z --end 2026-12-11T00:00:00Z
 ```
 
-It asks the source once, with the request the adapter would send. So far it records sources of the `geojson` pattern.
+It asks the source once, with the request the adapter would send. So far the command records sources of the `geojson` pattern.
 
-The two recordings here were made on 2026-12-11 with the adapter's request, under a client name with no contact address.
+The four recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
 
 ## Working on the code
 

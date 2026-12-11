@@ -1,0 +1,13 @@
+{
+  "address": "https://api.water.noaa.gov/nwps/v1/gauges",
+  "parameters": {
+    "bbox.xmax": "-92.8",
+    "bbox.xmin": "-93.5",
+    "bbox.ymax": "45.2",
+    "bbox.ymin": "44.7",
+    "srid": "EPSG_4326"
+  },
+  "status": 200,
+  "content_type": "application/json",
+  "recorded": "2026-12-11T16:12:04Z"
+}

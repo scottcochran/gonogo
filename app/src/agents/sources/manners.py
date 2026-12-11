@@ -35,6 +35,9 @@ class Manners:
     max_bytes: int = 8 * 1024 * 1024
     # Everything one answer needs from one source must fit in this.
     budget_seconds: float = 30.0
+    # An answer in pages is read for this many pages of one address. One that
+    # has more is not read to its end, and so is not an answer.
+    max_pages: int = 20
     # The share of a stated limit the app allows itself: "set below".
     share: float = 0.5
     # The gap between requests to a source whose owner states no limit.
