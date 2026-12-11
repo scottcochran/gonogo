@@ -55,8 +55,9 @@ limits:
 | `link_only` | True for a source that is listed for the user to check by hand and is never asked |
 | `link_only_because` | Why it is not asked: `no-interface`, `terms` or `no-area` |
 | `licence` | The reading of its terms: the page, the day it was read, whether results may be stored and passed on, the credit, and what else is asked |
-| `access` | How it is asked: the adapter, each address, the hosts a request may go to, how it is asked about an area, and the name of its key |
+| `access` | How it is asked: the adapter, each address, the hosts a request may go to, how it is asked about an area, the name of its key, and the parameters of a request |
 | `limits` | The rate limit its owner states, or that none is stated |
+| `mapping` | How one of its records becomes a finding |
 
 ## A source that is asked
 
@@ -79,6 +80,7 @@ limits:
 | `hosts` | Every host a request may go to. A redirect to any other host is not followed |
 | `area` | How it is asked about an area: `box`, `point`, `states`, `countries` or `none` |
 | `key` | The name its key is read under, from the environment. Absent when it needs none |
+| `query` | The parameters of a request. Absent until an adapter reads the source |
 
 | `area` | The source is asked |
 | --- | --- |
@@ -99,6 +101,98 @@ limits:
 **An asked source with no `access` cannot be asked yet.** Nobody has found where. A comment at the end of its file says what was tried.
 
 **A link-only source has neither field.** It is never asked.
+
+## The parameters of a request
+
+`query` says what this source calls things. The adapter knows the protocol: how a box, a time and a value are written ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)).
+
+```yaml
+  query:
+    fixed:
+      format: geojson
+      eventtype: earthquake
+      minmagnitude: "2.5"
+      orderby: time-asc
+    box:
+      west: minlongitude
+      south: minlatitude
+      east: maxlongitude
+      north: maxlatitude
+    window:
+      start: starttime
+      end: endtime
+```
+
+| Field | Holds |
+| --- | --- |
+| `fixed` | Parameters sent on every request, as text. A number is written in quotes |
+| `box` | The names of the four parameters that carry the box around the envelope, in degrees |
+| `window` | The names of the two parameters that carry the start and the end of the time asked about |
+
+**A source asked by box names the box.** The schema refuses `area: box` without `box`, and `box` under any other `area`.
+
+**A fixed parameter narrows what is asked for, and so what can be found.** `minmagnitude` leaves out the smaller earthquakes. A comment above it says why.
+
+## How a source is read
+
+`mapping` says which field of a record fills which part of a finding ([0019](../docs/adr/0019-findings-in-cap-vocabulary.md), [0022](../docs/adr/0022-source-access-cache-and-evidence.md)). A source with a mapping must have a `query`.
+
+```yaml
+mapping:
+  nothing: no-features
+  area: geometry
+  name: {field: place}
+  kind: {value: incident}
+  domain: {value: hazards}
+  category: {value: Geo}
+  severity:
+    field: mag
+    bands:
+      - {below: 5, is: Minor}
+      - {below: 6, is: Moderate}
+      - {below: 7, is: Severe}
+      - {is: Extreme}
+  urgency: {value: Past}
+  certainty:
+    field: status
+    table:
+      automatic: Likely
+      reviewed: Observed
+  response: {value: "None"}
+  headline: {field: title}
+  link: {field: url}
+  issued: {field: updated, time: epoch-ms}
+  effective: {field: time, time: epoch-ms}
+```
+
+A part is filled in one of four ways.
+
+| Way | Written | Fills |
+| --- | --- | --- |
+| A fixed value | `{value: incident}` | `kind`, `domain`, `category`, `response`, and any level |
+| A field | `{field: title}` | `name`, `headline`, `link` |
+| A field and a table | `field` and `table` | A level: `severity`, `urgency` or `certainty` |
+| A field and bands | `field` and `bands` | A level, from a number |
+
+| Field | Holds |
+| --- | --- |
+| `nothing` | How the source says it has nothing. `no-features`: an answer that is whole and holds no record |
+| `area` | How a record is placed. `geometry`: by the outline or the point the record carries |
+| `name` | The field that names the place. Optional |
+| `kind`, `domain`, `category`, `response` | A fixed value from the vocabulary |
+| `severity`, `urgency`, `certainty` | A fixed level, or a field with a table or with bands |
+| `headline`, `link` | The fields that hold them. A record without either is not a finding, and the answer is refused |
+| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. Each is optional |
+
+**A field is the name of one property of the record.** It is not a path or a pattern. A source whose records need more gets a named mapper, one function, when one first does.
+
+**A band holds every number below its bound that no earlier band took.** The bounds must rise. The last band may have no bound, and then takes every number left. A number in no band is `Unknown`.
+
+**A value with no row is `Unknown`, and is counted.** It is never guessed. `Unknown` is not low: policy treats the finding as unsettled. A test requires every value in every recording to have a row, so a missing row is found here and not in a briefing.
+
+**The mapping's domain is one the source serves.** The app refuses a registry where it is not.
+
+**The levels of a first mapping are provisional.** A comment above `mapping` says what they rest on. The project owner sets them ([0019](../docs/adr/0019-findings-in-cap-vocabulary.md)).
 
 ## The licence reading
 
@@ -163,12 +257,17 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**Nothing fetches anything yet.** The app reads how each source is asked, and no adapter exists to do it.
+**One source is read.** `us-usgs-earthquakes` has its parameters and its mapping, and the `geojson` adapter turns a recording of it into findings ([app](../app/README.md)). Its levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
 
-| Field to come | With |
+**The other 20 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+
+| To come | With |
 | --- | --- |
-| The parameters of a request: fixed ones, the names that carry the area and the time, and how a further page is asked for | The adapter that sends it ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)) |
-| `mapping` | The adapter that reads the source, and a recording of it. A test requires every value in every recording to have a row |
+| How a further page is asked for | The first source that answers in pages |
+| The parameters that carry a point, or the codes of states and countries | The first source asked that way |
+| Ways to place a record other than its own geometry: zone codes, a place name | The first source whose records carry no outline |
+| Ways to write a time other than `epoch-ms` | The first source that writes one |
+| A level filled from more than one field | A named mapper, with the first source that needs one |
 
 ## Policy's copy is generated
 
@@ -183,16 +282,17 @@ The generated file is part of the policy digest. A change to a tier or a maximum
 
 ## The app reads the files themselves
 
-The app reads every field, through [`app/src/agents/sources/registry.py`](../app/src/agents/sources/registry.py). It checks each file against the schema again when it starts, and refuses the whole registry if any file is wrong. It refuses three things the schema cannot see: a key written twice in one file, where YAML would keep the last without a sound; a `read` day that is on no calendar; and an address on a host the entry does not list. A test compares what the app reads with policy's copy.
+The app reads every field, through [`app/src/agents/sources/registry.py`](../app/src/agents/sources/registry.py). It checks each file against the schema again when it starts, and refuses the whole registry if any file is wrong. It refuses five things the schema cannot see: a key written twice in one file, where YAML would keep the last without a sound; a `read` day that is on no calendar; an address on a host the entry does not list; bands that do not rise, or a band after one with no bound; and a mapping whose domain the source does not serve. A test compares what the app reads with policy's copy.
 
 ## Adding or changing a source
 
 1. Read the source's terms. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.
 2. Ask each address once, by hand, and write `access` and `limits`. Send nothing that names a person.
-3. Run `scripts/build-registry.py --write`.
-4. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
-5. Run `scripts/check.sh`.
+3. When an adapter is to read it, write `query` and `mapping`, and record one answer that has records and one that has none ([app](../app/README.md#recordings)). Record only a source whose licence allows passing its results on.
+4. Run `scripts/build-registry.py --write`.
+5. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
+6. Run `scripts/check.sh`.
 
 A source that no requirement table names fails a policy test, unless it is link-only or only lists facilities. A source cannot be half added.
 
-Governed by [0021](../docs/adr/0021-source-registry.md) and [0022](../docs/adr/0022-source-access-cache-and-evidence.md). Pattern: [`../topics/`](../topics/README.md).
+Governed by [0019](../docs/adr/0019-findings-in-cap-vocabulary.md), [0021](../docs/adr/0021-source-registry.md) and [0022](../docs/adr/0022-source-access-cache-and-evidence.md). Pattern: [`../topics/`](../topics/README.md).

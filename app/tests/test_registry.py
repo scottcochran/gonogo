@@ -14,15 +14,22 @@ import yaml
 
 from agents.sources.registry import (
     Access,
+    Band,
+    BoxNames,
     Coverage,
+    FieldMap,
+    Level,
     Licence,
     Limits,
     Owner,
+    Query,
     Rate,
     Reading,
     Registry,
     RegistryError,
     Source,
+    TimeField,
+    WindowNames,
     load_registry,
 )
 
@@ -63,6 +70,65 @@ limits:
 
 ACCESS = ASKED[ASKED.index("access:") : ASKED.index("limits:")]
 LIMITS = ASKED[ASKED.index("limits:") :]
+
+QUERY = """\
+  query:
+    fixed:
+      format: geojson
+    box:
+      west: minlon
+      south: minlat
+      east: maxlon
+      north: maxlat
+    window:
+      start: from
+      end: to
+"""
+
+MAPPING = """\
+mapping:
+  nothing: no-features
+  area: geometry
+  name:
+    field: place
+  kind:
+    value: alert
+  domain:
+    value: weather
+  category:
+    value: Met
+  severity:
+    field: level
+    bands:
+      - below: 2
+        is: Minor
+      - below: 4.5
+        is: Severe
+      - is: Extreme
+  urgency:
+    value: Immediate
+  certainty:
+    field: status
+    table:
+      confirmed: Observed
+      forecast: Likely
+  response:
+    value: Monitor
+  headline:
+    field: title
+  link:
+    field: url
+  issued:
+    field: sent
+    time: epoch-ms
+  expires:
+    field: ends
+    time: epoch-ms
+"""
+
+# An entry an adapter can read: it is asked by box, says what its parameters
+# are called, and says how its records become findings.
+READ = ASKED.replace("  area: states\n", "  area: box\n" + QUERY) + MAPPING
 
 LINK_ONLY = """\
 id: test-notices
@@ -152,6 +218,17 @@ def test_only_a_source_that_is_asked_says_how(registry: Registry) -> None:
         assert (source.access is None) == (source.limits is None), source.id
 
 
+def test_a_source_that_is_read_says_what_its_parameters_are_called(registry: Registry) -> None:
+    read = registry.read()
+    assert read, "no source is read"
+    for source in read:
+        assert source.access is not None, source.id
+        assert source.access.query is not None, source.id
+        assert source.mapping is not None, source.id
+        assert source.mapping.domain in source.domains, source.id
+        assert (source.access.query.box is not None) == (source.access.area == "box"), source.id
+
+
 def test_every_address_is_on_a_host_the_entry_lists(registry: Registry) -> None:
     """The loader refuses one that is not. This reads the committed files
     again, by a second route, so a fault in that check does not pass unseen."""
@@ -205,8 +282,10 @@ def test_an_asked_entry_is_read_whole(tmp_path: Path, source_schema: Path) -> No
             hosts=("api.alerts.example",),
             area="states",
             key=None,
+            query=None,
         ),
         limits=Limits(rate=Rate(requests=10, seconds=1, page="https://alerts.example/limits")),
+        mapping=None,
     )
 
 
@@ -549,3 +628,257 @@ def test_a_schema_that_cannot_be_used_refuses_everything(tmp_path: Path) -> None
     not_json.write_text("type: object", encoding="utf-8")
     (problem,) = refused(tmp_path, not_json)
     assert problem.startswith("text.schema.json: not a usable schema")
+
+
+# How a source is asked and read: the parameters and the mapping.
+
+
+def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, READ)
+    registry = load_registry(tmp_path, source_schema)
+    source = registry["test-alerts"]
+    assert registry.read() == (source,)
+    assert source.access is not None
+    assert source.access.area == "box"
+    assert source.access.query == Query(
+        fixed={"format": "geojson"},
+        box=BoxNames(west="minlon", south="minlat", east="maxlon", north="maxlat"),
+        window=WindowNames(start="from", end="to"),
+    )
+    assert source.mapping == FieldMap(
+        nothing="no-features",
+        area="geometry",
+        name="place",
+        kind="alert",
+        domain="weather",
+        category="Met",
+        severity=Level(
+            value=None,
+            field="level",
+            table=None,
+            bands=(Band(below=2, level="Minor"), Band(below=4.5, level="Severe"), Band(below=None, level="Extreme")),
+        ),
+        urgency=Level(value="Immediate", field=None, table=None, bands=None),
+        certainty=Level(value=None, field="status", table={"confirmed": "Observed", "forecast": "Likely"}, bands=None),
+        response="Monitor",
+        headline="title",
+        link="url",
+        issued=TimeField(field="sent", format="epoch-ms"),
+        effective=None,
+        expires=TimeField(field="ends", format="epoch-ms"),
+    )
+
+
+def test_a_source_with_no_mapping_is_asked_and_not_yet_read(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, ASKED)
+    registry = load_registry(tmp_path, source_schema)
+    assert registry.read() == ()
+    assert registry["test-alerts"].mapping is None
+
+
+def test_a_source_asked_about_no_area_names_no_box(tmp_path: Path, source_schema: Path) -> None:
+    box = QUERY[QUERY.index("    box:") : QUERY.index("    window:")]
+    write(tmp_path, READ.replace("  area: box\n", "  area: none\n").replace(box, ""))
+    access = load_registry(tmp_path, source_schema)["test-alerts"].access
+    assert access is not None
+    assert access.query == Query(fixed={"format": "geojson"}, box=None, window=WindowNames(start="from", end="to"))
+
+
+def test_the_parts_that_may_be_left_out_are_read_as_none(tmp_path: Path, source_schema: Path) -> None:
+    name = "  name:\n    field: place\n"
+    issued = "  issued:\n    field: sent\n    time: epoch-ms\n"
+    expires = "  expires:\n    field: ends\n    time: epoch-ms\n"
+    window = QUERY[QUERY.index("    window:") :]
+    text = READ
+    for part in (name, issued, expires, window):
+        assert part in text
+        text = text.replace(part, "")
+    write(tmp_path, text)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.query is not None
+    assert source.access.query.window is None
+    assert source.mapping is not None
+    assert (source.mapping.name, source.mapping.issued, source.mapping.effective, source.mapping.expires) == (
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, READ)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.query is not None
+    assert source.mapping is not None
+    assert source.mapping.certainty.table is not None
+    with pytest.raises(TypeError):
+        source.access.query.fixed["format"] = "csv"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        source.mapping.certainty.table["rumoured"] = "Observed"  # type: ignore[index]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        source.mapping.kind = "advisory"  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        pytest.param(
+            "      - below: 4.5\n",
+            "      - below: 1\n",
+            "test-alerts.yaml: /mapping/severity/bands: the bounds must rise",
+            id="a band below the one before it",
+        ),
+        pytest.param(
+            "      - below: 4.5\n",
+            "      - below: 2\n",
+            "test-alerts.yaml: /mapping/severity/bands: the bounds must rise",
+            id="a band no number can fall in",
+        ),
+        pytest.param(
+            "      - below: 2\n        is: Minor\n",
+            "      - is: Minor\n",
+            "test-alerts.yaml: /mapping/severity/bands: only the last band may have no bound",
+            id="a band after the one that takes every number",
+        ),
+        pytest.param(
+            MAPPING[MAPPING.index("    bands:") : MAPPING.index("  urgency:")],
+            "    bands: []\n",
+            "test-alerts.yaml: /mapping/severity/bands: [] should be non-empty",
+            id="no band",
+        ),
+        pytest.param(
+            "    value: weather\n",
+            "    value: health\n",
+            "test-alerts.yaml: /mapping/domain: health is not a domain the source serves",
+            id="a domain the source does not serve",
+        ),
+        pytest.param(
+            QUERY,
+            "",
+            "test-alerts.yaml: /access: 'query' is a required property",
+            id="a mapping and no parameters",
+        ),
+        pytest.param(
+            QUERY[QUERY.index("    box:") : QUERY.index("    window:")],
+            "",
+            "test-alerts.yaml: /access/query: 'box' is a required property",
+            id="asked by box, and no names for the box",
+        ),
+        pytest.param(
+            "  area: box\n",
+            "  area: none\n",
+            "test-alerts.yaml: /access/query: False schema does not allow {'west': 'minlon'",
+            id="names for a box, and not asked by box",
+        ),
+        pytest.param(
+            "      format: geojson\n",
+            "      format: 7\n",
+            "test-alerts.yaml: /access/query/fixed/format: 7 is not of type 'string'",
+            id="a fixed value that is not text",
+        ),
+        pytest.param(
+            "      west: minlon\n",
+            '      west: "min lon"\n',
+            "test-alerts.yaml: /access/query/box/west: 'min lon' does not match",
+            id="a parameter name with a space",
+        ),
+        pytest.param(
+            "        is: Severe\n",
+            "        is: Dire\n",
+            "test-alerts.yaml: /mapping/severity/bands/1/is: 'Dire' is not one of "
+            "['Minor', 'Moderate', 'Severe', 'Extreme', 'Unknown']",
+            id="a band whose level is not on the scale",
+        ),
+        pytest.param(
+            "      forecast: Likely\n",
+            "      forecast: Maybe\n",
+            "test-alerts.yaml: /mapping/certainty/table/forecast: 'Maybe' is not one of "
+            "['Unlikely', 'Possible', 'Likely', 'Observed', 'Unknown']",
+            id="a row whose level is not on the scale",
+        ),
+        pytest.param(
+            "    value: Immediate\n",
+            "    value: Soon\n",
+            "test-alerts.yaml: /mapping/urgency/value: 'Soon' is not one of "
+            "['Past', 'Future', 'Expected', 'Immediate', 'Unknown']",
+            id="a fixed level that is not on the scale",
+        ),
+        pytest.param(
+            "    value: alert\n",
+            "    value: rumour\n",
+            "test-alerts.yaml: /mapping/kind/value: 'rumour' is not one of",
+            id="a kind that does not exist",
+        ),
+        pytest.param(
+            "  urgency:\n    value: Immediate\n",
+            "  urgency:\n    value: Immediate\n    field: when\n",
+            "test-alerts.yaml: /mapping/urgency: {'value': 'Immediate', 'field': 'when'} is not valid",
+            id="a level filled two ways",
+        ),
+        pytest.param(
+            "    table:\n      confirmed: Observed\n      forecast: Likely\n",
+            "",
+            "test-alerts.yaml: /mapping/certainty: {'field': 'status'} is not valid",
+            id="a field with no table and no bands",
+        ),
+        pytest.param(
+            "  headline:\n    field: title\n",
+            "",
+            "test-alerts.yaml: /mapping: 'headline' is a required property",
+            id="no headline",
+        ),
+        pytest.param(
+            "    field: title\n",
+            "    field: properties.title\n",
+            "test-alerts.yaml: /mapping/headline/field: 'properties.title' does not match",
+            id="a field that is a path",
+        ),
+        pytest.param(
+            "    field: ends\n    time: epoch-ms\n",
+            "    field: ends\n    time: rfc-822\n",
+            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms']",
+            id="a way of writing a time no adapter reads",
+        ),
+        pytest.param(
+            "  nothing: no-features\n",
+            "  nothing: empty-body\n",
+            "test-alerts.yaml: /mapping/nothing: 'empty-body' is not one of ['no-features']",
+            id="a way of saying nothing that no adapter reads",
+        ),
+        pytest.param(
+            "  area: geometry\n",
+            "  area: county-codes\n",
+            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry']",
+            id="a resolver that does not exist",
+        ),
+        pytest.param(
+            "  response:\n",
+            "  colour:\n    value: red\n  response:\n",
+            "test-alerts.yaml: /mapping: Additional properties are not allowed ('colour' was unexpected)",
+            id="a part a finding does not have",
+        ),
+    ],
+)
+def test_one_fault_in_how_it_is_read_refuses_the_registry(
+    tmp_path: Path, source_schema: Path, old: str, new: str, problem: str
+) -> None:
+    assert READ.count(old) == 1
+    (tmp_path / "test-alerts.yaml").write_text(READ.replace(old, new), encoding="utf-8")
+    problems = refused(tmp_path, source_schema)
+    assert len(problems) == 1, problems
+    assert problems[0].startswith(problem), problems[0]
+
+
+def test_a_source_that_is_not_asked_cannot_be_read(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, ASKED.replace(ACCESS, "").replace(LIMITS, "") + MAPPING)
+    assert refused(tmp_path, source_schema) == ("test-alerts.yaml: /: 'access' is a dependency of 'mapping'",)
+
+
+def test_a_link_only_source_cannot_be_read(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, LINK_ONLY + MAPPING.replace("value: weather", "value: health"))
+    needs_access, forbidden = refused(tmp_path, source_schema)
+    assert needs_access == "test-notices.yaml: /: 'access' is a dependency of 'mapping'"
+    assert forbidden.startswith("test-notices.yaml: /: False schema does not allow {'nothing': 'no-features'")

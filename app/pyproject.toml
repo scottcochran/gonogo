@@ -11,8 +11,9 @@
 # what these packages need in turn. To move a pin, change it here, run
 # "uv lock" in this directory, then scripts/check.sh.
 #
-# A dependency joins in the change that first imports it. httpx, defusedxml
-# and shapely arrive with the adapters (ADR 0022).
+# A dependency joins in the change that first imports it. defusedxml arrives
+# with the first source in XML, and shapely with the code that places a
+# finding in the envelope (ADR 0017, 0022).
 
 [project]
 name = "agents"
@@ -29,6 +30,9 @@ dependencies = [
     # scripts/build-registry.py, so the app and the generator of policy's copy
     # read a file the same way. Move the two together.
     "pyyaml==6.0.3",
+    # The client that asks the sources (ADR 0022). It can be handed a
+    # transport, so a test answers from a recording and never the network.
+    "httpx==0.29.0",
 ]
 
 [dependency-groups]
@@ -87,6 +91,9 @@ testpaths = ["tests"]
 # importlib mode: a test file is imported by its path, so tests/ needs no
 # __init__.py and never shadows the package under src/.
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-q"]
+# tests/support.py holds what several test files share. This lets them
+# import it by name.
+pythonpath = ["tests"]
 xfail_strict = true
 # A warning is a failure. A deprecation is fixed when it first appears.
 filterwarnings = ["error"]

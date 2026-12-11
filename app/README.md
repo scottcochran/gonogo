@@ -8,10 +8,68 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | --- | --- | --- |
 | [`schemas/`](schemas/README.md) | The plan, the finding, the briefing and the suggested labels | Phase 7 |
 | `pyproject.toml`, `uv.lock`, `.python-version` | The Python project: the package `agents`, its dependencies at exact versions, and the settings of the tools that check it | Phase 8 |
-| `src/agents/sources/registry.py` | Reads the source registry in [`sources/`](../sources/README.md) into typed, unchangeable records, and refuses a registry with any fault | Phase 8 |
-| `tests/` | The tests of the package | Phase 8 |
+| `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
+| `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
+| `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 
-Nothing here calls a source, a model or policy yet. The adapters join in phase 8, the graph in phase 9.
+Nothing here calls a model or policy yet. Nothing in the app asks a source yet either: the code that does is run only by the tests, against recordings, and by the recorder. The graph joins in phase 9.
+
+## Asking a source
+
+One source is read end to end: `us-usgs-earthquakes`, through the `geojson` adapter ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)). Each module in `src/agents/sources/` does one thing.
+
+| Module | Does |
+| --- | --- |
+| `registry.py` | Reads the registry in [`sources/`](../sources/README.md) into typed, unchangeable records, and refuses a registry with any fault |
+| `question.py` | The box around an envelope, and the span of time asked about |
+| `client.py` | Sends one request as a good client: an identifying header, listed hosts only, no redirect to any other, bounded retries, a time limit and a size limit. Refuses a source that waits for a key |
+| `manners.py` | The numbers the client and the limiter keep to. First values, held in code for now. They could move to the policy bundle, as data read from OPA ([PLAN](../PLAN.md#open-decisions)) |
+| `limiter.py` | Spaces requests to one source below its stated limit, and stops asking a source that keeps failing |
+| `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
+| `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
+| `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
+| `resolvers.py` | Places a record. So far by the geometry it carries |
+| `adapters/geojson.py` | Builds the request from the entry, and reads a GeoJSON feature collection into candidate findings |
+| `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, and each value that had no row |
+| `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
+| `recorder.py` | Records a source's response, and plays recordings back to the tests |
+| `clock.py` | The time, in UTC, as a thing a test can set |
+
+**Reached means the whole answer arrived and was understood.** An error, a page of HTML, a body cut short, a record with no headline or no place: each leaves the source not reached. One bad record fails the whole answer, because the record left out might be the warning.
+
+**Nothing found is said only by the source.** An answer that is whole and holds no record is nothing. No failure is ever reported as nothing.
+
+**A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
+
+**Not here yet.** The stores on each cloud, the key for a source that needs one, a further page, asking by point or by codes, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+
+## Recordings
+
+A recording is one response of a source, kept as two files in `tests/recordings/<source id>/`.
+
+| File | Holds |
+| --- | --- |
+| `<name>.body` | The body, byte for byte. Its SHA-256 is the one the evidence store gives it |
+| `<name>.meta.json` | The address, the parameters, the status, the content type and when it was recorded |
+
+**A recording holds no request header and no key.** The contact address is a header, so it is in none.
+
+**Only a source whose licence allows passing its results on is recorded.** The recorder refuses any other. Such a source is tested on a response written by hand in the same shape.
+
+**Each source that is read has two: one with records, and one with none.** A test requires every value in every recording to have a row in the entry's mapping.
+
+**A test's request must match a recording exactly.** The address and every parameter. A request that matches none fails the test.
+
+To record, set `SOURCES_CONTACT` in `.env` ([`.env.example`](../.env.example)) and run, from this directory:
+
+```sh
+uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
+    --box -121,32,-114,37 --start 2026-11-27T00:00:00Z --end 2026-12-11T00:00:00Z
+```
+
+It asks the source once, with the request the adapter would send. So far it records sources of the `geojson` pattern.
+
+The two recordings here were made on 2026-12-11 with the adapter's request, under a client name with no contact address.
 
 ## Working on the code
 
@@ -36,7 +94,7 @@ Rules for the code:
 - **Every module opens with a comment that says why it exists,** as every script does.
 - **The contracts are the JSON Schemas.** The code validates a document against its schema and holds no second description of it. A name the policy vocabulary lists, such as a domain, is plain text in code.
 - **Versions are exact.** A dependency is added to `pyproject.toml` in the change that first imports it. To add or move one, edit the pin and run `uv lock` here.
-- **A test never needs the network or a cloud credential.** It reads the repository's own files, or files it writes itself.
+- **A test never needs the network or a cloud credential.** It reads the repository's own files, or files it writes itself. A source is a recording, and the time is a clock the test sets, so no test waits.
 
 ## The image
 

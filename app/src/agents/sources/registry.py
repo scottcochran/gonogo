@@ -13,7 +13,7 @@ somewhere else. A registry with any problem is refused whole, with every
 problem named: an app that started with half its sources would report the
 other half as nothing.
 
-Three checks here go further than the schema can:
+Five checks here go further than the schema can:
 
   - A key written twice in one file is refused. YAML keeps the last one
     without a sound, so a second "tier:" lower down would win unseen.
@@ -21,6 +21,12 @@ Three checks here go further than the schema can:
   - Every address a source is asked at must be on a host the entry lists.
     The hosts are the only places a request may go (ADR 0022), so an address
     on any other could never be asked.
+  - The bands of a level must rise, and only the last may have no bound. A
+    band after an unbounded one, or below the one before it, would never be
+    reached, and its level would be a row nobody could test.
+  - A mapping's domain must be one the source serves. Policy reads the
+    source's domains (ADR 0027); a finding in any other would be one policy
+    never expected of it.
 
 Policy reads a copy of a few attributes (ADR 0027). The copy is generated
 from these files, and a test compares it with what this module reads.
@@ -34,10 +40,12 @@ decided when the image is (ADR 0009, 0021).
 """
 
 import datetime
+import itertools
 import json
 from collections.abc import Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -96,6 +104,36 @@ class Licence:
 
 
 @dataclass(frozen=True, slots=True)
+class BoxNames:
+    """The names of the parameters that carry a box, in degrees."""
+
+    west: str
+    south: str
+    east: str
+    north: str
+
+
+@dataclass(frozen=True, slots=True)
+class WindowNames:
+    """The names of the parameters that carry the start and the end of the
+    time asked about."""
+
+    start: str
+    end: str
+
+
+@dataclass(frozen=True, slots=True)
+class Query:
+    """The parameters of a request (ADR 0022): names and fixed values, and no
+    more. The adapter knows the protocol; this says what this source calls
+    things."""
+
+    fixed: Mapping[str, str]
+    box: BoxNames | None
+    window: WindowNames | None
+
+
+@dataclass(frozen=True, slots=True)
 class Access:
     """How a source is asked (ADR 0021, 0022).
 
@@ -107,7 +145,8 @@ class Access:
     the name the source's key is read under, from the environment, and never
     the key.
 
-    The parameters of a request arrive with the adapter that sends it.
+    The query holds the parameters of a request. A source has none until an
+    adapter reads it.
     """
 
     adapter: str
@@ -115,6 +154,7 @@ class Access:
     hosts: tuple[str, ...]
     area: str
     key: str | None
+    query: Query | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,12 +179,69 @@ class Limits:
 
 
 @dataclass(frozen=True, slots=True)
+class Band:
+    """One band of numbers: every number below the bound, and not in an
+    earlier band, has this level. No bound means every number that is left."""
+
+    below: float | None
+    level: str
+
+
+@dataclass(frozen=True, slots=True)
+class Level:
+    """How one level of a finding is filled (ADR 0022): exactly one of a
+    fixed value, a field with a table, or a field with bands."""
+
+    value: str | None
+    field: str | None
+    table: Mapping[str, str] | None
+    bands: tuple[Band, ...] | None
+
+
+@dataclass(frozen=True, slots=True)
+class TimeField:
+    """A time of a finding: the field it is read from, and the format."""
+
+    field: str
+    format: str
+
+
+@dataclass(frozen=True, slots=True)
+class FieldMap:
+    """How one record of a source becomes a finding (ADR 0019, 0022).
+
+    "nothing" says what an answer with nothing in it looks like, and "area"
+    how a record gets its area. The kind, domain, category and response are
+    the same for every record. The three levels come from a value, a table or
+    bands. The headline, the link and the area's name are fields of the
+    record, as they stand; the times are fields in a named format.
+    """
+
+    nothing: str
+    area: str
+    name: str | None
+    kind: str
+    domain: str
+    category: str
+    severity: Level
+    urgency: Level
+    certainty: Level
+    response: str
+    headline: str
+    link: str
+    issued: TimeField | None
+    effective: TimeField | None
+    expires: TimeField | None
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     """One source, as its file describes it.
 
     A source that is asked and has no access cannot be asked yet: nobody has
     found where. Access and limits come together or not at all, and a
-    link-only source has neither; the schema sees to both.
+    link-only source has neither; the schema sees to both. A source has a
+    mapping, and the parameters of its requests, once an adapter reads it.
     """
 
     id: str
@@ -161,6 +258,7 @@ class Source:
     licence: Licence | None
     access: Access | None
     limits: Limits | None
+    mapping: FieldMap | None
 
 
 class RegistryError(Exception):
@@ -197,6 +295,10 @@ class Registry(Mapping[str, Source]):
     def without_access(self) -> tuple[Source, ...]:
         """The sources that are asked and cannot be yet: no entry says where."""
         return tuple(source for source in self.asked() if source.access is None)
+
+    def read(self) -> tuple[Source, ...]:
+        """The sources an adapter can read: each has a mapping."""
+        return tuple(source for source in self._sources.values() if source.mapping is not None)
 
 
 class _NoRepeatedKeys(yaml.SafeLoader):
@@ -247,6 +349,17 @@ def _licence(value: Any) -> Licence | None:
     )
 
 
+def _query(value: Any) -> Query | None:
+    if value is None:
+        return None
+    box, window = value.get("box"), value.get("window")
+    return Query(
+        fixed=MappingProxyType(dict(value.get("fixed", {}))),
+        box=BoxNames(west=box["west"], south=box["south"], east=box["east"], north=box["north"]) if box else None,
+        window=WindowNames(start=window["start"], end=window["end"]) if window else None,
+    )
+
+
 def _access(value: Any) -> Access | None:
     if value is None:
         return None
@@ -256,6 +369,46 @@ def _access(value: Any) -> Access | None:
         hosts=tuple(value["hosts"]),
         area=value["area"],
         key=value.get("key"),
+        query=_query(value.get("query")),
+    )
+
+
+def _level(value: Any) -> Level:
+    table, bands = value.get("table"), value.get("bands")
+    return Level(
+        value=value.get("value"),
+        field=value.get("field"),
+        table=MappingProxyType(dict(table)) if table is not None else None,
+        bands=tuple(Band(below=band.get("below"), level=band["is"]) for band in bands) if bands is not None else None,
+    )
+
+
+def _time(value: Any) -> TimeField | None:
+    if value is None:
+        return None
+    return TimeField(field=value["field"], format=value["time"])
+
+
+def _mapping(value: Any) -> FieldMap | None:
+    if value is None:
+        return None
+    name = value.get("name")
+    return FieldMap(
+        nothing=value["nothing"],
+        area=value["area"],
+        name=name["field"] if name else None,
+        kind=value["kind"]["value"],
+        domain=value["domain"]["value"],
+        category=value["category"]["value"],
+        severity=_level(value["severity"]),
+        urgency=_level(value["urgency"]),
+        certainty=_level(value["certainty"]),
+        response=value["response"]["value"],
+        headline=value["headline"]["field"],
+        link=value["link"]["field"],
+        issued=_time(value.get("issued")),
+        effective=_time(value.get("effective")),
+        expires=_time(value.get("expires")),
     )
 
 
@@ -275,6 +428,26 @@ def _off_the_hosts(access: Access) -> Iterator[str]:
             yield f"/access/addresses: {address} is on {host}, which is not one of the hosts"
 
 
+def _beyond_the_schema(source: Source) -> Iterator[str]:
+    """Yield each problem in how a source is asked and read that the schema
+    cannot see."""
+    if source.access is not None:
+        yield from _off_the_hosts(source.access)
+    mapping = source.mapping
+    if mapping is None:
+        return
+    if mapping.domain not in source.domains:
+        yield f"/mapping/domain: {mapping.domain} is not a domain the source serves"
+    for name in ("severity", "urgency", "certainty"):
+        level: Level = getattr(mapping, name)
+        bounds = [band.below for band in level.bands or ()]
+        if any(bound is None for bound in bounds[:-1]):
+            yield f"/mapping/{name}/bands: only the last band may have no bound"
+        numbers = [bound for bound in bounds if bound is not None]
+        if any(later <= earlier for earlier, later in itertools.pairwise(numbers)):
+            yield f"/mapping/{name}/bands: the bounds must rise"
+
+
 def _source(entry: Any) -> Source:
     """Build a source from an entry that has passed the schema."""
     return Source(
@@ -292,6 +465,7 @@ def _source(entry: Any) -> Source:
         licence=_licence(entry.get("licence")),
         access=_access(entry.get("access")),
         limits=_limits(entry.get("limits")),
+        mapping=_mapping(entry.get("mapping")),
     )
 
 
@@ -299,8 +473,9 @@ def load_registry(directory: Path, schema: Path) -> Registry:
     """Read every `*.yaml` in `directory` as a source, checked against `schema`.
 
     Raises RegistryError, naming every problem, if any file is wrong, if an
-    address is on a host its entry does not list, if two sources share a name
-    or a link, or if there is no source at all.
+    entry has a fault the schema cannot see (the module's opening lists
+    them), if two sources share a name or a link, or if there is no source at
+    all.
     """
     try:
         rules = json.loads(schema.read_text(encoding="utf-8"))
@@ -334,9 +509,9 @@ def load_registry(directory: Path, schema: Path) -> Registry:
         except ValueError as error:
             problems.append(f"{path.name}: /licence/read: {error}")
             continue
-        strays = list(_off_the_hosts(source.access)) if source.access else []
-        if strays:
-            problems.extend(f"{path.name}: {stray}" for stray in strays)
+        faults = list(_beyond_the_schema(source))
+        if faults:
+            problems.extend(f"{path.name}: {fault}" for fault in faults)
             continue
         sources.append(source)
 
