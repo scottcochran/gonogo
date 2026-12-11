@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Fire, police and ranger stations, from the U.S. Geological Survey's
+# national structures data. A facility source, for the emergency plan.
+id: us-usgs-structures
+name: National structures
+link: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer
+owner:
+  name: U.S. Geological Survey
+  type: government
+tier: 2
+domains: []
+facilities: [station]
+max_age_hours: 720
+link_only: false

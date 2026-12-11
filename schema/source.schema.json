@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:langchain-cloud:schema:source",
+  "title": "Source",
+  "description": "One source in the registry: one file in sources/ (ADR 0021). scripts/build-registry.py checks every file against this schema and writes the policy bundle's copy from them. A field arrives here in the change that first uses it: the licence and the coverage with the licence readings, access and mapping with the adapters (ADR 0022).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "link", "owner", "tier", "domains", "facilities", "max_age_hours", "link_only"],
+  "properties": {
+    "id": {
+      "description": "Stable and lower case, such as us-nws-alerts. The file is named <id>.yaml. Policy, the briefing and the tests all use it.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "name": {
+      "description": "The name shown wherever the source is listed (ADR 0020). One line.",
+      "$ref": "#/$defs/line"
+    },
+    "link": {
+      "description": "The source's own page, for a person to read. Not the address an adapter calls.",
+      "type": "string",
+      "pattern": "^https://[^\\s/]+(/\\S*)?$",
+      "maxLength": 300
+    },
+    "owner": {
+      "description": "Who runs the source.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "$ref": "#/$defs/line" },
+        "type": {
+          "description": "What kind of body the owner is. This is not the tier: a tier says who has standing over the area or hazard.",
+          "enum": ["government", "intergovernmental", "ngo", "commercial"],
+          "x-fixed-by": "ADR 0021"
+        }
+      }
+    },
+    "tier": {
+      "description": "Authority, 1 the highest (ADR 0021).",
+      "enum": [1, 2, 3, 4],
+      "x-vocabulary": "tiers"
+    },
+    "domains": {
+      "description": "The assessment domains the source serves (ADR 0019). Empty for a source that only lists facilities.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["advisories", "weather", "hazards", "access-and-traffic", "health", "security", "seasonal-and-historical"],
+        "x-vocabulary": "domains"
+      }
+    },
+    "facilities": {
+      "description": "The kinds of facility the source lists, for the emergency plan (ADR 0031). Empty for most sources.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["hospital", "shelter", "station"],
+        "x-vocabulary": "facilities"
+      }
+    },
+    "max_age_hours": {
+      "description": "How old a result may be and still count, in whole hours (ADR 0029).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "link_only": {
+      "description": "True for a source that is listed for the user to check by hand and is never asked, so it never counts (ADR 0021).",
+      "type": "boolean"
+    }
+  },
+  "anyOf": [
+    { "properties": { "domains": { "minItems": 1 } } },
+    { "properties": { "facilities": { "minItems": 1 } } }
+  ],
+  "$defs": {
+    "line": {
+      "description": "One line of text, with no space at either end.",
+      "type": "string",
+      "pattern": "^\\S(.*\\S)?$",
+      "maxLength": 120
+    }
+  }
+}

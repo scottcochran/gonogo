@@ -22,6 +22,7 @@ Status snapshot, 2026-12-10:
 - ADRs 0001 to 0007 and 0015 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
 - ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7, and 0021, 0022, 0023 and 0025 for phase 8, after each candidate source had been asked once. The rest are Proposed, and are to be confirmed before their phase.
 - Phase 7 is done: the contracts and the policy exist, offline, and `scripts/check.sh` tests them with no cloud credentials. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). All seven decision points exist ([policy/](policy/README.md), [docs/policy.md](docs/policy.md)): admission, the prompt, the source plan, sufficiency, the emergency plan check, the verdict and release, each with its schemas, golden cases and tables. Every cell of every table has a test, and a completeness check fails when one does not. The values in the tables, the wording of the fixed text and the wording of the prompts are provisional. The two responder profiles are held. No application or web code exists yet.
+- Phase 8 is under way. The four source ADRs are accepted. `sources/` holds the registry, one file per source, and the policy bundle's copy is generated from it ([sources](sources/README.md)). No licence has been read yet, and nothing is fetched.
 
 ## Design decisions
 

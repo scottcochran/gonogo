@@ -52,6 +52,9 @@ Checks, in order:
      a judged answer's key, a refusal with an admitted plan's. No golden case
      has any of those shapes, so no golden case would notice the schema
      losing the rule that forbids one.
+ 10. Every source a valid example names is in the policy registry (ADR
+     0021): the source of a finding, a line of the source ledger, the source
+     of a facility. It is checked with the valid examples, in step 4.
 
 The versions above are pinned, with hashes, in check-schemas.py.lock. To move
 them, edit the list and run: uv lock --script scripts/check-schemas.py
@@ -171,6 +174,27 @@ def leaves(error):
         yield from leaves(inner)
 
 
+def named_sources(document):
+    """Yield every source id a document names (check 10).
+
+    A source is named three ways: {"source": {"id": ...}} on a finding,
+    {"source": "..."} on a facility or a condition, and {"sources": [{"id":
+    ...}]} in the briefing's ledger.
+    """
+    if isinstance(document, dict):
+        for key, value in document.items():
+            if key == "source" and isinstance(value, str):
+                yield value
+            elif key == "source" and isinstance(value, dict) and isinstance(value.get("id"), str):
+                yield value["id"]
+            elif key == "sources" and isinstance(value, list):
+                yield from (item["id"] for item in value if isinstance(item, dict) and isinstance(item.get("id"), str))
+            yield from named_sources(value)
+    elif isinstance(document, list):
+        for item in document:
+            yield from named_sources(item)
+
+
 def lint(path, schema, resolver, data, required):
     """Checks 2 and 3 on one schema: strictness and names. Also notes where
     every required key is."""
@@ -271,6 +295,7 @@ def main():
     # 4. Valid examples.
     validators = {}
     examples = cases = 0
+    registered, named = set(data["registry"]["sources"]), set()
     for identifier, (path, schema) in schemas.items():
         directory = path.parent / "examples" / f"v{FILE_NAME.match(path.name)['version']}"
         if schema.get("not") == {}:
@@ -287,6 +312,13 @@ def main():
             document = json.loads(example.read_text(encoding="utf-8"))
             for error in validator.iter_errors(document):
                 problem(relative(example), f"/{'/'.join(map(str, error.absolute_path))}: {error.message}")
+            # 10. An example names only sources the registry has.
+            for source in sorted(set(named_sources(document))):
+                named.add(source)
+                if source not in registered:
+                    problem(relative(example), f"names the source {source!r}, which is not in the registry")
+    if not named:
+        problem(relative(SCHEMAS), "no valid example names a source, so check 10 checked nothing")
     if problems:
         return
 
@@ -349,7 +381,8 @@ def main():
         return
 
     print(f"{len(schemas)} schemas, {examples} valid examples, {cases} invalid cases, "
-          f"{len(required)} required keys each with a case")
+          f"{len(required)} required keys each with a case, "
+          f"{len(named)} sources named and all registered")
 
     decisions(data, formats)
 

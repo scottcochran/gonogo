@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Hospitals, shelters and stations from OpenStreetMap: the unofficial
+# fallback, shown as such. A facility source, for the emergency plan.
+id: osm-facilities
+name: OpenStreetMap facilities
+link: https://www.openstreetmap.org/
+owner:
+  name: OpenStreetMap Foundation
+  type: ngo
+tier: 4
+domains: []
+facilities: [hospital, shelter, station]
+max_age_hours: 720
+link_only: false

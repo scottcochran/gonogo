@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Road conditions in Colorado, from the state's Department of
+# Transportation. Listed for the user to check by hand.
+id: us-co-road-conditions
+name: Colorado road conditions
+link: https://www.cotrip.org/
+owner:
+  name: Colorado Department of Transportation
+  type: government
+tier: 1
+domains: [access-and-traffic]
+facilities: []
+max_age_hours: 1
+link_only: true

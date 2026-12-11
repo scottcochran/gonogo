@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Tropical storms and hurricanes in the Atlantic and the eastern Pacific,
+# from the National Hurricane Center.
+id: us-nhc-outlooks
+name: National Hurricane Center
+link: https://www.nhc.noaa.gov/
+owner:
+  name: National Hurricane Center
+  type: government
+tier: 1
+domains: [weather]
+facilities: []
+max_age_hours: 6
+link_only: false

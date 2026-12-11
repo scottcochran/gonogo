@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Closures, hazards and notices in the national parks, from the National
+# Park Service.
+id: us-nps-alerts
+name: National Park Service alerts
+link: https://www.nps.gov/planyourvisit/alerts.htm
+owner:
+  name: National Park Service
+  type: government
+tier: 1
+domains: [access-and-traffic]
+facilities: []
+max_age_hours: 6
+link_only: false

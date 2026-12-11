@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Travel health notices by destination, from the Centers for Disease
+# Control and Prevention.
+id: us-cdc-travel-notices
+name: CDC travel health notices
+link: https://wwwnc.cdc.gov/travel/notices
+owner:
+  name: Centers for Disease Control and Prevention
+  type: government
+tier: 1
+domains: [health]
+facilities: []
+max_age_hours: 24
+link_only: false

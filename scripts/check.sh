@@ -12,26 +12,30 @@
 #   2. tofu validate for every bootstrap layer and stack
 #   3. Module tests (*.tftest.hcl)
 #   4. Topic specs against schema/topic.schema.json (ADR 0005)
-#   5. Policy (ADR 0027): the allowed built-ins, format, strict compile,
+#   5. Source specs (ADR 0021): every file in sources/ against
+#      schema/source.schema.json, and the policy bundle's registry is what
+#      those files give
+#   6. Policy (ADR 0027): the allowed built-ins, format, strict compile,
 #      the negation rule, lint, tests, full coverage, the bundle build and
 #      the built data against its schema
-#   6. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
+#   7. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
 #      schemas are strict, their lists of names match the policy vocabulary,
 #      their valid examples pass and every invalid case is rejected by the
 #      rule it names. The schemas of each policy decision (ADR 0026) are
-#      held to the same, and the golden cases are checked against them
-#   7. GitHub Actions workflows (actionlint)
-#   8. Diagrams: the committed SVGs match what their sources generate
-#   9. Relative links in Markdown files resolve
-#  10. Shell script syntax, and shellcheck when it is installed
+#      held to the same, and the golden cases are checked against them.
+#      Every source an example names is in the registry
+#   8. GitHub Actions workflows (actionlint)
+#   9. Diagrams: the committed SVGs match what their sources generate
+#  10. Relative links in Markdown files resolve
+#  11. Shell script syntax, and shellcheck when it is installed
 #
 # A step whose inputs do not exist yet says so and passes. Helm, kubeconform
 # and event schema checks join when charts/ and schema/ have content.
 #
 # Requires: tofu, uv (for uvx), python3 and curl. OPA and Regal are fetched at
-# their pinned versions by scripts/get-policy-tools.sh. The schema check's
-# Python packages are pinned in scripts/check-schemas.py.lock. Written for
-# bash 3.2, the version macOS ships.
+# their pinned versions by scripts/get-policy-tools.sh. The Python packages of
+# the schema check and the registry build are pinned in the .lock file beside
+# each script. Written for bash 3.2, the version macOS ships.
 
 set -euo pipefail
 
@@ -92,6 +96,16 @@ if [ -f schema/topic.schema.json ] && ls topics/*.yaml >/dev/null 2>&1; then
   uvx --quiet check-jsonschema==0.33.0 --schemafile schema/topic.schema.json topics/*.yaml
 else
   echo "no topic schema or specs yet"
+fi
+
+step "Source specs"
+if [ -f schema/source.schema.json ] && ls sources/*.yaml >/dev/null 2>&1; then
+  # One script checks the files and compares the registry policy reads with
+  # what they give. It runs before the Policy step, so policy is never tested
+  # against a registry that sources/ no longer describes.
+  uv run --quiet --locked --script scripts/build-registry.py --check
+else
+  echo "no source schema or specs yet"
 fi
 
 step "Policy"

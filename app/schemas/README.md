@@ -26,7 +26,7 @@ Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-e
 | `<name>/examples/v<N>/valid/*.json` | Whole documents that must pass |
 | `<name>/examples/v<N>/invalid.json` | Cases that must be rejected. Each is one valid example with one change |
 
-The examples are invented. No source said these things.
+The examples are invented. No source said these things. Every source an example names is in the registry ([sources/](../../sources/README.md)), and the schema check fails one that is not.
 
 ## The briefing, by outcome
 

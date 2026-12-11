@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# The National Weather Service's forecast for a place, for the next seven
+# days.
+id: us-nws-forecast
+name: National Weather Service forecasts
+link: https://www.weather.gov/
+owner:
+  name: National Weather Service
+  type: government
+tier: 1
+domains: [weather]
+facilities: []
+max_age_hours: 6
+link_only: false

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Hospitals in the United States, from the Centers for Medicare and Medicaid
+# Services. A facility source, for the emergency plan.
+id: us-cms-hospitals
+name: Hospitals
+link: https://data.cms.gov/provider-data/dataset/xubh-q36u
+owner:
+  name: Centers for Medicare and Medicaid Services
+  type: government
+tier: 1
+domains: []
+facilities: [hospital]
+max_age_hours: 720
+link_only: false

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Earthquakes as the U.S. Geological Survey locates them, worldwide.
+id: us-usgs-earthquakes
+name: USGS earthquakes
+link: https://earthquake.usgs.gov/earthquakes/map/
+owner:
+  name: U.S. Geological Survey
+  type: government
+tier: 1
+domains: [hazards]
+facilities: []
+max_age_hours: 1
+link_only: false

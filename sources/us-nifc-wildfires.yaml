@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Wildfire incidents and their perimeters in the United States, gathered by
+# the National Interagency Fire Center.
+id: us-nifc-wildfires
+name: Wildfire incidents and perimeters
+link: https://www.nifc.gov/fire-information/nfn
+owner:
+  name: National Interagency Fire Center
+  type: government
+tier: 1
+domains: [hazards]
+facilities: []
+max_age_hours: 6
+link_only: false
