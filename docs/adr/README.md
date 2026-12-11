@@ -44,7 +44,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
 | [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Proposed |
 | [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Proposed |
-| [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Proposed |
+| [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Accepted |
 | [0042](0042-the-project-is-named-gonogo.md) | The project is named gonogo | Accepted |
 | [0043](0043-weather-zone-outlines-kept-in-the-repository.md) | Weather zone outlines kept in the repository | Accepted |
 

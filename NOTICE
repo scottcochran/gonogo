@@ -8,7 +8,8 @@ Source code and configuration -- the OpenTofu configuration
 (bootstrap/, modules/, stacks/), the Helm charts (charts/, platform/),
 the policy with its tests and golden cases (policy/), the application
 with its schemas and their examples (app/), the topic and source specs
-and their schemas (topics/, sources/, schema/), the scripts (scripts/),
+and their schemas (topics/, sources/, schema/), except the data named
+below, the scripts (scripts/),
 the diagram generator (diagrams/gen-diagrams.py and diagrams/src/), the
 CI workflows (.github/) and the repository's configuration files -- are
 licensed under the Apache License, Version 2.0. See LICENSE.
@@ -30,9 +31,46 @@ fonts. No font is in this repository, and the diagrams embed none.
 
 The registry in sources/ names data sources that belong to others. It
 records this project's reading of each owner's terms and the date of
-the reading. A reading is not legal advice and grants nothing. No data
-from those sources is in this repository, and neither licence covers
-their data.
+the reading. A reading is not legal advice and grants nothing.
+
+Some of that data is in this repository, where its owner's terms allow
+it to be passed on. Neither licence covers it. It stays under its
+owner's terms, which the source's file in sources/ links to:
+
+  app/tests/recordings/us-usgs-earthquakes/
+    Responses of the earthquake feed. Credit: U.S. Geological Survey.
+
+  app/tests/recordings/us-nws-river-gauges/
+    Responses of the river gauge service. Source: National Weather
+    Service.
+
+  app/tests/recordings/ca-travel-advice/
+    Contains information licensed under the Open Government Licence -
+    Canada (https://open.canada.ca/en/open-government-licence-canada).
+
+  app/tests/recordings/uk-fcdo-travel-advice/
+    Contains public sector information licensed under the Open
+    Government Licence v3.0
+    (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+  app/tests/recordings/us-nws-alerts/
+    Responses of the alerts service. Source: National Weather Service.
+
+  sources/shapes/countries.geojson
+    Built from Natural Earth (https://www.naturalearthdata.com/),
+    release v5.1.2, which is in the public domain.
+
+  sources/shapes/nws-forecast-zones.geojson
+  sources/shapes/nws-fire-zones.geojson
+  sources/shapes/nws-counties.geojson
+    Built from the National Weather Service's zone and county files
+    (https://www.weather.gov/gis/), which are in the public domain.
+    Source: National Weather Service.
+
+None of it is offered as official material of any government, and no
+owner of it endorses this project. The responses under
+app/tests/fixtures/ were written by hand for this project, in the form
+a source answers in, and are covered as code.
 
 Third-party software is not part of this repository and is not covered
 by either licence. What the configuration installs, what the
