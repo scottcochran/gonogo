@@ -1,6 +1,6 @@
 # 0040. Evaluation: policy tests, recorded scenarios and interface checks
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -26,6 +26,10 @@ Two properties of the design make strong tests possible. The verdict is determin
 | Interface | An automated accessibility scan of every screen, in both themes, at phone, tablet and desktop widths. A written manual checklist: keyboard only, a screen reader, 200% zoom, reduced motion | The scan in `check.sh`; the checklist before each release |
 
 **Scenarios are the contract.** Each is a plan, a set of recorded responses, and the expected briefing fields. They include a clear positive, a clear negative, a required source down, a stale cache, sources that disagree, a plan outside coverage, a finding only in the margin, a plan far ahead with baselines only, an emergency in progress, policy stopped part way through a run, and a negative label that a role suggests and the classifier rejects. The same findings must appear under all three verdict classes, the emergency and policy-failure scenarios must return the context they had gathered, and the policy-failure scenario must end as `do-not-proceed` with the reason `policy-unavailable` ([0020](0020-briefing-contract.md)). Recorded responses are public data and hold nothing from a user ([0039](0039-privacy-and-retention.md)).
+
+**How a scenario runs.** In `scripts/check.sh`, with no network and no model. Sources answer from recordings and fixtures, through the same adapters. Model steps answer from recorded role outputs, through a fake client that takes the place of the model's. Policy is the pinned OPA, run on the built bundle and asked over its interface, as the worker asks its sidecar. A scenario that stops policy part way stops that process.
+
+**Some scenarios wait for sources.** With seven sources read and no facility source, no plan can reach `proceed` ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)). The clear positive, sources that disagree, and a plan far ahead with baselines only wait until the sources they need are read. Each is listed in the suite as waiting, with what it waits for, so it cannot be forgotten. The check that the same findings appear under all three classes runs with the classes the sources can reach, and names the one it cannot.
 
 **What must pass before a change ships.**
 

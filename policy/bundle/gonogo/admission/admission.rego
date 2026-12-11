@@ -402,7 +402,10 @@ for_the_plan := {
 	},
 	"limits": {
 		"envelope": profiles[input.plan.profile].limits.envelope,
-		"run": {"tokens_per_run": limits.run.tokens_per_run},
+		"run": {
+			"tokens_per_run": limits.run.tokens_per_run,
+			"deadline_seconds": limits.run.deadline_seconds,
+		},
 	},
 	"emergency_plan": profiles[input.plan.profile].emergency,
 }

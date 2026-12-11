@@ -172,9 +172,13 @@
             "run": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["tokens_per_run"],
+              "required": ["tokens_per_run", "deadline_seconds"],
               "properties": {
-                "tokens_per_run": { "$ref": "#/$defs/whole" }
+                "tokens_per_run": { "$ref": "#/$defs/whole" },
+                "deadline_seconds": {
+                  "description": "How long the sources of one run have, from the start of the fan-out (ADR 0018).",
+                  "$ref": "#/$defs/whole"
+                }
               }
             },
             "summary": {

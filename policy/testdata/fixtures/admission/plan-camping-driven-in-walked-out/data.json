@@ -45,7 +45,8 @@
         "max_duration_hours": 336
       },
       "run": {
-        "tokens_per_run": 60000
+        "tokens_per_run": 60000,
+        "deadline_seconds": 120
       }
     },
     "emergency_plan": {

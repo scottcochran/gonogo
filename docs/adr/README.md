@@ -11,17 +11,17 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0005](0005-topic-classes-local-and-shared.md) | Topic classes: local and shared, from one spec | Accepted |
 | [0006](0006-three-way-active-active-mm2-mesh.md) | Three-way active/active MirrorMaker 2 mesh | Accepted |
 | [0007](0007-cross-cloud-connectivity.md) | Cross-cloud connectivity: public TLS listeners, mTLS and allowlists | Accepted |
-| [0008](0008-event-envelope-cloudevents-json.md) | Event envelope: CloudEvents JSON, no schema registry in v1 | Proposed |
-| [0009](0009-langgraph-app-shape.md) | LangGraph app shape: one image, api and worker roles | Proposed |
+| [0008](0008-event-envelope-cloudevents-json.md) | Event envelope: CloudEvents JSON, no schema registry in v1 | Accepted |
+| [0009](0009-langgraph-app-shape.md) | LangGraph app shape: one image, api and worker roles | Accepted |
 | [0010](0010-agent-state-per-cloud-checkpointer.md) | Agent state: a Postgres checkpointer per cloud, threads homed in one cloud | Proposed |
 | [0011](0011-model-access-claude-per-cloud.md) | Model access: Claude through each cloud's own endpoint | Proposed |
 | [0012](0012-identity-and-secrets.md) | Identity and secrets | Proposed |
 | [0013](0013-delivery-one-image-one-chart-manual-helm.md) | Delivery: one image, one chart per concern, Helm applied by hand | Proposed |
 | [0014](0014-observability-baseline.md) | Observability baseline | Proposed |
 | [0015](0015-gcp-in-us-east1.md) | Run the GCP infrastructure in us-east1 | Accepted |
-| [0016](0016-the-application-plan-risk-briefings.md) | The application: plan risk briefings | Proposed |
+| [0016](0016-the-application-plan-risk-briefings.md) | The application: plan risk briefings | Accepted |
 | [0017](0017-plan-model-and-assessment-envelope.md) | Plan model and the assessment envelope | Accepted |
-| [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Proposed |
+| [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Accepted |
 | [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Accepted |
 | [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Accepted |
 | [0021](0021-source-registry.md) | Source registry: one spec per source | Accepted; placing on a weather zone narrowed by 0043 |
@@ -42,12 +42,13 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Proposed |
 | [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Proposed |
 | [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
-| [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Proposed |
-| [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Proposed |
+| [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Accepted |
+| [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Accepted |
 | [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Accepted |
 | [0042](0042-the-project-is-named-gonogo.md) | The project is named gonogo | Accepted |
 | [0043](0043-weather-zone-outlines-kept-in-the-repository.md) | Weather zone outlines kept in the repository | Accepted |
-| [0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md) | Build the app locally before the rest of the sources | Accepted |
+| [0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md) | Build the app locally before the rest of the sources | Accepted; sources on a local run narrowed by 0045 |
+| [0045](0045-a-local-run-may-ask-the-live-sources.md) | A local run may ask the live sources | Accepted |
 
 ## How the decisions fit together
 
@@ -59,7 +60,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
-- **Order of work.** 0044: the graph and the web app are built on one machine before the rest of the sources, and speech is built last.
+- **Order of work.** 0044: the graph and the web app are built on one machine before the rest of the sources, and speech is built last. 0045: such a run may ask the live sources, by a switch.
 - **Repository.** 0041: the licences the work is offered under. 0042: its name, and every place the name is written.
 
 A reader new to the application should start with 0016, then 0018, 0030 and 0039.

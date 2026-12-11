@@ -28,7 +28,7 @@ test_a_camping_plan_driven_in_and_walked_out if {
 		},
 		"limits": {
 			"envelope": {"max_area_km2": 20000, "max_duration_hours": 336},
-			"run": {"tokens_per_run": 60000},
+			"run": {"tokens_per_run": 60000, "deadline_seconds": 120},
 		},
 		"emergency_plan": {
 			"egress": {"alternate": true},
@@ -59,7 +59,7 @@ for_the_plan(margins, envelope, emergency, ingress, egress) := {
 	},
 	"limits": {
 		"envelope": envelope,
-		"run": {"tokens_per_run": 60000},
+		"run": {"tokens_per_run": 60000, "deadline_seconds": 120},
 	},
 	"emergency_plan": {
 		"egress": {"alternate": emergency.alternate},

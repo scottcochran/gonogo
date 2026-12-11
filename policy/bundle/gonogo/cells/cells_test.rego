@@ -156,7 +156,7 @@ test_a_role_may_suggest_every_label_but_one if {
 }
 
 test_the_contract_version_is_stated if {
-	contract.version == 1
+	contract.version == 2
 }
 
 # ---- Source requirements (ADR 0029) --------------------------------------------

@@ -13,7 +13,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 1 |
+| The contract version | Built, at 2. Raised from 1 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
@@ -175,7 +175,7 @@ A label admission does not own, and one policy does not know, is ignored. A conf
 
 **A refusal is never silence** ([0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). Each reason carries a fixed sentence from the text table, the limit where there is one, and for a quota a time to try again. A quota over an hour or a day gives a time one hour or one day from now: by then the count has emptied, though it may empty sooner. The daily budget gives the next midnight, UTC. Every refusal and every emergency answer also carries the emergency numbers for the place's country, or those for an unknown place, and the fixed sentences that go with them.
 
-**The plan stage hands code its numbers.** The margins are the ones the envelope is built with, and the briefing records them beside the envelope ([app/schemas](../app/schemas/README.md)). The run's token limit is returned for the worker to hold between policy calls. The profile's emergency table tells code how far to look for a hospital before the emergency plan is checked. The two responder profiles are held at the verdict, not here: they get margins and limits like the others.
+**The plan stage hands code its numbers.** The margins are the ones the envelope is built with, and the briefing records them beside the envelope ([app/schemas](../app/schemas/README.md)). The run's token limit and its deadline are returned for the worker to hold between policy calls. The deadline counts from the start of the fan-out ([0018](adr/0018-assessment-graph.md)). The profile's emergency table tells code how far to look for a hospital before the emergency plan is checked. The two responder profiles are held at the verdict, not here: they get margins and limits like the others.
 
 The default, refuse with the rule `admission.default` and the guidance for an unknown place, is the answer when the input cannot be judged: a stage that is not one, a time that does not parse, a count that is missing or is not a number, a profile or a mode the tables do not have. It names no reason and has no time to try again.
 

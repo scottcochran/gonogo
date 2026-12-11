@@ -21,6 +21,11 @@
 #   cloud.tokens_per_day          model tokens one cloud may spend in a day,
 #                                 by UTC. A hard stop
 #   run.tokens_per_run            model tokens one run may spend
+#   run.deadline_seconds          how long the sources of one run have, from
+#                                 the start of the fan-out. A source that has
+#                                 not answered by then is unreachable, and the
+#                                 run goes on with what it has (ADR 0018).
+#                                 Time spent waiting for the user is not in it
 #   summary.regenerations         times a summary that failed its checks is
 #                                 written again. ADR 0028 says once
 request:
@@ -37,5 +42,6 @@ cloud:
   tokens_per_day: 200000
 run:
   tokens_per_run: 60000
+  deadline_seconds: 120
 summary:
   regenerations: 1

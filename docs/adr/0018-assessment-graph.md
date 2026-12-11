@@ -1,6 +1,6 @@
 # 0018. Assessment graph: a fixed pipeline around specialist agents
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -19,7 +19,7 @@ What a model is needed for is narrower: understanding a request in plain languag
 | --- | --- | --- |
 | Admit | Policy | Quotas, scope, and the emergency check ([0031](0031-emergency-planning-policy.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). Asked again once the plan exists, for the profile's limits and margins, and once the envelope exists, for its size ([0026](0026-policy-engine-opa-sidecar.md)) |
 | Intake | Model, then the user | Turns the request into a plan ([0017](0017-plan-model-and-assessment-envelope.md)). Interrupts to ask for what is missing |
-| Route | Code, then the user | Geocodes and routes ([0024](0024-geocoding-and-routes-on-open-data.md)). Interrupts for the user to confirm the route |
+| Route | Code, then the user | Geocodes and routes ([0024](0024-geocoding-and-routes-on-open-data.md)). Interrupts for the user to confirm the route. Until the router exists, each place is marked and each route drawn by the user ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) |
 | Envelope | Code | Builds the envelope from the plan and policy margins |
 | Source plan | Policy | Lists the sources to ask ([0029](0029-source-requirements-policy.md)) |
 | Fan-out | Specialists, in parallel | One subgraph per domain fetches and extracts |
@@ -42,7 +42,26 @@ What a model is needed for is narrower: understanding a request in plain languag
 | `classify` (guardrail signals) | None | A smaller model |
 | `narrate` | None | The default model |
 
-No model role has tools. Everything that reaches outside the process is code called by the pipeline. The smaller model for a role is confirmed by the evaluation suites before it is used ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
+No model role has tools. Everything that reaches outside the process is code called by the pipeline. The smaller model for a role is confirmed by the evaluation suites before it is used ([0040](0040-evaluation-scenarios-and-policy-tests.md)). Until then every role uses the default model, with its own `effort`.
+
+**Each role answers in a fixed shape.** Each has a JSON Schema in `app/schemas/roles/`, and the model is asked for output in that shape. An answer that does not match it fails the step, as a refusal does ([0028](0028-prompts-and-guardrails-as-policy.md)).
+
+| Role | Answers with |
+| --- | --- |
+| `intake` | The plan as far as the request gives it, which may be incomplete, and suggested labels |
+| `extract` | Candidate findings, each with its quote ([0023](0023-fetched-text-is-untrusted-data.md)), and suggested labels |
+| `classify` | A confidence for each label it was asked about |
+| `narrate` | The summary as sentences, each with the ids of the findings it cites, the verdict class and conditions it states, and suggested labels. Code joins the sentences into the briefing's summary after release has checked them |
+
+**What code reports to the emergency check.** Code builds the plan; policy judges it ([0031](0031-emergency-planning-policy.md)). Code reports only what a source or the plan establishes.
+
+| Part | Code reports |
+| --- | --- |
+| A way out | Each route the user confirmed, primary first. It is reported `open` only when a source that speaks for access and traffic answered for it and nothing it reported closes it, and `lost` when a finding closes it. Otherwise it is not said to be open, and policy counts it as missing. A way out is never assumed open |
+| Facilities | Those found by the facility sources, with their source and when they were retrieved. None, while no facility source is read |
+| The country | The destination's country, from the outline that holds its point, using the outlines kept for the sources ([0021](0021-source-registry.md)) |
+| Check-in times | From the window and the profile's longest gap, which admission returns at the plan stage |
+| Communications | That a source reported a gap in coverage, or that nothing is known |
 
 **Any role may suggest a negative label; the pipeline acts on it, not the model** ([0028](0028-prompts-and-guardrails-as-policy.md)). The output of `intake`, `extract` and `narrate` has an optional list of suggested labels. When one is present, the pipeline sends the same text to `classify` and passes the answer, with the suggestion, to the decision point that owns the label:
 
@@ -58,7 +77,7 @@ Only a policy decision changes the path of a run. A suggestion by itself changes
 
 **Events.** Each stage publishes `agent.step.completed.v1` with its name, duration and counts, and nothing of the content ([0039](0039-privacy-and-retention.md)). The web app shows progress from these.
 
-**A run has a deadline.** Sources that have not answered by then are `unreachable`, and the run completes with what it has.
+**A run has a deadline.** It is policy data, `run.deadline_seconds` in the limits table, one value for every profile, returned by admission at the plan stage. It counts from the start of the fan-out; time spent waiting for the user is not in it. Sources that have not answered by then are `unreachable`, and the run completes with what it has.
 
 ## Consequences
 
@@ -78,9 +97,9 @@ Only a policy decision changes the path of a run. A suggestion by itself changes
 
 ## Open questions
 
-- Whether a second pass is needed when one domain's findings widen the envelope, such as a closure that forces a longer route.
-- The deadline, and whether it differs by profile.
-- Whether follow-up questions about a briefing are in scope at all.
+- Whether a second pass is needed when one domain's findings widen the envelope, such as a closure that forces a longer route. Not in version 1: a run has one pass.
+- Whether follow-up questions about a briefing are in scope. Not in version 1.
+- Whether the deadline should differ by profile. One value for all, for now.
 
 ## References
 

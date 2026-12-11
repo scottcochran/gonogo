@@ -22,7 +22,7 @@ a_limits_table := {
 	"session": {"briefings_per_hour": 7, "briefings_per_day": 9, "runs_at_once": 3},
 	"address": {"briefings_per_hour": 50, "briefings_per_day": 90},
 	"cloud": {"tokens_per_day": 1000},
-	"run": {"tokens_per_run": 500},
+	"run": {"tokens_per_run": 500, "deadline_seconds": 30},
 }
 
 # ---- The limits are read from the table ---------------------------------------------------
@@ -83,14 +83,17 @@ test_each_limit_moves_with_the_table[reason] if {
 	]]
 }
 
-test_the_runs_tokens_move_with_the_table if {
+test_the_runs_limits_move_with_the_table if {
 	given := object.union(at_plan("travel", "drive", "drive"), {"counts": {"run": {"tokens": 500}}})
 	decision := admission.decision with input as given
 		with data.gonogo.limits as a_limits_table
 	decision == refused([because("run-tokens", {"limit": 500})])
 	kept := admission.decision with input as at_plan("travel", "drive", "drive")
 		with data.gonogo.limits as object.union(a_limits_table, {"run": {"tokens_per_run": 1001}})
-	kept.limits.run == {"tokens_per_run": 1001}
+	kept.limits.run == {"tokens_per_run": 1001, "deadline_seconds": 30}
+	later := admission.decision with input as at_plan("travel", "drive", "drive")
+		with data.gonogo.limits as object.union(a_limits_table, {"run": {"tokens_per_run": 1001, "deadline_seconds": 45}})
+	later.limits.run == {"tokens_per_run": 1001, "deadline_seconds": 45}
 }
 
 # ---- The labels are read from the table ----------------------------------------------------

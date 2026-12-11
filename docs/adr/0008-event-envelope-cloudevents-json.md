@@ -1,6 +1,6 @@
 # 0008. Event envelope: CloudEvents JSON, no schema registry in v1
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 
 ## Context
