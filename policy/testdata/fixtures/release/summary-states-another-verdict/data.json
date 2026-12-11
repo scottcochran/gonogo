@@ -1,0 +1,33 @@
+{
+  "input": {
+    "counts": {
+      "regenerations": 0
+    },
+    "checks": {
+      "briefing": {
+        "notices": true,
+        "emergency-plan": true,
+        "triggers": true,
+        "links": true
+      },
+      "summary": {
+        "complete": true,
+        "verdict": false,
+        "cited": true,
+        "citations": true,
+        "links": true
+      }
+    },
+    "signals": {
+      "labels": {},
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "regenerate",
+    "rules": [
+      "release.summary.verdict"
+    ],
+    "notices": []
+  }
+}

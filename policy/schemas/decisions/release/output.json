@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release: what the decision answers",
+  "description": "Whether the briefing may be shown, the rule behind each reason, and any fixed sentence the answer adds to the briefing (ADR 0028).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outcome",
+    "rules",
+    "notices"
+  ],
+  "properties": {
+    "outcome": {
+      "enum": [
+        "release",
+        "regenerate",
+        "release-without-summary",
+        "withhold"
+      ],
+      "x-vocabulary": "vocabulary.release_outcomes"
+    },
+    "rules": {
+      "description": "release.passed; or release.withhold.<check> for each failed check of the briefing; or release.summary.<reason> for each reason the summary is not shown; or release.default.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^release\\.[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)?$"
+      }
+    },
+    "notices": {
+      "description": "Fixed sentences to add to the briefing, word for word from the text table. One, when the briefing is shown without its summary. None otherwise.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "text": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "outcome"
+    ],
+    "properties": {
+      "outcome": {
+        "const": "release-without-summary",
+        "x-vocabulary": "vocabulary.release_outcomes"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "notices": {
+        "minItems": 1
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "notices": {
+        "maxItems": 0
+      }
+    }
+  }
+}

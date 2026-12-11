@@ -1,0 +1,10 @@
+{
+  "input": {},
+  "decision": {
+    "outcome": "withhold",
+    "rules": [
+      "release.default"
+    ],
+    "notices": []
+  }
+}

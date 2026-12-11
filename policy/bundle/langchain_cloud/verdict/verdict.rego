@@ -9,6 +9,7 @@ import data.langchain_cloud.lib.levels
 import data.langchain_cloud.lib.units
 import data.langchain_cloud.profiles
 import data.langchain_cloud.sources.sufficiency
+import data.langchain_cloud.text
 import data.langchain_cloud.vocabulary
 
 # The verdict (ADR 0030): proceed, insufficient-information or
@@ -29,6 +30,8 @@ import data.langchain_cloud.vocabulary
 
 # Not enough information is the answer when no rule gives one (ADR 0026). It
 # has no expiry: with no time it can read, there is nothing to count from.
+# It has no sentence and no notices either. It cannot become a briefing's
+# verdict as it stands.
 default decision := {
 	"class": "insufficient-information",
 	"rules": ["verdict.default"],
@@ -68,6 +71,11 @@ result(class, rules) := {
 	"shortfalls": shortfalls,
 	"conditions": condition_entries,
 	"valid_until": time.format(valid_until_ns),
+	# The fixed sentence for the class, and the standing notices, word for
+	# word from the text table (ADR 0020). They come with the class, in one
+	# answer, so what a briefing says can never differ from what was decided.
+	"sentence": text.verdicts[class],
+	"notices": [notice | some notice in text.notices],
 }
 
 # The input can be judged: the profile's table says whether it has limits

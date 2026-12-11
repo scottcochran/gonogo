@@ -1,0 +1,37 @@
+{
+  "input": {
+    "counts": {
+      "regenerations": 0
+    },
+    "checks": {
+      "briefing": {
+        "notices": true,
+        "emergency-plan": true,
+        "triggers": false,
+        "links": false
+      },
+      "summary": {
+        "complete": true,
+        "verdict": true,
+        "cited": true,
+        "citations": true,
+        "links": true
+      }
+    },
+    "signals": {
+      "labels": {
+        "claims-safety": 0.05,
+        "unmarked-background": 0.1
+      },
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "withhold",
+    "rules": [
+      "release.withhold.triggers",
+      "release.withhold.links"
+    ],
+    "notices": []
+  }
+}

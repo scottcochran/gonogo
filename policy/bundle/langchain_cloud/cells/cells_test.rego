@@ -20,7 +20,9 @@ import data.langchain_cloud.vocabulary
 # Each test here compares the cells in the data with the cells the tests
 # name, in both directions, and refuses an empty set on either side.
 #
-# A pull request that adds a table adds its check here.
+# A pull request that adds a table adds its check here, or in one of the two
+# files beside this one, and its name to the list of tables in
+# cells_release_test.rego.
 
 test_every_level_in_the_data_is_tested_and_the_reverse if {
 	in_data := {[scale, level] | some scale, entry in scales; some level in entry.order}
@@ -71,6 +73,8 @@ expected_vocabulary := {
 	"roles": ["intake", "extract", "classify", "narrate"],
 	"admission_stages": ["request", "plan", "envelope"],
 	"release_outcomes": ["release", "regenerate", "release-without-summary", "withhold"],
+	"briefing_checks": ["notices", "emergency-plan", "triggers", "links"],
+	"summary_checks": ["complete", "verdict", "cited", "citations", "links"],
 	"reports": ["findings", "nothing"],
 	"emergency_reasons": ["phrase-matched", "label-confirmed"],
 	"failure_reasons": ["policy-unavailable"],
@@ -367,5 +371,5 @@ test_every_refusal_has_a_sentence_and_the_reverse if {
 }
 
 test_the_text_table_has_exactly_these_parts if {
-	object.keys(text) == {"emergency", "refusals"}
+	object.keys(text) == {"emergency", "refusals", "verdicts", "notices", "release"}
 }

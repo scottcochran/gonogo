@@ -1,0 +1,13 @@
+{
+  "input": {
+    "role": "intake",
+    "profile": null
+  },
+  "decision": {
+    "ok": false,
+    "rules": [
+      "prompt.default"
+    ],
+    "parts": []
+  }
+}

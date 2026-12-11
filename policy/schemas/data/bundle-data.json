@@ -10,8 +10,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "build", "contract", "labels", "lead_time", "limits", "numbers", "profiles", "registry", "scales", "text",
-        "vocabulary"
+        "build", "contract", "labels", "lead_time", "limits", "numbers", "profiles", "prompts", "registry", "scales",
+        "text", "vocabulary"
       ],
       "properties": {
         "build": {
@@ -58,7 +58,7 @@
           }
         },
         "profiles": {
-          "description": "The tables each activity profile selects (ADR 0016). So far: source requirements, the emergency plan and the verdict's thresholds.",
+          "description": "The tables each activity profile selects (ADR 0016): source requirements, the emergency plan, the verdict's thresholds, the margins and the envelope's limits.",
           "type": "object",
           "additionalProperties": false,
           "required": ["camping", "emergency-response", "event", "mission", "travel"],
@@ -132,7 +132,7 @@
           "description": "The quotas that apply to every request, whatever its profile (ADR 0034).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["request", "session", "address", "cloud", "run"],
+          "required": ["request", "session", "address", "cloud", "run", "summary"],
           "properties": {
             "request": {
               "type": "object",
@@ -177,6 +177,52 @@
               "properties": {
                 "tokens_per_run": { "$ref": "#/$defs/whole" }
               }
+            },
+            "summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["regenerations"],
+              "properties": {
+                "regenerations": {
+                  "description": "Times a summary that failed its checks is written again (ADR 0028). Nought means never.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "prompts": {
+          "description": "What each model role is told (ADR 0028). The prompt decision joins the parts; it writes none.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["system", "roles", "additions"],
+          "properties": {
+            "system": { "$ref": "#/$defs/prose" },
+            "roles": {
+              "description": "One for each model role (ADR 0018).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["classify", "extract", "intake", "narrate"],
+              "properties": {
+                "classify": { "$ref": "#/$defs/prose" },
+                "extract": { "$ref": "#/$defs/prose" },
+                "intake": { "$ref": "#/$defs/prose" },
+                "narrate": { "$ref": "#/$defs/prose" }
+              }
+            },
+            "additions": {
+              "description": "By profile, then by role. Every profile is listed; one with nothing to add is empty.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["camping", "emergency-response", "event", "mission", "travel"],
+              "properties": {
+                "camping": { "$ref": "#/$defs/additions" },
+                "emergency-response": { "$ref": "#/$defs/additions" },
+                "event": { "$ref": "#/$defs/additions" },
+                "mission": { "$ref": "#/$defs/additions" },
+                "travel": { "$ref": "#/$defs/additions" }
+              }
             }
           }
         },
@@ -184,8 +230,21 @@
           "description": "The fixed sentences a briefing and a refusal carry (ADR 0020, 0031, 0034).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["emergency", "refusals"],
+          "required": ["emergency", "notices", "refusals", "release", "verdicts"],
           "properties": {
+            "verdicts": {
+              "description": "The sentence that states each class of verdict (ADR 0020).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["do-not-proceed", "insufficient-information", "proceed"],
+              "properties": {
+                "do-not-proceed": { "$ref": "#/$defs/sentence" },
+                "insufficient-information": { "$ref": "#/$defs/sentence" },
+                "proceed": { "$ref": "#/$defs/sentence" }
+              }
+            },
+            "notices": { "$ref": "#/$defs/sentences" },
+            "release": { "$ref": "#/$defs/sentences" },
             "refusals": {
               "description": "The plain reason a refused request is given, by the names in vocabulary.refusals.",
               "type": "object",
@@ -226,15 +285,17 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "admission_outcomes", "admission_stages", "categories", "clouds", "decision_points", "domains",
+            "admission_outcomes", "admission_stages", "briefing_checks", "categories", "clouds", "decision_points",
+            "domains",
             "emergency_elements", "emergency_reasons", "facilities", "failure_reasons", "kinds", "label_outcomes",
             "labels", "lead_times", "meets", "methods", "modes", "outcomes", "profiles", "refusals", "relations",
             "release_outcomes", "reports", "requirements", "responses", "roles", "route_roles", "statuses",
-            "suggestible_labels", "tiers", "verdicts"
+            "suggestible_labels", "summary_checks", "tiers", "verdicts"
           ],
           "properties": {
             "admission_outcomes": { "$ref": "#/$defs/names" },
             "admission_stages": { "$ref": "#/$defs/names" },
+            "briefing_checks": { "$ref": "#/$defs/names" },
             "categories": { "$ref": "#/$defs/names" },
             "clouds": { "$ref": "#/$defs/names" },
             "decision_points": { "$ref": "#/$defs/names" },
@@ -262,6 +323,7 @@
             "route_roles": { "$ref": "#/$defs/names" },
             "statuses": { "$ref": "#/$defs/names" },
             "suggestible_labels": { "$ref": "#/$defs/names" },
+            "summary_checks": { "$ref": "#/$defs/names" },
             "tiers": {
               "type": "array",
               "minItems": 1,
@@ -279,6 +341,43 @@
       "description": "A whole number of hours, at least one.",
       "type": "integer",
       "minimum": 1
+    },
+    "sentence": {
+      "description": "One line of fixed text, with no space at either end.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "sentences": {
+      "description": "Fixed sentences in the order they are shown, each with its name.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "text"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "text": { "$ref": "#/$defs/sentence" }
+        }
+      }
+    },
+    "prose": {
+      "description": "Text of one or more lines, with no space at either end.",
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^\\S[\\s\\S]*\\S$"
+    },
+    "additions": {
+      "description": "A profile's additions to the prompts, by role (ADR 0028).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "classify": { "$ref": "#/$defs/prose" },
+        "extract": { "$ref": "#/$defs/prose" },
+        "intake": { "$ref": "#/$defs/prose" },
+        "narrate": { "$ref": "#/$defs/prose" }
+      }
     },
     "whole": {
       "description": "A whole number, at least one.",

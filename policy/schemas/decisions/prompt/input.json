@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prompt: what the decision is asked",
+  "description": "The model role about to run and, once the plan has one, the plan's profile (ADR 0028). There is no time: the answer depends on nothing else.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "role"
+  ],
+  "properties": {
+    "role": {
+      "description": "The model role (ADR 0018).",
+      "enum": [
+        "intake",
+        "extract",
+        "classify",
+        "narrate"
+      ],
+      "x-vocabulary": "vocabulary.roles"
+    },
+    "profile": {
+      "description": "The plan's profile. Left out before the plan has one: intake, and the classification of the request.",
+      "enum": [
+        "travel",
+        "camping",
+        "event",
+        "mission",
+        "emergency-response"
+      ],
+      "x-vocabulary": "vocabulary.profiles"
+    }
+  }
+}

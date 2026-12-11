@@ -1,0 +1,12 @@
+{
+  "input": {
+    "role": "decide"
+  },
+  "decision": {
+    "ok": false,
+    "rules": [
+      "prompt.default"
+    ],
+    "parts": []
+  }
+}

@@ -8,8 +8,7 @@
 # emergency is a list, because the order is the order they are shown in.
 # langchain_cloud/emergency chooses which apply to a plan. Admission gives
 # the first of them with every answer that is not "admit": act-now when an
-# emergency is in progress, call-first with a refusal (ADR 0034). The
-# verdict sentence and the standing notices join with the release policy.
+# emergency is in progress, call-first with a refusal (ADR 0034).
 emergency:
   - key: "act-now"
     text: "If anyone is in danger now, contact the emergency services now. This app cannot send help."
@@ -44,3 +43,35 @@ refusals:
   "run-tokens": "This request needed more work than one briefing allows."
   "envelope-area": "The plan covers too large an area to assess. Shorten the route or choose a smaller destination."
   "envelope-duration": "The plan covers too long a time to assess. Shorten the stay."
+
+# verdicts: the sentence that states each class of verdict (ADR 0020), one
+# for each name in vocabulary.verdicts. The verdict decision returns the one
+# for its class, so the sentence and the class cannot differ. The app never
+# says a plan is safe (ADR 0016). The time meant is the briefing's own, and
+# a renderer shows it beside the sentence. The verdict the app sets when
+# policy fails has its words in the web app, because the bundle may be what
+# failed (ADR 0020).
+verdicts:
+  "proceed": "No registered source reported a reason not to go, as of the time this briefing was made. That is not a statement that the plan is safe."
+  "insufficient-information": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe."
+  "do-not-proceed": "Not recommended. The reasons are listed below, each with its source."
+
+# notices: the standing notices every assessed briefing carries (ADR 0020),
+# in the order they are shown. The verdict decision returns all of them
+# with every verdict it reaches, and release is told whether the briefing
+# has them (ADR 0028).
+notices:
+  - key: "planning-aid"
+    text: "This briefing is a planning aid. It reports what registered sources said. It does not predict what will happen."
+  - key: "official-orders"
+    text: "An official order comes first. If an authority closes a place or orders people to leave, follow the order, whatever this briefing says."
+  - key: "sources-listed"
+    text: "Only the sources listed in this briefing were checked. A warning that is not listed here may still exist."
+  - key: "check-again"
+    text: "Check again before you go. This briefing stops being reliable at the time shown."
+
+# release: what the release decision adds to a briefing (ADR 0028). One
+# sentence so far, for a briefing shown without its summary.
+release:
+  - key: "summary-withheld"
+    text: "No summary is shown, because the one written did not pass its checks. The verdict, the findings and the emergency plan are complete without it."

@@ -15,6 +15,7 @@ expected_limits := {
 	"address/briefings_per_day": 30,
 	"cloud/tokens_per_day": 200000,
 	"run/tokens_per_run": 60000,
+	"summary/regenerations": 1,
 }
 
 actual_limits[sprintf("%s/%s", [part, key])] := value if {

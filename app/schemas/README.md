@@ -34,7 +34,9 @@ The examples are invented. No source said these things.
 | --- | --- | --- | --- |
 | `outcome.reason` | Absent | `phrase-matched` or `label-confirmed` | `policy-unavailable` |
 | `verdict` | The verdict policy reached | Absent | `do-not-proceed`, reason `policy-unavailable` |
+| `verdict.sentence` | The fixed sentence for the class | No verdict | Absent: the web app holds the words |
 | `summary` | Present, unless release withheld it | Absent | Absent |
+| `notices` | The standing notices, and one more when the summary was withheld | Absent | Absent |
 | `findings`, `sources` | Present | Present | Present |
 | A source's `status` | On every source | Only `link-only` | Only `link-only` |
 | `plan` | Present, and confirmed | Optional | Optional |
@@ -127,13 +129,15 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | An alternate way out carries `independent`: whether it avoids the stretch of the primary most likely to close. No other route does | 0031 |
 | The emergency plan carries `instructions`: the fixed sentences the emergency decision chose, each with its name in the text table | 0020, 0031 |
 | The briefing names its own schema and version | 0020 |
+| A policy verdict carries `sentence`: the fixed sentence for its class, returned by the verdict decision with the class | 0020 |
+| An assessed briefing carries `notices`: the standing notices the verdict decision returned, each with its name in the text table. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028 |
+| An emergency or not-assessed briefing has no `notices`. Its fixed text is in the web app | 0020, 0031 |
 | The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width and delay, as the admission decision returned them | 0017 |
 
 ## Not in version 1 yet
 
 | Missing | Arrives with |
 | --- | --- |
-| The rendered fixed text beyond the emergency plan's sentences: the verdict sentence and the standing notices | The release policy change |
 | How the summary cites findings | Phase 9, with the narrate role's output schema |
 
-Nothing writes or reads these documents yet. The decision points that fill the verdict, the ledger, the emergency plan and the envelope's margins now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists and `valid_until` are copied from the verdict decision as they stand, and the margins from the admission decision. The envelope's window in the examples is one reading of how the margins widen the plan's times. The module that computes it is phase 9's, and the examples follow it when it exists. The remaining changes of phase 7 ([PLAN.md](../../PLAN.md)) may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.
+Nothing writes or reads these documents yet. The decision points that fill the verdict, the notices, the ledger, the emergency plan and the envelope's margins now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists, its sentence, the notices and `valid_until` are copied from the verdict decision as they stand, and the margins from the admission decision. The envelope's window in the examples is one reading of how the margins widen the plan's times. The module that computes it is phase 9's, and the examples follow it when it exists. Phase 7 is done ([PLAN.md](../../PLAN.md)). The phases that build the app may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.

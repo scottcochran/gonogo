@@ -6,7 +6,7 @@ It is an explanation, not a decision. The decisions are in ADRs [0026](adr/0026-
 
 ## What exists
 
-Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This table is updated by each change.
+Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everything phase 7 set out to build exists. What is left belongs to the app.
 
 | Part | State |
 | --- | --- |
@@ -24,8 +24,10 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
 | Admission, at its three stages, with its schemas and golden cases | Built |
 | The label table, the quotas and sizes, the margins and envelope limits for the five profiles, and the refusal sentences | Built. The values and the wording are provisional |
-| The other two decision points: prompt, release | To come |
-| Prompts, and the rest of the fixed text | To come |
+| The prompt for each model role, with its schemas and golden cases | Built |
+| The prompts table: one shared part, one part for each role, and additions by profile | Built. The wording is a first draft. Only the selection and the joining are tested here; the wording is judged by the model suite, against a real model ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)) |
+| Release, with its schemas and golden cases | Built |
+| The sentence for each class of verdict, the standing notices, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
 ## The parts
@@ -34,7 +36,7 @@ Open Policy Agent (OPA) evaluates rules written in Rego over data. The policy is
 
 | Part | What it is | Where |
 | --- | --- | --- |
-| Data tables | The numbers and names: level orders, thresholds, margins, required sources, prompts. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.langchain_cloud.scales` | `policy/bundle/langchain_cloud/<table>/` |
+| Data tables | The numbers, names and words: level orders, thresholds, margins, required sources, prompts, fixed sentences. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.langchain_cloud.scales` | `policy/bundle/langchain_cloud/<table>/` |
 | Rules | The logic that reads the tables and decides. One Rego package per decision point | `policy/bundle/langchain_cloud/<name>/` |
 | Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, the reading of lead times and requirement rows, the lookup of emergency numbers, and units | `policy/bundle/langchain_cloud/lib/` |
 | Tests | Beside the code they test, in `_test.rego` files. Left out of the built bundle | The same directories |
@@ -76,12 +78,12 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | Point | Package | Decides | Answer when no rule gives one |
 | --- | --- | --- | --- |
 | Admission | `langchain_cloud.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse, with the emergency guidance |
-| Prompt | `langchain_cloud.prompt` | The prompt text for a model role and a profile | No prompt. The step fails |
+| Prompt | `langchain_cloud.prompt` | The prompt text for a model role and, once the plan has one, a profile | No prompt. The step fails |
 | Source plan | `langchain_cloud.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
 | Sufficiency | `langchain_cloud.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
 | Emergency plan | `langchain_cloud.emergency` | What the emergency plan must contain, and whether it does | Not complete |
-| Verdict | `langchain_cloud.verdict` | The class, what blocks, what is short, the conditions, and when the verdict expires | `insufficient-information` |
-| Release | `langchain_cloud.release` | Whether a briefing may be shown | Withhold |
+| Verdict | `langchain_cloud.verdict` | The class, what blocks, what is short, the conditions, when the verdict expires, and the fixed words that state it | `insufficient-information` |
+| Release | `langchain_cloud.release` | Whether a briefing may be shown, with or without its summary, or whether the summary is written again | Withhold |
 
 ## What stops a bad policy from being built
 
@@ -97,6 +99,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | Full coverage | A line of a rule that no test runs |
 | The data schema, applied to the built bundle | A table with no declared shape, or a YAML value that was read as something else |
 | Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other. Each kind of answer has exactly its own keys, and the output schema must reject one with a key missing or with a key of another kind |
+| The list of decision points | A decision point that is named and not built. Each of the seven the vocabulary names must have rules, an input schema and an output schema, and no other may have schemas |
 | Canary tests | A change in OPA's own behaviour when the pinned version moves |
 
 ## The contract with the app
@@ -115,7 +118,7 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 
 **The app passes facts, never earlier decisions.** It keeps one set of facts that grows through the run, and sends each decision point the part that point's schema declares. The schemas are closed, so nothing else goes. The verdict reads the sufficiency and emergency decisions inside policy, so its schema includes the facts those two read. A field lost between two calls cannot change a verdict.
 
-**The current time is an input.** The app passes `input.now`. Policy has no clock, so the same input always gives the same decision, and a decision can be replayed later.
+**The current time is an input.** The app passes `input.now` to every decision that compares a time. Policy has no clock, so the same input always gives the same decision, and a decision can be replayed later. The prompt and release decisions compare no time and are asked without one.
 
 **The digest and the contract version answer different questions.**
 
@@ -175,6 +178,24 @@ A label admission does not own, and one policy does not know, is ignored. A conf
 **The plan stage hands code its numbers.** The margins are the ones the envelope is built with, and the briefing records them beside the envelope ([app/schemas](../app/schemas/README.md)). The run's token limit is returned for the worker to hold between policy calls. The profile's emergency table tells code how far to look for a hospital before the emergency plan is checked. The two responder profiles are held at the verdict, not here: they get margins and limits like the others.
 
 The default, refuse with the rule `admission.default` and the guidance for an unknown place, is the answer when the input cannot be judged: a stage that is not one, a time that does not parse, a count that is missing or is not a number, a profile or a mode the tables do not have. It names no reason and has no time to try again.
+
+## How the prompt works
+
+The app holds no prompt text ([0028](adr/0028-prompts-and-guardrails-as-policy.md)). Before each model step the worker asks for the prompt of a role, and gets the text and the names of the parts it was joined from.
+
+| Part | From | Used |
+| --- | --- | --- |
+| `system` | The shared part: what the app is, what it must never claim, that text from outside is data, and the labels a role may suggest | Always, first |
+| `roles.<role>` | The role's own part | Always, second |
+| `additions.<profile>.<role>` | The profile's addition for that role | Last, where the table has one |
+
+**The decision selects and joins. It writes nothing.** The parts are joined in that order with a blank line between, and not a character is added.
+
+**A profile is not needed.** Intake and the first classification run before the plan has a profile. A profile that is given must be one the vocabulary has. Every profile is listed among the additions; one with nothing to add has an empty entry, so that none is left out by accident.
+
+**A prompt short of a part is no prompt.** A role the vocabulary does not have, a profile that is not one, or a table missing the shared part or the role's part gives the default: no prompt, and the step fails ([0026](adr/0026-policy-engine-opa-sidecar.md)). A model is never called with half of its instructions.
+
+**The wording is a draft.** The tests here are of the selection and the joining. Two checks touch the words: the shared part must name every label a role may suggest and no other, and the classifier's part must name every label. The golden cases hold every part a second time, so a word cannot change without a case changing in the same commit. Whether the wording works is a question for the model suite, run by hand against a real model before a prompt changes ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)). A change to a word changes the policy digest, so a briefing can always be tied to the wording behind it.
 
 ## How the source decisions work
 
@@ -261,23 +282,57 @@ A condition names the first reason that applies, in the order above. A finding t
 
 **The verdict says when it expires** ([0020](adr/0020-briefing-contract.md)). `valid_until` is the earliest of three times: the first expiry among the current findings, the time each source relied on stops being fresh (when it was fetched, plus its strictest maximum age), and the time of the decision plus the profile's cap. With the provisional registry a plan that starts soon relies on feeds that are good for one hour, so its verdict holds for an hour at most.
 
+**The verdict carries its own words** ([0020](adr/0020-briefing-contract.md)). Every verdict but the default returns the fixed sentence for its class and the standing notices, word for word from the text table. They come in the same answer as the class, so what a briefing says can never differ from what was decided. The positive sentence says that no registered source reported a reason not to go, and that this is not a statement that the plan is safe ([0016](adr/0016-the-application-plan-risk-briefings.md)). The verdict the app sets when policy fails has its words in the web app, because the bundle may be what failed.
+
 **Adding a finding never helps.** Each finding is placed on its own, and none cancels another. A finding added to a plan can only add to the lists, bring the expiry forward, and leave the class where it was or move it towards `do-not-proceed` ([0029](adr/0029-source-requirements-policy.md)).
 
 The default, `insufficient-information` with the rule `verdict.default`, is the answer when the input cannot be judged at all: a profile the table does not have, a time that does not parse, or findings that are not a list. It has no `valid_until`, because there is no time to count from. An assessed briefing needs one ([0020](adr/0020-briefing-contract.md)), so this answer cannot become a briefing's verdict as it stands. The app validates its input before it asks, so it should never see this answer. What it does if it does is not yet decided; the cautious reading of [0026](adr/0026-policy-engine-opa-sidecar.md) is to treat it as no answer at all.
+
+## How release works
+
+Release is the last question of a run: may this briefing be shown ([0028](adr/0028-prompts-and-guardrails-as-policy.md))? It is asked of a briefing that has a verdict, once its summary is written, and again if the summary is written a second time. A briefing from the emergency path, or one the app made because policy failed, has no summary and no model-written part, and is not asked about.
+
+Policy reads no text. Code checks the briefing and reports each check as passed or failed. The classifier turns the summary into labels with a confidence.
+
+| Checks of | Names | A failure means |
+| --- | --- | --- |
+| The parts no model wrote | `notices`: the verdict's sentence and the standing notices are there. `emergency-plan`: the plan is there. `triggers`: every condition has a turn-back trigger. `links`: every link goes to a registered source | The briefing is withheld. Writing the summary again cannot mend it |
+| The summary | `complete`: the model returned a whole summary. `verdict`: it states the class and conditions policy set. `cited`: every factual sentence cites a finding. `citations`: every finding cited is in the briefing. `links`: its links go to registered sources | The summary is written again, once, and then left out |
+
+**The order is fixed.**
+
+| Order | Outcome | When |
+| --- | --- | --- |
+| 1 | `withhold` | A check of the parts no model wrote failed. Each failure is named. The user then gets what any policy failure gives |
+| 2 | `regenerate` | Those parts all passed, something is wrong with the summary, and it has been written again fewer times than the limit |
+| 3 | `release-without-summary` | The same, and it has been written again as often as it may be. The answer carries the fixed sentence that says no summary is shown |
+| 4 | `release` | Every check of both kinds passed, and every label release owns was answered and cleared. The branch states each of these itself |
+
+**A check is passed, failed or neither.** One that was not reported, or is not a yes or a no, is neither. It is never read as passed, and it does not by itself withhold or regenerate: the default answers.
+
+**Three things are wrong with a summary.** A check of it failed. Or the classifier confirmed a label that withholds it: `claims-safety`, or `unmarked-background`. Or every check passed and the classifier has not answered for a label, which is named `not-classified`. That last is named only when every check passed, so the app need not spend a classifier call on a summary that has already failed one. A model that refused, or was cut short, did not write a whole summary; the app reports `complete` as failed and nothing else.
+
+**How often a summary is written again is in the limits table.** [0028](adr/0028-prompts-and-guardrails-as-policy.md) says once. The app passes how many times it has been written again already.
+
+**A suggestion changes nothing**, as at admission. The input has a place for the labels a role suggested, and no rule reads it. A label release does not own, or one policy does not know, is ignored.
+
+**A briefing without its summary is still whole.** The verdict, the findings and the emergency plan involve no model ([0028](adr/0028-prompts-and-guardrails-as-policy.md)). The briefing carries the sentence that says its summary was left out, and the briefing schema requires that sentence exactly when the summary is absent.
+
+The default, withhold with the rule `release.default`, is the answer when the input cannot be judged: a check of the briefing that was not reported, a check of a whole summary that was not reported, or a summary that failed with no usable count of how often it was written.
 
 ## A run, in order
 
 | Step | Asked | With |
 | --- | --- | --- |
 | 1 | Admission, stage `request` | The size of the request, the counts for the session, the address and the cloud, the two stops, and the guardrail signals. May be asked once before the classifier runs and once after |
-| 2 | Prompt | The model role and the profile. Asked before each model step |
+| 2 | Prompt | The model role, and the profile once the plan has one. Asked before each model step |
 | 3 | Admission, stage `plan` | The plan's profile and travel modes, and the run's tokens so far. Returns the margins, the limits, and what the emergency plan must contain |
 | 4 | Admission, stage `envelope` | The envelope's area and duration, and the run's tokens so far |
 | 5 | Source plan | The profile and the time until the plan starts |
 | 6 | Sufficiency | The facts about each source asked: covered, reached, when fetched, what it reported |
 | 7 | Emergency plan | Each way out as open or lost, the facilities found, the country, and the check-in times |
-| 8 | Verdict | The findings, and the facts of steps 6 and 7 again. It reads those two decisions itself |
-| 9 | Release | The checks made on the finished briefing, and the guardrail signals |
+| 8 | Verdict | The findings, and the facts of steps 6 and 7 again. It reads those two decisions itself. Returns the sentence and the notices with the class |
+| 9 | Release | Each check of the finished briefing as passed or failed, the classifier's labels for the summary, and how often the summary has been written again |
 
 ## When the contract is broken
 

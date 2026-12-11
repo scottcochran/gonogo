@@ -129,3 +129,10 @@ decision_points:
 roles: ["intake", "extract", "classify", "narrate"]
 admission_stages: ["request", "plan", "envelope"]
 release_outcomes: ["release", "regenerate", "release-without-summary", "withhold"]
+
+# What release is told about a finished briefing (ADR 0028), in the order
+# the failures are reported. briefing_checks are of the parts no model
+# wrote: a failure there withholds the briefing. summary_checks are of the
+# narrated summary: a failure there has it written again, once.
+briefing_checks: ["notices", "emergency-plan", "triggers", "links"]
+summary_checks: ["complete", "verdict", "cited", "citations", "links"]

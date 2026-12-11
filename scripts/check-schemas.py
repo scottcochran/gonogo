@@ -37,7 +37,8 @@ Checks, in order:
      so it cannot be rejected for an unrelated reason or fail to parse.
   6. Every required key, in every schema, is removed by some case. A key that
      stops being required then fails a case; a new one needs a case.
-  7. Every decision point that has rules has an input and an output schema.
+  7. Every decision point the vocabulary names has rules, an input schema
+     and an output schema, and no other directory of schemas exists.
      Each is strict and names its lists as in 2 and 3, and stands alone: no
      "$id", and no "$ref" to another file, because OPA reads these schemas
      too and cannot follow one.
@@ -386,7 +387,9 @@ def decisions(data, formats):
         rules = RULES.joinpath(*point.split(".")).glob("*.rego")
         has_rules = any(not rule.name.endswith("_test.rego") for rule in rules)
         have = set(found.get(point, {}))
-        if (has_rules or have) and have != {"input", "output"}:
+        if not has_rules:
+            problem(relative(RULES.joinpath(*point.split("."))), f"the decision point {point} has no rules")
+        if have != {"input", "output"}:
             problem(relative(DECISIONS.joinpath(*point.split("."))),
                     f"the decision point {point} needs input.json and output.json")
     if problems:

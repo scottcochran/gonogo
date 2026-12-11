@@ -26,6 +26,7 @@
       "description": "The recommendation. Its shape depends on the outcome: a verdict policy reached, or the one the app sets when policy fails."
     },
     "summary": { "$ref": "#/$defs/summary" },
+    "notices": { "$ref": "#/$defs/notices" },
     "findings": {
       "description": "Every finding that met the envelope, whatever the verdict, in the order of the domains. Each names its own domain; a renderer groups by it.",
       "type": "array",
@@ -61,7 +62,7 @@
         }
       },
       "then": {
-        "required": ["verdict", "valid_until", "plan", "envelope", "routes", "emergency_plan"],
+        "required": ["verdict", "valid_until", "notices", "plan", "envelope", "routes", "emergency_plan"],
         "properties": {
           "outcome": {
             "properties": { "reason": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
@@ -70,7 +71,11 @@
           "plan": { "$ref": "urn:langchain-cloud:schema:plan:v1#/$defs/confirmed" },
           "sources": { "items": { "required": ["status"] } },
           "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
-        }
+        },
+        "$comment": "A briefing shown without its summary says so, in the sentence the release decision returned. One that has its summary does not carry that sentence.",
+        "if": { "required": ["summary"] },
+        "then": { "properties": { "notices": { "not": { "contains": { "$ref": "#/$defs/summary_withheld" } } } } },
+        "else": { "properties": { "notices": { "contains": { "$ref": "#/$defs/summary_withheld" } } } }
       }
     },
     {
@@ -98,6 +103,7 @@
           },
           "verdict": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "notices": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
         }
@@ -125,6 +131,7 @@
           },
           "verdict": { "$ref": "#/$defs/failure_verdict" },
           "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "notices": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
           "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
@@ -150,11 +157,15 @@
       "description": "A verdict policy reached (ADR 0030). It is fields, not prose. Whatever the class, it lists everything that blocks, everything that is short and every condition. The three rules below mirror the fixed order of the decision: a positive verdict with a blocker or a shortfall is not a valid document.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["class", "rules", "blockers", "shortfalls", "conditions"],
+      "required": ["class", "sentence", "rules", "blockers", "shortfalls", "conditions"],
       "properties": {
         "class": {
           "enum": ["proceed", "insufficient-information", "do-not-proceed"],
           "x-vocabulary": "vocabulary.verdicts"
+        },
+        "sentence": {
+          "description": "The fixed sentence that states the class, word for word from the policy bundle's text table. The verdict decision returns it with the class, so the two cannot differ (ADR 0020). No model writes it.",
+          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
         },
         "rules": {
           "description": "The policy rules that produced the class.",
@@ -256,6 +267,30 @@
       "properties": {
         "class": { "const": "do-not-proceed", "x-vocabulary": "vocabulary.verdicts" },
         "reason": { "const": "policy-unavailable", "x-vocabulary": "vocabulary.failure_reasons" }
+      }
+    },
+    "notices": {
+      "description": "The standing notices, in the order they are shown: fixed sentences, word for word from the policy bundle's text table (ADR 0020). The verdict decision returns them with every verdict it reaches. The release decision adds one when the briefing is shown without its summary (ADR 0028). An emergency or a not-assessed briefing has none: its fixed text is in the web app, because the bundle may be what failed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "text"],
+        "properties": {
+          "key": {
+            "description": "The sentence's name in the text table.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+        }
+      }
+    },
+    "summary_withheld": {
+      "description": "The notice a briefing carries when it is shown without its summary. Every notice has a key, so this matches on the key alone.",
+      "properties": {
+        "key": { "const": "summary-withheld", "x-fixed-by": "the policy bundle's text table, text.release" }
       }
     },
     "summary": {

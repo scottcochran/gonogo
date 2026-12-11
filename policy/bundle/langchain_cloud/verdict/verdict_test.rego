@@ -2,6 +2,7 @@ package langchain_cloud.verdict_test
 
 import data.langchain_cloud.emergency_test
 import data.langchain_cloud.sources.sufficiency_test
+import data.langchain_cloud.text_test
 import data.langchain_cloud.verdict
 
 # The time of every decision here is 2026-07-01T12:00:00Z, as in the tests
@@ -63,32 +64,48 @@ finding(id, fields) := object.union(warning, object.union(fields, {"id": id}))
 
 in_an_hour := "2026-07-01T13:00:00Z"
 
-proceed(conditions) := {
-	"class": "proceed",
-	"rules": ["verdict.proceed"],
-	"blockers": [],
-	"shortfalls": [],
-	"conditions": conditions,
-	"valid_until": in_an_hour,
+# Every verdict carries the sentence for its class and the standing notices
+# (ADR 0020). The words are typed out once, in text_test.rego, and read from
+# there: not from the table the verdict reads.
+standing := [{"key": key, "text": words} | some [key, words] in text_test.expected_notices]
+
+# What every answer for a class ends with.
+ending[class] := {"valid_until": in_an_hour, "sentence": sentence, "notices": standing} if {
+	some class, sentence in text_test.expected_verdicts
 }
 
-blocked(rules, blockers, shortfalls, conditions) := {
-	"class": "do-not-proceed",
-	"rules": rules,
-	"blockers": blockers,
-	"shortfalls": shortfalls,
-	"conditions": conditions,
-	"valid_until": in_an_hour,
-}
+proceed(conditions) := object.union(
+	{
+		"class": "proceed",
+		"rules": ["verdict.proceed"],
+		"blockers": [],
+		"shortfalls": [],
+		"conditions": conditions,
+	},
+	ending.proceed,
+)
 
-short(rules, shortfalls, conditions) := {
-	"class": "insufficient-information",
-	"rules": rules,
-	"blockers": [],
-	"shortfalls": shortfalls,
-	"conditions": conditions,
-	"valid_until": in_an_hour,
-}
+blocked(rules, blockers, shortfalls, conditions) := object.union(
+	{
+		"class": "do-not-proceed",
+		"rules": rules,
+		"blockers": blockers,
+		"shortfalls": shortfalls,
+		"conditions": conditions,
+	},
+	ending["do-not-proceed"],
+)
+
+short(rules, shortfalls, conditions) := object.union(
+	{
+		"class": "insufficient-information",
+		"rules": rules,
+		"blockers": [],
+		"shortfalls": shortfalls,
+		"conditions": conditions,
+	},
+	ending["insufficient-information"],
+)
 
 no_limits := {"rule": "verdict.short.profile-limits-not-defined"}
 
