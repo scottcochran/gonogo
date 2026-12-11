@@ -27,5 +27,55 @@ access:
     - https://earthquake.usgs.gov/fdsnws/event/1/query
   hosts: [earthquake.usgs.gov]
   area: box
+  # Earthquakes only, and none below magnitude 2.5: smaller ones are seldom
+  # felt, and a week of them would bury the rest. PROVISIONAL, like the bands
+  # below.
+  query:
+    fixed:
+      format: geojson
+      eventtype: earthquake
+      minmagnitude: "2.5"
+      orderby: time-asc
+    box:
+      west: minlongitude
+      south: minlatitude
+      east: maxlongitude
+      north: maxlatitude
+    window:
+      start: starttime
+      end: endtime
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019). The
+# bands follow the Survey's own words for a magnitude: below 5 is minor or
+# light, 5 moderate, 6 strong, 7 and above major or great. An earthquake is a
+# point here. How far from it the shaking reaches is not in this mapping.
+mapping:
+  nothing: no-features
+  area: geometry
+  name: {field: place}
+  kind: {value: incident}
+  domain: {value: hazards}
+  category: {value: Geo}
+  severity:
+    field: mag
+    bands:
+      - {below: 5, is: Minor}
+      - {below: 6, is: Moderate}
+      - {below: 7, is: Severe}
+      - {is: Extreme}
+  # It has happened.
+  urgency: {value: Past}
+  # automatic: located by a computer, and seen by nobody yet.
+  certainty:
+    field: status
+    table:
+      automatic: Likely
+      reviewed: Observed
+  response: {value: "None"}
+  headline: {field: title}
+  link: {field: url}
+  # updated: when the Survey last revised the record. time: when the ground
+  # moved.
+  issued: {field: updated, time: epoch-ms}
+  effective: {field: time, time: epoch-ms}

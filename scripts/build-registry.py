@@ -27,8 +27,10 @@ The file is written line by line here, and not by a YAML library, because its
 bytes are part of the policy digest (scripts/build-policy.sh): the same
 sources must give the same file on every machine and every library version.
 
-This script reads the vocabulary from its YAML file. Every name in it is
-quoted, so it reads the same here as it does in OPA.
+This script reads the vocabulary and the scales from their YAML files. Every
+name in the vocabulary is quoted, and no level is a word YAML reads as
+anything but text, so both read the same here as they do in OPA. A level's
+list is named scales.<level>: its order, then what has no place in the order.
 
 The versions above are pinned, with hashes, in build-registry.py.lock. To
 move them, edit the list and run: uv lock --script scripts/build-registry.py
@@ -46,6 +48,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "source.schema.json"
 SOURCES = ROOT / "sources"
 VOCABULARY = ROOT / "policy" / "bundle" / "gonogo" / "vocabulary" / "data.yaml"
+SCALES = ROOT / "policy" / "bundle" / "gonogo" / "scales" / "data.yaml"
 REGISTRY = ROOT / "policy" / "bundle" / "gonogo" / "registry" / "data.yaml"
 
 HEADER = """\
@@ -162,6 +165,9 @@ def main():
 
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     vocabulary = yaml.safe_load(VOCABULARY.read_text(encoding="utf-8"))
+    # A scale is named scales.<level>: its order, then what has no place in it.
+    for level, scale in yaml.safe_load(SCALES.read_text(encoding="utf-8")).items():
+        vocabulary[f"scales.{level}"] = scale["order"] + scale["unranked"]
     check_schema(schema, vocabulary)
     sources = load_sources(schema)
     if not sources and not problems:

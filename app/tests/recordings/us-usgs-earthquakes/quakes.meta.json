@@ -1,0 +1,18 @@
+{
+  "address": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+  "parameters": {
+    "endtime": "2026-12-11T00:00:00Z",
+    "eventtype": "earthquake",
+    "format": "geojson",
+    "maxlatitude": "37",
+    "maxlongitude": "-114",
+    "minlatitude": "32",
+    "minlongitude": "-121",
+    "minmagnitude": "2.5",
+    "orderby": "time-asc",
+    "starttime": "2026-11-27T00:00:00Z"
+  },
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "recorded": "2026-12-11T15:50:48Z"
+}
