@@ -1,6 +1,6 @@
 # 0021. Source registry: one spec per source
 
-- Status: Accepted
+- Status: Accepted. Placing a record on a Weather Service zone is narrowed by [0043](0043-weather-zone-outlines-kept-in-the-repository.md): the outline kept in the repository comes first.
 - Date: 2026-12-10
 
 ## Context

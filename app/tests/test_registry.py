@@ -30,6 +30,7 @@ from agents.sources.registry import (
     Source,
     TimeField,
     WindowNames,
+    ZoneNames,
     load_registry,
 )
 
@@ -657,6 +658,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         window=WindowNames(start="from", end="to"),
         page_size=None,
         countries=None,
+        zones=None,
     )
     assert source.mapping == FieldMap(
         nothing="no-features",
@@ -673,7 +675,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         ),
         urgency=Level(value="Immediate", field=None, table=None, bands=None),
         certainty=Level(value=None, field="status", table={"confirmed": "Observed", "forecast": "Likely"}, bands=None),
-        response="Monitor",
+        response=Level(value="Monitor", field=None, table=None, bands=None),
         headline="title",
         link="url",
         issued=TimeField(field="sent", format="epoch-ms"),
@@ -683,6 +685,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         mapper=None,
         code=None,
         code_list=None,
+        zones=None,
         root=None,
     )
 
@@ -705,6 +708,7 @@ def test_a_source_asked_about_no_area_names_no_box(tmp_path: Path, source_schema
         window=WindowNames(start="from", end="to"),
         page_size=None,
         countries=None,
+        zones=None,
     )
 
 
@@ -893,7 +897,8 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "  area: geometry\n",
             "  area: county-codes\n",
-            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry', 'country', 'coverage']",
+            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of "
+            "['geometry', 'country', 'coverage', 'zones']",
             id="a resolver that does not exist",
         ),
         pytest.param(
@@ -958,10 +963,38 @@ def test_a_source_asked_by_country_names_the_list_of_its_names_for_them(tmp_path
     source = load_registry(tmp_path, source_schema)["test-alerts"]
     assert source.access is not None
     assert source.access.area == "countries"
-    assert source.access.query == Query(fixed={}, box=None, window=None, page_size=None, countries="gov-uk-names")
+    assert source.access.query == Query(
+        fixed={}, box=None, window=None, page_size=None, countries="gov-uk-names", zones=None
+    )
     assert source.mapping is not None
     assert (source.mapping.nothing, source.mapping.records) == ("never", None)
     assert (source.mapping.code, source.mapping.code_list) == ("iso", "gov-uk-names")
+
+
+ZONED = (
+    READ.replace(
+        "  area: box\n" + QUERY,
+        "  area: zones\n  query:\n    zones:\n      parameter: area\n      address: https://api.alerts.example/zones\n",
+    )
+    .replace("  area: geometry\n", "  area: zones\n  zones:\n    field: zones\n")
+    .replace(
+        "  response:\n    value: Monitor\n", "  response:\n    field: response\n    table:\n      Evacuate: Evacuate\n"
+    )
+)
+
+
+def test_a_source_asked_by_zones_names_its_parameter_and_where_a_zone_is_fetched(
+    tmp_path: Path, source_schema: Path
+) -> None:
+    write(tmp_path, ZONED)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.area == "zones"
+    assert source.access.query is not None
+    assert source.access.query.zones == ZoneNames(parameter="area", address="https://api.alerts.example/zones")
+    assert source.mapping is not None
+    assert (source.mapping.area, source.mapping.zones) == ("zones", "zones")
+    assert source.mapping.response == Level(value=None, field="response", table={"Evacuate": "Evacuate"}, bands=None)
 
 
 FEED = (
@@ -994,7 +1027,7 @@ def test_a_feature_service_gives_a_page_size_and_names_no_box(tmp_path: Path, so
     source = load_registry(tmp_path, source_schema)["test-alerts"]
     assert source.access is not None
     assert source.access.query == Query(
-        fixed={"format": "geojson"}, box=None, window=None, page_size=200, countries=None
+        fixed={"format": "geojson"}, box=None, window=None, page_size=200, countries=None, zones=None
     )
     assert source.mapping is not None
     assert (source.mapping.mapper, source.mapping.records) == ("us-nifc-wildfires", None)
@@ -1026,7 +1059,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
     write(tmp_path, READ.replace("  area: box\n" + QUERY, "  area: none\n  query: {}\n"))
     access = load_registry(tmp_path, source_schema)["test-alerts"].access
     assert access is not None
-    assert access.query == Query(fixed={}, box=None, window=None, page_size=None, countries=None)
+    assert access.query == Query(fixed={}, box=None, window=None, page_size=None, countries=None, zones=None)
 
 
 @pytest.mark.parametrize(
@@ -1094,6 +1127,62 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             "  records: data.alerts\n",
             ["/mapping/records: 'data.alerts' does not match"],
             id="a list of records inside another property",
+        ),
+        pytest.param(
+            ZONED,
+            "  query:\n    zones:\n      parameter: area\n      address: https://api.alerts.example/zones\n",
+            "  query: {}\n",
+            ["/access/query: 'zones' is a required property"],
+            id="asked by zones, and no parameter for them",
+        ),
+        pytest.param(
+            ZONED,
+            "      address: https://api.alerts.example/zones\n",
+            "      address: https://api.alerts.example/zones/\n",
+            ["/access/query/zones/address: 'https://api.alerts.example/zones/' does not match"],
+            id="an address for zones that ends in a slash",
+        ),
+        pytest.param(
+            READ,
+            "    window:\n",
+            "    zones:\n      parameter: area\n      address: https://api.alerts.example/zones\n    window:\n",
+            ["/access/query: False schema does not allow {'parameter': 'area'"],
+            id="zones for a source asked by a box",
+        ),
+        pytest.param(
+            ZONED,
+            "  zones:\n    field: zones\n",
+            "",
+            ["/mapping: 'zones' is a required property"],
+            id="placed by zones, and no field for them",
+        ),
+        pytest.param(
+            READ,
+            "  area: geometry\n",
+            "  area: geometry\n  zones:\n    field: zones\n",
+            ["/mapping: False schema does not allow {'field': 'zones'}"],
+            id="a field for zones for a record that draws itself",
+        ),
+        pytest.param(
+            ZONED,
+            "      Evacuate: Evacuate\n",
+            "      Evacuate: Leave\n",
+            ["/mapping/response/table/Evacuate: 'Leave' is not one of"],
+            id="a response that is not on the list",
+        ),
+        pytest.param(
+            ZONED,
+            "    table:\n      Evacuate: Evacuate\n",
+            "",
+            ["/mapping/response: {'field': 'response'} is not valid"],
+            id="a response from a field with no table",
+        ),
+        pytest.param(
+            ZONED,
+            "      Evacuate: Evacuate\n",
+            "      Evacuate: Unknown\n",
+            ["/mapping/response/table/Evacuate: 'Unknown' is not one of"],
+            id="a response of Unknown, which the list does not have",
         ),
         pytest.param(
             BY_COUNTRY,

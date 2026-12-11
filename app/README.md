@@ -29,12 +29,12 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 | `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
 | `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
-| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, or by the whole of the source's coverage |
-| `outlines.py` | Reads the outlines of the countries in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Refuses a file that is wrong |
+| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, or by the Weather Service's zones it names |
+| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones an envelope touches. Refuses a file that is wrong |
 | `touches.py` | Whether an area shares a point with the envelope |
 | `mappers.py` | The named mappers: one function for one source whose records need more than fields. A mapper lays a record out and decides no level |
 | `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, and joins the pages of an answer |
-| `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection |
+| `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection. Asks the weather alerts by the areas of the zones the envelope touches, and fetches a zone that is not kept |
 | `adapters/plainjson.py` | Reads a source that answers with JSON of its own shape, where the entry names the list of records. Asks a source with a page for each country once for each country the envelope touches |
 | `adapters/xmlfeed.py` | Reads a source that answers in XML, with a parser that refuses entities and anything outside the document |
 | `adapters/arcgis.py` | Reads the layers of an ArcGIS feature service, page by page |
@@ -56,7 +56,7 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 
 **A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
 
-**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, placing a record by a forecast zone, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
 
 ## Recordings
 
@@ -86,7 +86,7 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
 
 It asks the source once, with the request the adapter would send. So far the command records sources of the `geojson` pattern.
 
-The eight recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
+The eleven recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
 
 ## Working on the code
 

@@ -1,0 +1,10 @@
+{
+  "address": "https://api.weather.gov/alerts/active",
+  "parameters": {
+    "area": "AN",
+    "status": "actual"
+  },
+  "status": 200,
+  "content_type": "application/geo+json",
+  "recorded": "2026-12-11T18:36:09Z"
+}

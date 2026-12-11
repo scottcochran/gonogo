@@ -37,7 +37,7 @@ MAPPING = FieldMap(
     severity=bands("mag", (5, "Minor"), (6, "Moderate"), (7, "Severe"), (None, "Extreme")),
     urgency=fixed("Past"),
     certainty=table("status", automatic="Likely", reviewed="Observed"),
-    response="None",
+    response=fixed("None"),
     headline="title",
     link="url",
     issued=TimeField(field="updated", format="epoch-ms"),
@@ -47,6 +47,7 @@ MAPPING = FieldMap(
     mapper=None,
     code=None,
     code_list=None,
+    zones=None,
     root=None,
 )
 
@@ -253,6 +254,24 @@ def test_a_time_with_no_offset_or_not_in_that_form_is_not_understood(written: An
 
 def test_a_written_time_the_record_does_not_give_is_left_out() -> None:
     assert "effective" not in mapped(WRITTEN, time=None).parts
+
+
+READ_RESPONSE = dataclasses.replace(
+    MAPPING, response=Level(value=None, field="action", table={"Evacuate": "Evacuate", "go": "Avoid"}, bands=None)
+)
+
+
+def test_a_response_is_the_tables_row_for_its_field() -> None:
+    assert mapped(READ_RESPONSE, action="Evacuate").parts["response"] == "Evacuate"
+    assert mapped(READ_RESPONSE, action="go").parts["response"] == "Avoid"
+
+
+@pytest.mark.parametrize("action", ["Flee", "evacuate", None, 1])
+def test_a_response_with_no_row_is_not_understood_and_never_guessed(action: Any) -> None:
+    """Responses have no Unknown. Guessing one could read an order to
+    evacuate as something milder."""
+    with pytest.raises(NotUnderstood, match="a record's action is a response the entry has no row for"):
+        mapped(READ_RESPONSE, action=action)
 
 
 SLASHES = dataclasses.replace(MAPPING, effective=TimeField(field="time", format="utc-slashes"))

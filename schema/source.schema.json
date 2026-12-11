@@ -185,8 +185,8 @@
           }
         },
         "area": {
-          "description": "How the source is asked about an area (ADR 0022). box: with the box around the envelope. point: about one point at a time. states: by the codes of the states the envelope touches. countries: by the countries it touches. none: not at all; the whole feed is fetched and the records outside the envelope are set aside.",
-          "enum": ["box", "point", "states", "countries", "none"],
+          "description": "How the source is asked about an area (ADR 0022). box: with the box around the envelope. point: about one point at a time. states: by the codes of the states the envelope touches. countries: by the countries it touches. zones: by the areas of the Weather Service's zones the envelope touches, with the records outside the envelope set aside (ADR 0043). none: not at all; the whole feed is fetched and the records outside the envelope are set aside.",
+          "enum": ["box", "point", "states", "countries", "zones", "none"],
           "x-fixed-by": "ADR 0022"
         },
         "key": {
@@ -226,6 +226,16 @@
               "required": ["list"],
               "properties": {
                 "list": { "enum": ["gov-uk-names"], "x-fixed-by": "ADR 0021" }
+              }
+            },
+            "zones": {
+              "description": "For a source asked by the Weather Service's zones (ADR 0043). parameter: the parameter that carries the areas the zones the envelope touches are in: the first two letters of each zone's code, a state or a marine area, joined by commas. address: where the outline of a zone that is not kept in sources/shapes is fetched: the address, then the zone's kind and code, such as /forecast/MNZ060.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["parameter", "address"],
+              "properties": {
+                "parameter": { "$ref": "#/$defs/parameter" },
+                "address": { "type": "string", "pattern": "^https://[^\\s/?#]+(/[^\\s?#]*[^/\\s?#])?$", "maxLength": 300 }
               }
             },
             "page": {
@@ -271,6 +281,15 @@
           },
           "then": { "properties": { "query": { "required": ["countries"] } } },
           "else": { "properties": { "query": { "properties": { "countries": false } } } }
+        },
+        {
+          "description": "A source asked by the Weather Service's zones says which parameter carries their areas, and where a zone that is not kept is fetched. No other source has either.",
+          "if": {
+            "required": ["area"],
+            "properties": { "area": { "const": "zones", "x-fixed-by": "ADR 0043" } }
+          },
+          "then": { "properties": { "query": { "required": ["zones"] } } },
+          "else": { "properties": { "query": { "properties": { "zones": false } } } }
         },
         {
           "description": "A feature service answers in pages, so its entry gives the size of one. No other pattern pages yet.",
@@ -324,9 +343,18 @@
       }
     },
     "mapping": {
-      "if": { "required": ["area"], "properties": { "area": { "const": "country", "x-fixed-by": "ADR 0021" } } },
-      "then": { "required": ["code"] },
-      "else": { "properties": { "code": false } },
+      "allOf": [
+        {
+          "if": { "required": ["area"], "properties": { "area": { "const": "country", "x-fixed-by": "ADR 0021" } } },
+          "then": { "required": ["code"] },
+          "else": { "properties": { "code": false } }
+        },
+        {
+          "if": { "required": ["area"], "properties": { "area": { "const": "zones", "x-fixed-by": "ADR 0043" } } },
+          "then": { "required": ["zones"] },
+          "else": { "properties": { "zones": false } }
+        }
+      ],
       "description": "How one record of the source becomes a finding (ADR 0019, 0021, 0022). Each part of a finding is filled one of four ways: a fixed value, a field, a field with a table, or a field with bands of numbers. A field is the name of one property of the record, and nothing more. The tables set levels, so they are reviewed like policy. Absent until an adapter reads the source.",
       "type": "object",
       "additionalProperties": false,
@@ -341,8 +369,8 @@
           "x-fixed-by": "ADR 0022"
         },
         "area": {
-          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. coverage: the whole of the source's coverage, for a statement that is about all of it. A way joins this list with the first source that needs it.",
-          "enum": ["geometry", "country", "coverage"],
+          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. coverage: the whole of the source's coverage, for a statement that is about all of it. zones: the record's own geometry if it draws one, and otherwise every Weather Service zone it names, kept in sources/shapes or fetched (ADR 0043). A way joins this list with the first source that needs it.",
+          "enum": ["geometry", "country", "coverage", "zones"],
           "x-fixed-by": "ADR 0021"
         },
         "code": {
@@ -355,6 +383,13 @@
             "list": { "enum": ["iso-3166-1-alpha-2", "gov-uk-names"], "x-fixed-by": "ADR 0021" }
           }
         },
+        "zones": {
+          "description": "For a record placed by zones: the field that holds the list of zones it names, each as its kind and code, such as forecast/MNZ060 (ADR 0043). A source's mapper lays the list out.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field"],
+          "properties": { "field": { "$ref": "#/$defs/field" } }
+        },
         "records": {
           "description": "Where the records are in an answer. For the json pattern: the property that holds them. For the xml pattern: the name of the element that is one record. A feature collection says where its records are, so the other patterns have none. Nor has a source whose every answer is one record.",
           "$ref": "#/$defs/field"
@@ -365,7 +400,7 @@
         },
         "mapper": {
           "description": "The named mapper that prepares each record (ADR 0022): one function for this source, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
-          "enum": ["ca-travel-advice", "uk-fcdo-travel-advice", "us-nifc-wildfires", "us-nws-river-gauges"],
+          "enum": ["ca-travel-advice", "uk-fcdo-travel-advice", "us-nifc-wildfires", "us-nws-alerts", "us-nws-river-gauges"],
           "x-fixed-by": "ADR 0022"
         },
         "name": {
@@ -431,13 +466,21 @@
           }
         },
         "response": {
+          "description": "What the source says to do (ADR 0019). A fixed value, or a field with a table. The list of responses has no Unknown, so a value with no row is not understood, and the source is not reached: an order to evacuate must never be read as something milder.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["value"],
+          "oneOf": [
+            { "required": ["value"], "maxProperties": 1 },
+            { "required": ["field", "table"], "maxProperties": 2 }
+          ],
           "properties": {
-            "value": {
-              "enum": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
-              "x-vocabulary": "responses"
+            "value": { "$ref": "#/$defs/response" },
+            "field": { "$ref": "#/$defs/field" },
+            "table": {
+              "description": "The source's value, then the response. A value is matched as text, exactly.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/response" }
             }
           }
         },
@@ -559,6 +602,10 @@
     }
   ],
   "$defs": {
+    "response": {
+      "enum": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
+      "x-vocabulary": "responses"
+    },
     "parameter": {
       "description": "The name of a parameter of a request.",
       "type": "string",

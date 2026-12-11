@@ -24,14 +24,84 @@ licence:
     - Do not claim the information as your own.
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
-# An alert names its zones, and often draws no outline. Each zone's outline
-# is a further request, to the same host.
+# An alert draws its own outline, or names the zones it is about and draws
+# nothing. Most draw nothing. The zones' outlines are kept in sources/shapes,
+# and one that is not kept is fetched from the same host (ADR 0043).
 access:
   adapter: geojson
   addresses:
     - https://api.weather.gov/alerts/active
   hosts: [api.weather.gov]
-  area: states
+  area: zones
+  query:
+    # Only real alerts: the service also carries tests and exercises.
+    fixed:
+      status: actual
+    # The states and marine areas the envelope's zones are in, such as
+    # area=MN,LS. Each zone's code begins with one.
+    zones:
+      parameter: area
+      address: https://api.weather.gov/zones
 # The Weather Service has a limit and does not publish it.
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# An alert gives its own levels and its response, in the vocabulary findings
+# use, so each table passes them on as they are. A level with no row is
+# Unknown. A response with no row is not understood, and the source is not
+# reached: an order to evacuate must never be read as something milder.
+#
+# Every alert asked for on 2026-12-11 was of category Met, so the category is
+# fixed. The service gives no page of its own for most alerts, so the link is
+# the alert's own record.
+mapping:
+  nothing: no-features
+  area: zones
+  zones: {field: zones}
+  mapper: us-nws-alerts
+  name: {field: area}
+  kind: {value: alert}
+  domain: {value: weather}
+  category: {value: Met}
+  severity:
+    field: severity
+    table:
+      Extreme: Extreme
+      Severe: Severe
+      Moderate: Moderate
+      Minor: Minor
+      Unknown: Unknown
+  urgency:
+    field: urgency
+    table:
+      Immediate: Immediate
+      Expected: Expected
+      Future: Future
+      Past: Past
+      Unknown: Unknown
+  certainty:
+    field: certainty
+    table:
+      Observed: Observed
+      Likely: Likely
+      Possible: Possible
+      Unlikely: Unlikely
+      Unknown: Unknown
+  response:
+    field: response
+    table:
+      Shelter: Shelter
+      Evacuate: Evacuate
+      Prepare: Prepare
+      Execute: Execute
+      Avoid: Avoid
+      Monitor: Monitor
+      Assess: Assess
+      AllClear: AllClear
+      "None": "None"
+  headline: {field: headline}
+  link: {field: link}
+  issued: {field: sent, time: rfc3339}
+  effective: {field: effective, time: rfc3339}
+  expires: {field: ends, time: rfc3339}

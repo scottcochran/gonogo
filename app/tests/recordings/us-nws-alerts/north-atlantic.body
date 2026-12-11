@@ -1,0 +1,1973 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e671e2782cb1dba917648f700dd7af0202e44ee8.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e671e2782cb1dba917648f700dd7af0202e44ee8.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.e671e2782cb1dba917648f700dd7af0202e44ee8.001.1",
+                "areaDesc": "Moriches Inlet NY to Montauk Point NY out 20 NM; Fire Island Inlet NY to Moriches Inlet NY out 20 NM; Sandy Hook NJ to Fire Island Inlet NY out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073350",
+                        "073353",
+                        "073355"
+                    ],
+                    "UGC": [
+                        "ANZ350",
+                        "ANZ353",
+                        "ANZ355"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ350",
+                    "https://api.weather.gov/zones/forecast/ANZ353",
+                    "https://api.weather.gov/zones/forecast/ANZ355"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.944b53b211b76c4c2b83600a1a51447418b5e9cf.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.944b53b211b76c4c2b83600a1a51447418b5e9cf.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T01:15:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T13:35:00-05:00",
+                "effective": "2026-12-11T13:35:00-05:00",
+                "onset": "2026-12-11T18:00:00-05:00",
+                "expires": "2026-12-12T05:00:00-05:00",
+                "ends": "2026-12-12T13:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Upton NY",
+                "headline": "Small Craft Advisory issued December 11 at 1:35PM EST until December 12 at 1:00PM EST by NWS Upton NY",
+                "description": "* WHAT...Northwest winds 10 to 20 kt with gusts up to 25 kt and\nseas 3 to 6 feet expected.\n\n* WHERE...Sandy Hook NJ to Montauk Point NY out 20 nm.\n\n* WHEN...From 6 PM this evening to 1 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWOKX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KOKX 111835"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT FROM 6 PM THIS EVENING TO 1 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KOKX.SC.Y.0107.261211T2300Z-261212T1800Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T13:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.9102ff77a2aeb7b48c37ddb2fdd7ef8291108b0d.001.1,2026-12-10T13:22:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.001.1",
+                "areaDesc": "Tidal Potomac from Key Bridge to Indian Head MD",
+                "geocode": {
+                    "SAME": [
+                        "073535"
+                    ],
+                    "UGC": [
+                        "ANZ535"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ535"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fd8221ca14a003b0a52194ccc272e66b9e992f6.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8fd8221ca14a003b0a52194ccc272e66b9e992f6.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T06:18:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T13:29:00-05:00",
+                "effective": "2026-12-11T13:29:00-05:00",
+                "onset": "2026-12-11T13:29:00-05:00",
+                "expires": "2026-12-11T22:00:00-05:00",
+                "ends": "2026-12-12T00:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Small Craft Advisory issued December 11 at 1:29PM EST until December 12 at 12:00AM EST by NWS Baltimore MD/Washington DC",
+                "description": "* WHAT...Northwest winds 10 to 15 kt with gusts up to 30 kt.\n\n* WHERE...Tidal Potomac from Key Bridge to Indian Head MD.\n\n* WHEN...Until midnight EST tonight.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KLWX 111829"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL MIDNIGHT EST TONIGHT"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KLWX.SC.Y.0185.000000T0000Z-261212T0500Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T00:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.294c373e460321f2f529c3d360bae212082e1982.001.1,2026-12-10T22:11:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.41935e623dc329d73c66a33287edc4bf4bd6d854.001.1,2026-12-10T12:43:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.402bfd0efba44ac7bbf2cca89c4958e337b6ac2e.001.1,2026-12-10T09:20:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.8dd8473e4ff76d31f6088c76370e3151df131cd5.001.1,2026-12-10T01:24:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f11540dfd68774a7cdaaa03790022a16989d6a24.002.1",
+                "areaDesc": "Chesapeake Bay north of Pooles Island MD; Chesapeake Bay from Pooles Island to Sandy Point MD; Chesapeake Bay from Sandy Point to North Beach MD; Chesapeake Bay from North Beach to Drum Point MD; Chesapeake Bay from Drum Point MD to Smith Point VA; Tidal Potomac from Indian Head to Cobb Island MD; Tidal Potomac from Cobb Island MD to Smith Point VA; Patapsco River including Baltimore Harbor; Chester River to Queenstown MD; Eastern Bay; Choptank River to Cambridge MD and the Little Choptank River; Patuxent River to Broomes Island MD; Tangier Sound and the inland waters surrounding Bloodsworth Island",
+                "geocode": {
+                    "SAME": [
+                        "073530",
+                        "073531",
+                        "073532",
+                        "073533",
+                        "073534",
+                        "073536",
+                        "073537",
+                        "073538",
+                        "073539",
+                        "073540",
+                        "073541",
+                        "073542",
+                        "073543"
+                    ],
+                    "UGC": [
+                        "ANZ530",
+                        "ANZ531",
+                        "ANZ532",
+                        "ANZ533",
+                        "ANZ534",
+                        "ANZ536",
+                        "ANZ537",
+                        "ANZ538",
+                        "ANZ539",
+                        "ANZ540",
+                        "ANZ541",
+                        "ANZ542",
+                        "ANZ543"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ530",
+                    "https://api.weather.gov/zones/forecast/ANZ531",
+                    "https://api.weather.gov/zones/forecast/ANZ532",
+                    "https://api.weather.gov/zones/forecast/ANZ533",
+                    "https://api.weather.gov/zones/forecast/ANZ534",
+                    "https://api.weather.gov/zones/forecast/ANZ536",
+                    "https://api.weather.gov/zones/forecast/ANZ537",
+                    "https://api.weather.gov/zones/forecast/ANZ538",
+                    "https://api.weather.gov/zones/forecast/ANZ539",
+                    "https://api.weather.gov/zones/forecast/ANZ540",
+                    "https://api.weather.gov/zones/forecast/ANZ541",
+                    "https://api.weather.gov/zones/forecast/ANZ542",
+                    "https://api.weather.gov/zones/forecast/ANZ543"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fd8221ca14a003b0a52194ccc272e66b9e992f6.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8fd8221ca14a003b0a52194ccc272e66b9e992f6.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T06:18:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T13:29:00-05:00",
+                "effective": "2026-12-11T13:29:00-05:00",
+                "onset": "2026-12-11T13:29:00-05:00",
+                "expires": "2026-12-11T22:00:00-05:00",
+                "ends": "2026-12-12T07:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Baltimore MD/Washington DC",
+                "headline": "Small Craft Advisory issued December 11 at 1:29PM EST until December 12 at 7:00AM EST by NWS Baltimore MD/Washington DC",
+                "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt.\n\n* WHERE...Tidal Potomac River from Indian Head MD to Smith Point\nVA, and Chesapeake Bay and adjoining estuaries north of Smith\nPoint VA.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWLWX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KLWX 111829"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KLWX.SC.Y.0185.000000T0000Z-261212T1200Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T07:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.294c373e460321f2f529c3d360bae212082e1982.003.1,2026-12-10T22:11:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.294c373e460321f2f529c3d360bae212082e1982.002.1,2026-12-10T22:11:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.41935e623dc329d73c66a33287edc4bf4bd6d854.003.1,2026-12-10T12:43:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.41935e623dc329d73c66a33287edc4bf4bd6d854.002.1,2026-12-10T12:43:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.402bfd0efba44ac7bbf2cca89c4958e337b6ac2e.002.1,2026-12-10T09:20:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.402bfd0efba44ac7bbf2cca89c4958e337b6ac2e.001.1,2026-12-10T09:20:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.8dd8473e4ff76d31f6088c76370e3151df131cd5.002.1,2026-12-10T01:24:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.8dd8473e4ff76d31f6088c76370e3151df131cd5.001.1,2026-12-10T01:24:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.001.1",
+                "areaDesc": "Coastal waters from Great Egg Inlet to Cape May NJ out 20 NM; Coastal waters from Cape May NJ to Cape Henlopen DE out 20 NM; Coastal waters from Cape Henlopen to Fenwick Island DE out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073453",
+                        "073454",
+                        "073455"
+                    ],
+                    "UGC": [
+                        "ANZ453",
+                        "ANZ454",
+                        "ANZ455"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ453",
+                    "https://api.weather.gov/zones/forecast/ANZ454",
+                    "https://api.weather.gov/zones/forecast/ANZ455"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T01:26:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:57:00-05:00",
+                "effective": "2026-12-11T12:57:00-05:00",
+                "onset": "2026-12-11T12:57:00-05:00",
+                "expires": "2026-12-12T04:00:00-05:00",
+                "ends": "2026-12-12T08:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mount Holly NJ",
+                "headline": "Small Craft Advisory issued December 11 at 12:57PM EST until December 12 at 8:00AM EST by NWS Mount Holly NJ",
+                "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and\nseas 3 to 5 ft.\n\n* WHERE...Coastal waters from Great Egg Inlet to Cape May NJ out\n20 NM, Coastal waters from Cape May NJ to Cape Henlopen DE out\n20 NM and Coastal waters from Cape Henlopen to Fenwick Island\nDE out 20 NM.\n\n* WHEN...Until 8 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWPHI"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KPHI 111757"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 8 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KPHI.SC.Y.0101.000000T0000Z-261212T1300Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T08:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.15de4abe75f18404b44482e0cada5d8ffd4e75cd.002.1,2026-12-10T13:34:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.768d542dcae6cef2da5dc638014ce0d187342911.001.1,2026-12-10T01:31:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.003.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.003.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.003.1",
+                "areaDesc": "Delaware Bay waters north of East Point NJ to Slaughter Beach DE; Delaware Bay waters south of East Point NJ to Slaughter Beach DE",
+                "geocode": {
+                    "SAME": [
+                        "073430",
+                        "073431"
+                    ],
+                    "UGC": [
+                        "ANZ430",
+                        "ANZ431"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ430",
+                    "https://api.weather.gov/zones/forecast/ANZ431"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.003.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.003.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T01:26:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:57:00-05:00",
+                "effective": "2026-12-11T12:57:00-05:00",
+                "onset": "2026-12-11T12:57:00-05:00",
+                "expires": "2026-12-12T04:00:00-05:00",
+                "ends": "2026-12-12T06:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mount Holly NJ",
+                "headline": "Small Craft Advisory issued December 11 at 12:57PM EST until December 12 at 6:00AM EST by NWS Mount Holly NJ",
+                "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and\nrough waters.\n\n* WHERE...Delaware Bay waters north of East Point NJ to\nSlaughter Beach DE and Delaware Bay waters south of East Point\nNJ to Slaughter Beach DE.\n\n* WHEN...Until 6 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWPHI"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KPHI 111757"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 6 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KPHI.SC.Y.0101.000000T0000Z-261212T1100Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T06:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.15de4abe75f18404b44482e0cada5d8ffd4e75cd.004.1,2026-12-10T13:34:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.768d542dcae6cef2da5dc638014ce0d187342911.003.1,2026-12-10T01:31:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.004.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.004.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.004.1",
+                "areaDesc": "Coastal waters from Sandy Hook to Manasquan Inlet NJ out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073450"
+                    ],
+                    "UGC": [
+                        "ANZ450"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ450"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.004.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.004.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T01:26:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:57:00-05:00",
+                "effective": "2026-12-11T12:57:00-05:00",
+                "onset": "2026-12-11T18:00:00-05:00",
+                "expires": "2026-12-12T04:00:00-05:00",
+                "ends": "2026-12-12T06:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mount Holly NJ",
+                "headline": "Small Craft Advisory issued December 11 at 12:57PM EST until December 12 at 6:00AM EST by NWS Mount Holly NJ",
+                "description": "* WHAT...Northwest winds 15 to 20 kt with gusts up to 25 kt and\nseas 3 to 5 ft expected.\n\n* WHERE...Coastal waters from Sandy Hook to Manasquan Inlet NJ\nout 20 NM.\n\n* WHEN...From 6 PM this evening to 6 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWPHI"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KPHI 111757"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT FROM 6 PM THIS EVENING TO 6 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KPHI.SC.Y.0101.261211T2300Z-261212T1100Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T06:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.15de4abe75f18404b44482e0cada5d8ffd4e75cd.001.1,2026-12-10T13:34:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.d2d668774b2f08a2ef9ba76b015697278feb50ff.002.1",
+                "areaDesc": "Coastal waters from Manasquan Inlet to Little Egg Inlet NJ out 20 NM; Coastal waters from Little Egg Inlet to Great Egg Inlet NJ out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073451",
+                        "073452"
+                    ],
+                    "UGC": [
+                        "ANZ451",
+                        "ANZ452"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ451",
+                    "https://api.weather.gov/zones/forecast/ANZ452"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.62c7d0c262abfb9eb0d98f9b2273ccc842ca602d.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T01:26:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:57:00-05:00",
+                "effective": "2026-12-11T12:57:00-05:00",
+                "onset": "2026-12-11T15:00:00-05:00",
+                "expires": "2026-12-12T04:00:00-05:00",
+                "ends": "2026-12-12T08:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Mount Holly NJ",
+                "headline": "Small Craft Advisory issued December 11 at 12:57PM EST until December 12 at 8:00AM EST by NWS Mount Holly NJ",
+                "description": "* WHAT...Northwest winds 15 to 25 kt and seas 3 to 5 ft expected.\n\n* WHERE...Coastal waters from Manasquan Inlet to Little Egg\nInlet NJ out 20 NM and Coastal waters from Little Egg Inlet to\nGreat Egg Inlet NJ out 20 NM.\n\n* WHEN...Until 8 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWPHI"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KPHI 111757"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 8 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KPHI.SC.Y.0101.261211T2000Z-261212T1300Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T08:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.15de4abe75f18404b44482e0cada5d8ffd4e75cd.003.1,2026-12-10T13:34:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.768d542dcae6cef2da5dc638014ce0d187342911.002.1,2026-12-10T01:31:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.003.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.003.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.003.1",
+                "areaDesc": "Coastal waters east of Ipswich Bay and the Stellwagen Bank National Marine Sanctuary; Coastal waters from Provincetown MA to Chatham MA to Nantucket MA out 20 NM; Coastal Waters extending out to 25 NM South of Marthas Vineyard and Nantucket; Coastal Waters from Montauk NY to Marthas Vineyard extending out to 20 NM South of Block Island",
+                "geocode": {
+                    "SAME": [
+                        "073250",
+                        "073254",
+                        "073255",
+                        "073256"
+                    ],
+                    "UGC": [
+                        "ANZ250",
+                        "ANZ254",
+                        "ANZ255",
+                        "ANZ256"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ250",
+                    "https://api.weather.gov/zones/forecast/ANZ254",
+                    "https://api.weather.gov/zones/forecast/ANZ255",
+                    "https://api.weather.gov/zones/forecast/ANZ256"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fdd78bc29d2e7099787a6cc9d5477f75155b5ed.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8fdd78bc29d2e7099787a6cc9d5477f75155b5ed.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T00:38:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:55:00-05:00",
+                "effective": "2026-12-11T12:55:00-05:00",
+                "onset": "2026-12-11T12:55:00-05:00",
+                "expires": "2026-12-12T02:00:00-05:00",
+                "ends": "2026-12-12T19:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Boston/Norton MA",
+                "headline": "Small Craft Advisory issued December 11 at 12:55PM EST until December 12 at 7:00PM EST by NWS Boston/Norton MA",
+                "description": "* WHAT...Northwest winds 10 to 20 kt with gusts up to 30 kt and\nseas 4 to 6 feet.\n\n* WHERE...In Massachusetts coastal waters, Coastal waters east\nof Ipswich Bay and the Stellwagen Bank National Marine\nSanctuary, Coastal waters from Provincetown MA to Chatham MA\nto Nantucket MA out 20 NM and Coastal Waters extending out to\n25 NM South of Marthas Vineyard and Nantucket. In Rhode Island\ncoastal waters, Coastal Waters from Montauk NY to Marthas\nVineyard extending out to 20 NM South of Block Island.\n\n* WHEN...Until 7 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWBOX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KBOX 111755"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KBOX.SC.Y.0116.000000T0000Z-261213T0000Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T19:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.9206d9718b305316aa126888435685afa24c2a90.001.1,2026-12-10T13:44:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.002.1",
+                "areaDesc": "Cape Cod Bay; Nantucket Sound; Vineyard Sound; Buzzards Bay",
+                "geocode": {
+                    "SAME": [
+                        "073231",
+                        "073232",
+                        "073233",
+                        "073234"
+                    ],
+                    "UGC": [
+                        "ANZ231",
+                        "ANZ232",
+                        "ANZ233",
+                        "ANZ234"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ231",
+                    "https://api.weather.gov/zones/forecast/ANZ232",
+                    "https://api.weather.gov/zones/forecast/ANZ233",
+                    "https://api.weather.gov/zones/forecast/ANZ234"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fdd78bc29d2e7099787a6cc9d5477f75155b5ed.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8fdd78bc29d2e7099787a6cc9d5477f75155b5ed.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T00:38:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T12:55:00-05:00",
+                "effective": "2026-12-11T12:55:00-05:00",
+                "onset": "2026-12-11T12:55:00-05:00",
+                "expires": "2026-12-12T02:00:00-05:00",
+                "ends": "2026-12-12T16:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Boston/Norton MA",
+                "headline": "Small Craft Advisory issued December 11 at 12:55PM EST until December 12 at 4:00PM EST by NWS Boston/Norton MA",
+                "description": "* WHAT...Northwest winds 10 to 15 kt with gusts up to 30 kt and\nseas 2 to 4 feet.\n\n* WHERE...Cape Cod Bay, Nantucket Sound, Vineyard Sound and\nBuzzards Bay.\n\n* WHEN...Until 4 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWBOX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KBOX 111755"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY NOW IN EFFECT UNTIL 4 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.EXT.KBOX.SC.Y.0116.000000T0000Z-261212T2100Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T16:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.9206d9718b305316aa126888435685afa24c2a90.002.1,2026-12-10T13:44:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.15352618a4cfb34540eb8bdcfb28ab1f0c7b3161.001.1",
+                "areaDesc": "Massachusetts Bay and Ipswich Bay",
+                "geocode": {
+                    "SAME": [
+                        "073251"
+                    ],
+                    "UGC": [
+                        "ANZ251"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ251"
+                ],
+                "references": [],
+                "sent": "2026-12-11T12:55:00-05:00",
+                "effective": "2026-12-11T12:55:00-05:00",
+                "onset": "2026-12-11T12:55:00-05:00",
+                "expires": "2026-12-12T02:00:00-05:00",
+                "ends": "2026-12-12T16:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Boston/Norton MA",
+                "headline": "Small Craft Advisory issued December 11 at 12:55PM EST until December 12 at 4:00PM EST by NWS Boston/Norton MA",
+                "description": "* WHAT...Northwest winds 10 to 15 kt with gusts up to 25 kt and\nseas 2 to 4 feet.\n\n* WHERE...Massachusetts Bay and Ipswich Bay.\n\n* WHEN...Until 4 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWBOX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KBOX 111755"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY IN EFFECT UNTIL 4 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.EXB.KBOX.SC.Y.0116.000000T0000Z-261212T2100Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T16:00:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.161af62c8b24ed683a5f96964942e4396b2cdbba.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.161af62c8b24ed683a5f96964942e4396b2cdbba.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.161af62c8b24ed683a5f96964942e4396b2cdbba.001.1",
+                "areaDesc": "Coastal Waters from Eastport, ME to Schoodic Point, ME out 25 NM; Coastal Waters from Schoodic Point, ME to Stonington, ME out 25 NM",
+                "geocode": {
+                    "SAME": [
+                        "073050",
+                        "073051"
+                    ],
+                    "UGC": [
+                        "ANZ050",
+                        "ANZ051"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ050",
+                    "https://api.weather.gov/zones/forecast/ANZ051"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.dd3cc47ab502a46e159dc4eacba5996d270dfe11.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.dd3cc47ab502a46e159dc4eacba5996d270dfe11.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T02:00:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T11:43:00-05:00",
+                "effective": "2026-12-11T11:43:00-05:00",
+                "onset": "2026-12-11T11:43:00-05:00",
+                "expires": "2026-12-12T03:00:00-05:00",
+                "ends": "2026-12-12T19:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Caribou ME",
+                "headline": "Small Craft Advisory issued December 11 at 11:43AM EST until December 12 at 7:00PM EST by NWS Caribou ME",
+                "description": "* WHAT...Northwest winds 10 to 20 kt with gusts up to 30 kt and\nseas 3 to 6 ft.\n\n* WHERE...Coastal Waters from Eastport, ME to Schoodic Point, ME\nout 25 NM and Coastal Waters from Schoodic Point, ME to\nStonington, ME out 25 NM.\n\n* WHEN...Until 7 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWCAR"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KCAR 111643"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KCAR.SC.Y.0098.000000T0000Z-261213T0000Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T19:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c49d22a180adec81b9789d32576aea991d8e0c19.001.1,2026-12-10T15:04:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.003.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.003.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.003.1",
+                "areaDesc": "Chesapeake Bay from Smith Point to Windmill Point VA; Chesapeake Bay from Windmill Point to New Point Comfort VA",
+                "geocode": {
+                    "SAME": [
+                        "073630",
+                        "073631"
+                    ],
+                    "UGC": [
+                        "ANZ630",
+                        "ANZ631"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ630",
+                    "https://api.weather.gov/zones/forecast/ANZ631"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.003.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.003.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.003.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.003.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T07:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 12 at 7:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 20 to 25 kt with gusts up to 30 kt and\nwaves 3 to 4 ft expected.\n\n* WHERE...Chesapeake Bay from Smith Point to Windmill Point VA\nand Chesapeake Bay from Windmill Point to New Point Comfort VA.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T1200Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T07:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.003.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.003.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.003.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.003.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.003.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.008.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.008.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.008.1",
+                "areaDesc": "Coastal waters from Fenwick Island DE to Chincoteague VA out 20 NM; Coastal waters from Chincoteague to Parramore Island VA out 20 NM; Coastal waters from Parramore Island to Cape Charles Light VA out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073650",
+                        "073652",
+                        "073654"
+                    ],
+                    "UGC": [
+                        "ANZ650",
+                        "ANZ652",
+                        "ANZ654"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ650",
+                    "https://api.weather.gov/zones/forecast/ANZ652",
+                    "https://api.weather.gov/zones/forecast/ANZ654"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.008.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.008.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.008.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.008.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T07:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 12 at 7:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 20 to 25 kt with gusts up to 30 kt and\nseas 4 to 6 ft expected.\n\n* WHERE...Coastal waters from Fenwick Island DE to Chincoteague\nVA out 20 NM, Coastal waters from Chincoteague to Parramore\nIsland VA out 20 NM and Coastal waters from Parramore Island\nto Cape Charles Light VA out 20 NM.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T1200Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T07:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.008.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.008.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.008.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.008.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.008.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.009.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.009.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.009.1",
+                "areaDesc": "Coastal Waters from Cape Charles Light to Virginia-North Carolina border out 20 NM; Coastal waters from NC VA border to Currituck Beach Light NC out 20 NM",
+                "geocode": {
+                    "SAME": [
+                        "073656",
+                        "073658"
+                    ],
+                    "UGC": [
+                        "ANZ656",
+                        "ANZ658"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ656",
+                    "https://api.weather.gov/zones/forecast/ANZ658"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.009.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.009.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.009.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.009.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T07:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 12 at 7:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 20 to 25 kt with gusts up to 30 kt and\nseas 4 to 6 ft expected.\n\n* WHERE...Coastal Waters from Cape Charles Light to Virginia-\nNorth Carolina border out 20 NM and Coastal waters from NC VA\nborder to Currituck Beach Light NC out 20 NM.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T1200Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T07:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.009.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.009.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.009.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.009.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.009.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.005.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.005.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.005.1",
+                "areaDesc": "Rappahannock River from Urbanna to Windmill Point; York River; James River from Jamestown to the James River Bridge",
+                "geocode": {
+                    "SAME": [
+                        "073635",
+                        "073636",
+                        "073637"
+                    ],
+                    "UGC": [
+                        "ANZ635",
+                        "ANZ636",
+                        "ANZ637"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ635",
+                    "https://api.weather.gov/zones/forecast/ANZ636",
+                    "https://api.weather.gov/zones/forecast/ANZ637"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.005.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.005.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.005.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.005.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-11T22:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 11 at 10:00PM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 15 to 20 kt with gusts up to 25 kt and\nwaves 2 to 3 ft expected.\n\n* WHERE...Rappahannock River from Urbanna to Windmill Point,\nYork River and James River from Jamestown to the James River\nBridge.\n\n* WHEN...Until 10 PM EST this evening.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 10 PM EST THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T0300Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-11T22:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.005.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.005.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.005.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.005.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.005.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.004.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.004.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.004.1",
+                "areaDesc": "Chesapeake Bay from New Point Comfort to Little Creek VA; Chesapeake Bay from Little Creek VA to Cape Henry VA including the Chesapeake Bay Bridge Tunnel",
+                "geocode": {
+                    "SAME": [
+                        "073632",
+                        "073634"
+                    ],
+                    "UGC": [
+                        "ANZ632",
+                        "ANZ634"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ632",
+                    "https://api.weather.gov/zones/forecast/ANZ634"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.004.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.004.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.004.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.004.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T07:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 12 at 7:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 20 to 25 kt with gusts up to 30 kt and\nwaves 3 to 5 ft expected.\n\n* WHERE...Chesapeake Bay from New Point Comfort to Little Creek\nVA and Chesapeake Bay from Little Creek VA to Cape Henry VA\nincluding the Chesapeake Bay Bridge Tunnel.\n\n* WHEN...Until 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 7 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T1200Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T07:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.004.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.004.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.004.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.004.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.004.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.002.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.002.1",
+                "areaDesc": "Waters from Fenwick Island DE to Chintoteague VA from 20 to 60 NM; Waters from Chincoteague VA to Parramore Island VA from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "073680",
+                        "073682"
+                    ],
+                    "UGC": [
+                        "ANZ680",
+                        "ANZ682"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ680",
+                    "https://api.weather.gov/zones/forecast/ANZ682"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T04:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Gale Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Gale Warning issued December 11 at 10:28AM EST until December 12 at 4:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 30 kt with gusts up to 40 kt and seas 6\nto 9 ft expected.\n\n* WHERE...Waters from Fenwick Island DE to Chintoteague VA from\n20 to 60 NM and Waters from Chincoteague VA to Parramore\nIsland VA from 20 to 60 NM.\n\n* WHEN...Until 4 AM EST Saturday.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
+                "instruction": "Mariners should alter plans to avoid these hazardous conditions.\nRemain in port, seek safe harbor, alter course, and/or secure the\nvessel for hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "GALE WARNING REMAINS IN EFFECT UNTIL 4 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.GL.W.0026.000000T0000Z-261212T0900Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T04:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.002.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.002.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.001.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.002.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.002.2,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "GLW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.001.1",
+                "areaDesc": "Waters from Parramore Island VA to Cape Charles Light VA from 20 to 60 NM; Waters from Cape Charles Light to Virginia - North Carolina Border from 20 to 60 NM; Waters from NC VA border to Currituck Beach Light NC from 20 to 60 NM",
+                "geocode": {
+                    "SAME": [
+                        "073684",
+                        "073686",
+                        "073688"
+                    ],
+                    "UGC": [
+                        "ANZ684",
+                        "ANZ686",
+                        "ANZ688"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ684",
+                    "https://api.weather.gov/zones/forecast/ANZ686",
+                    "https://api.weather.gov/zones/forecast/ANZ688"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T01:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Moderate",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Gale Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Gale Warning issued December 11 at 10:28AM EST until December 12 at 1:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 30 kt with gusts up to 40 kt and seas 6\nto 9 ft expected.\n\n* WHERE...Waters from Parramore Island VA to Cape Charles Light\nVA from 20 to 60 NM, Waters from Cape Charles Light to\nVirginia  -North Carolina Border from 20 to 60 NM and Waters\nfrom NC VA border to Currituck Beach Light NC from 20 to 60\nNM.\n\n* WHEN...Until 1 AM EST Saturday.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
+                "instruction": "Mariners should alter plans to avoid these hazardous conditions.\nRemain in port, seek safe harbor, alter course, and/or secure the\nvessel for hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "GALE WARNING REMAINS IN EFFECT UNTIL 1 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.GL.W.0026.000000T0000Z-261212T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T01:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.001.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.001.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.002.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.001.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.001.2,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "GLW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.006.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.006.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.006.1",
+                "areaDesc": "James River from JRB to HRBT, Including the Elizabeth River",
+                "geocode": {
+                    "SAME": [
+                        "073639"
+                    ],
+                    "UGC": [
+                        "ANZ639"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ639"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.006.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.006.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.006.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.006.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-12T01:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 12 at 1:00AM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 20 kt with gusts up to 30 kt and waves\n2 to 3 ft expected.\n\n* WHERE...James River from JRB to HRBT, Including the Elizabeth\nRiver.\n\n* WHEN...Until 1 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 1 AM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T0600Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T01:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.006.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.006.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.006.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.006.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.006.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.007.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.007.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.78b3245c118d380f784796fcf56dedd9aa566aec.007.1",
+                "areaDesc": "Currituck Sound",
+                "geocode": {
+                    "SAME": [
+                        "073633"
+                    ],
+                    "UGC": [
+                        "ANZ633"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ633"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.007.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.d78c2588d7ac7ae59f8ee4eec94a13e834884199.007.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T05:11:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.007.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.770f23f101594f6d34d5619291f77c7e768bc560.007.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-11T07:28:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T10:28:00-05:00",
+                "effective": "2026-12-11T10:28:00-05:00",
+                "onset": "2026-12-11T10:28:00-05:00",
+                "expires": "2026-12-11T18:00:00-05:00",
+                "ends": "2026-12-11T22:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Wakefield VA",
+                "headline": "Small Craft Advisory issued December 11 at 10:28AM EST until December 11 at 10:00PM EST by NWS Wakefield VA",
+                "description": "* WHAT...Northwest winds 15 to 20 kt with gusts up to 25 kt and\nwaves around 2 ft expected.\n\n* WHERE...Currituck Sound.\n\n* WHEN...Until 10 PM EST this evening.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWAKQ"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KAKQ 111528"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT UNTIL 10 PM EST THIS EVENING"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KAKQ.SC.Y.0120.000000T0000Z-261212T0300Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-11T22:00:00-05:00"
+                    ],
+                    "expiredReferences": [
+                        "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.99bc7f1205a87a0170e8d04fb261e9a4a8d64fb5.007.1,2026-12-10T21:57:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3bc901d8b64c66782e183103d5a98eeba639d6b2.007.1,2026-12-10T16:47:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c228d09d8c0176088ce389f171ed6a8be4011e80.007.1,2026-12-10T13:19:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.3f9c10c59de0a410e867baffd90c6fd061e617d9.007.1,2026-12-10T04:41:00-05:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2f2953cf674c45c9b24fb9be25255c92bb55e97d.007.1,2026-12-10T01:02:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.963063faa84e6c39c13d3c58abb79b10352d989e.001.1",
+            "type": "Feature",
+            "geometry": null,
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.963063faa84e6c39c13d3c58abb79b10352d989e.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.963063faa84e6c39c13d3c58abb79b10352d989e.001.1",
+                "areaDesc": "Coastal Waters from Stonington, ME to Port Clyde, ME out 25 NM; Coastal Waters from Port Clyde, ME to Cape Elizabeth, ME out 25 NM; Coastal Waters from Cape Elizabeth, ME to Merrimack River, MA out 25 NM",
+                "geocode": {
+                    "SAME": [
+                        "073150",
+                        "073152",
+                        "073154"
+                    ],
+                    "UGC": [
+                        "ANZ150",
+                        "ANZ152",
+                        "ANZ154"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/forecast/ANZ150",
+                    "https://api.weather.gov/zones/forecast/ANZ152",
+                    "https://api.weather.gov/zones/forecast/ANZ154"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.bb8464215ffff7b9cb06492e4e113697fc404f9a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.bb8464215ffff7b9cb06492e4e113697fc404f9a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-10T15:12:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-11T02:33:00-05:00",
+                "effective": "2026-12-11T02:33:00-05:00",
+                "onset": "2026-12-11T07:00:00-05:00",
+                "expires": "2026-12-11T16:45:00-05:00",
+                "ends": "2026-12-12T19:00:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Likely",
+                "urgency": "Expected",
+                "event": "Small Craft Advisory",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Gray ME",
+                "headline": "Small Craft Advisory issued December 11 at 2:33AM EST until December 12 at 7:00PM EST by NWS Gray ME",
+                "description": "* WHAT...Northwest winds 10 to 20 kt with gusts up to 25 kt and\nseas 2 to 5 ft expected.\n\n* WHERE...Coastal Waters from Stonington, ME to Port Clyde, ME\nout 25 NM, Coastal Waters from Port Clyde, ME to Cape\nElizabeth, ME out 25 NM and Coastal Waters from Cape\nElizabeth, ME to Merrimack River, MA out 25 NM.\n\n* WHEN...From 7 AM this morning to 7 PM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+                "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+                "response": "Avoid",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "MWWGYX"
+                    ],
+                    "WMOidentifier": [
+                        "WHUS71 KGYX 110733"
+                    ],
+                    "NWSheadline": [
+                        "SMALL CRAFT ADVISORY REMAINS IN EFFECT FROM 7 AM THIS MORNING TO 7 PM EST SATURDAY"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KGYX.SC.Y.0098.261211T1200Z-261213T0000Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-12T19:00:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "NWS"
+                    ],
+                    "NationalWeatherService": [
+                        "SCY"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories for Northwest N. Atlantic Ocean",
+    "updated": "2026-12-11T18:35:53+00:00"
+}

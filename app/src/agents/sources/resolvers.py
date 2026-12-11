@@ -8,9 +8,13 @@ Three ways exist so far:
   country    the outline kept in this repository for the country the
              record names, by a code or by the source's own name for it
   coverage   the whole of the source's coverage: every outline it lists
+  zones      the record's own geometry if it draws one, and otherwise every
+             Weather Service zone it names, as one area (ADR 0043)
 
-The other joins with the first source that needs it: the source's own
-geometry service.
+A zone is looked up in the outlines kept in this repository. One that is not
+kept is fetched by the adapter before the records are placed, and added to
+the outlines for that answer: the fetch is the source's own geometry
+service, and resolving here stays the same for both.
 
 A record whose area cannot be resolved is not dropped. The answer would look
 whole, and the record dropped might be the warning. Unresolved is raised, and
@@ -61,6 +65,8 @@ def place(
     """
     if mapping.area == "coverage":
         return _whole(coverage, outlines)
+    if mapping.area == "zones":
+        return _zones(mapping, fields, geometry, outlines)
     if mapping.area != "country":
         return resolve(mapping.area, {"geometry": geometry})
     if mapping.code is None:
@@ -90,6 +96,34 @@ def _whole(coverage: Coverage | None, outlines: Outlines | None) -> Mapping[str,
         if outline is None:
             raise ValueError(f"no outline is kept for {code}, which the source covers")
         parts.extend(outline["coordinates"])
+    return {"type": "MultiPolygon", "coordinates": parts}
+
+
+def zones_named(mapping: FieldMap, fields: Mapping[str, Any], geometry: Any) -> tuple[str, ...]:
+    """The zones a record is placed on: none if it draws its own area.
+    Raises Unresolved if it does neither."""
+    if mapping.zones is None:
+        raise ValueError("a record placed by zones needs the field that holds them")
+    if geometry is not None:
+        return ()
+    named = fields.get(mapping.zones)
+    if not isinstance(named, list | tuple) or not named or not all(isinstance(one, str) for one in named):
+        raise Unresolved("the record draws no area and names no zone")
+    return tuple(named)
+
+
+def _zones(mapping: FieldMap, fields: Mapping[str, Any], geometry: Any, outlines: Outlines | None) -> dict[str, Any]:
+    named = zones_named(mapping, fields, geometry)
+    if not named:
+        return _own(geometry)
+    if outlines is None:
+        raise ValueError("a record placed by zones needs the outlines, and none were given")
+    parts: list[Any] = []
+    for zone in named:
+        outline = outlines.get(zone)
+        if outline is None:
+            raise Unresolved(f"no outline is kept or was fetched for {zone}")
+        parts.extend(part for part in outline["coordinates"] if part not in parts)
     return {"type": "MultiPolygon", "coordinates": parts}
 
 

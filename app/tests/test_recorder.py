@@ -16,7 +16,7 @@ import pytest
 
 from agents.sources import recorder
 from agents.sources.client import Client
-from agents.sources.outlines import Outlines
+from agents.sources.outlines import ZONE_KINDS, Outlines
 from agents.sources.recorder import Recording
 from agents.sources.registry import Registry, Source
 from support import START, FakeTime, run
@@ -212,6 +212,13 @@ def test_every_committed_recording_answers_a_request_its_entry_would_make(
         if access.query.countries is not None:
             # Asked by country: the address, then the source's name for one.
             addresses = tuple(f"{access.addresses[0]}/{name}" for name in outlines.names(access.query.countries))
+        if access.query.zones is not None and one.address.startswith(f"{access.query.zones.address}/"):
+            # The outline of a zone that is not kept is asked for with nothing more (ADR 0043).
+            assert one.address.removeprefix(f"{access.query.zones.address}/").partition("/")[0] in ZONE_KINDS
+            assert one.parameters == {}
+            assert urlsplit(one.address).hostname in access.hosts
+            assert one.status == 200
+            continue
         assert one.address in addresses, f"{one.source}/{one.name}"
         assert urlsplit(one.address).hostname in access.hosts
         assert one.status == 200

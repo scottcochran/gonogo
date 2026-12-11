@@ -24,7 +24,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Proposed |
 | [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Accepted |
 | [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Accepted |
-| [0021](0021-source-registry.md) | Source registry: one spec per source | Accepted |
+| [0021](0021-source-registry.md) | Source registry: one spec per source | Accepted; placing on a weather zone narrowed by 0043 |
 | [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Accepted |
 | [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Accepted |
 | [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Proposed |
@@ -46,6 +46,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Proposed |
 | [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Proposed |
 | [0042](0042-the-project-is-named-gonogo.md) | The project is named gonogo | Accepted |
+| [0043](0043-weather-zone-outlines-kept-in-the-repository.md) | Weather zone outlines kept in the repository | Accepted |
 
 ## How the decisions fit together
 
@@ -54,7 +55,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Application.** 0009 to 0011: the app, its state and its model.
 - **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation.
 - **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).
-- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history.
+- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
 - **Repository.** 0041: the licences the work is offered under. 0042: its name, and every place the name is written.

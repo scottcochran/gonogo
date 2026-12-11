@@ -27,7 +27,7 @@ from agents.sources.fieldmap import map_record
 from agents.sources.mappers import MAPPERS
 from agents.sources.outlines import Outlines
 from agents.sources.question import Window, box_around
-from agents.sources.reached import NotUnderstood
+from agents.sources.reached import NotReached, NotUnderstood
 from agents.sources.registry import Access, FieldMap, Query, Source
 from agents.sources.resolvers import place
 from agents.sources.touches import touching
@@ -67,9 +67,14 @@ def mapping_of(source: Source) -> FieldMap:
     return source.mapping
 
 
-def named(source: Source, adapter: str, envelope: Mapping[str, Any], window: Window) -> tuple[str, dict[str, str]]:
-    """The one address and the parameters of a request whose box and span of
-    time go in parameters the entry names."""
+def named(
+    source: Source, adapter: str, envelope: Mapping[str, Any], window: Window, outlines: Outlines | None = None
+) -> tuple[str, dict[str, str]]:
+    """The one address and the parameters of a request whose box, zones and
+    span of time go in parameters the entry names.
+
+    Raises NotReached for a source asked by zones and an envelope that
+    touches none: nothing can be asked, so nothing was said."""
     access, query = entry(source, adapter)
     if len(access.addresses) != 1:
         raise ValueError(f"{source.id} has {len(access.addresses)} addresses; the {adapter} adapter asks one")
@@ -82,6 +87,15 @@ def named(source: Source, adapter: str, envelope: Mapping[str, Any], window: Win
         parameters[query.box.south] = degrees(box.south)
         parameters[query.box.east] = degrees(box.east)
         parameters[query.box.north] = degrees(box.north)
+    elif access.area == "zones":
+        if query.zones is None:
+            raise ValueError(f"{source.id} is asked by zones and names no parameter for them")
+        if outlines is None:
+            raise ValueError(f"{source.id} is asked by zones, which needs the outlines, and none were given")
+        areas = sorted({zone.partition("/")[2][:2] for zone in outlines.zones_touching(envelope)})
+        if not areas:
+            raise NotReached("the envelope touches no zone this source is asked about")
+        parameters[query.zones.parameter] = ",".join(areas)
     elif access.area != "none":
         raise ValueError(f"{source.id} is asked by {access.area}; the {adapter} adapter cannot yet")
     if query.window is not None:
@@ -192,14 +206,15 @@ def answer(source: Source, pages: Sequence[Page], envelope: Mapping[str, Any] | 
     """Every page of an answer, as the answer. Its time is the oldest
     page's: no part of it is newer than that.
 
-    A source that is not asked about an area answers with everything. Given
-    the envelope, the records about somewhere else are set aside here, and
-    counted (ADR 0022). An answer that is whole and has nothing left is the
+    A source that is not asked about an area answers with everything, and
+    one asked by zones with everything in their states and marine areas.
+    Given the envelope, the records about somewhere else are set aside here,
+    and counted (ADR 0022, 0043). An answer that is whole and has nothing left is the
     source saying there is nothing in the envelope.
     """
     findings = tuple(finding for one in pages for finding in one.findings)
     set_aside = 0
-    if envelope is not None and source.access is not None and source.access.area == "none":
+    if envelope is not None and source.access is not None and source.access.area in ("none", "zones"):
         touches = touching(envelope)
         kept = tuple(finding for finding in findings if touches(finding["area"]["geometry"]))
         set_aside, findings = len(findings) - len(kept), kept
