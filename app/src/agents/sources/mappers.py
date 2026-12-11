@@ -133,7 +133,44 @@ def river_gauges(record: Mapping[str, Any], geometry: Any) -> Prepared:
     return fields, {"type": "Point", "coordinates": [longitude, latitude]}
 
 
+def ca_travel_advice(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One country's advice from Global Affairs Canada.
+
+    The words, the page and the time are inside other fields. The level is a
+    number from 0 to 3, and a flag says that some region of the country has
+    advice of its own. The file gives neither that region nor its level, so
+    the two are written as one value, such as "1" or "1-regional", and the
+    entry's table decides what each means.
+    """
+    code = record.get("country-iso")
+    english = record.get("eng")
+    english = english if isinstance(english, Mapping) else {}
+    name = _first(english, "name") or record.get("country-eng")
+    if not isinstance(name, str) or not name.strip():
+        raise NotUnderstood(f"the advice for {code!r} names no country")
+    slug = english.get("url-slug")
+    if not isinstance(slug, str) or not slug or not all(part.isalnum() for part in slug.split("-")):
+        raise NotUnderstood(f"the advice for {name} has no page")
+    words = english.get("advisory-text")
+    state = record.get("advisory-state")
+    level = None
+    if isinstance(state, int) and not isinstance(state, bool):
+        level = f"{state}-regional" if record.get("has-regional-advisory") == 1 else str(state)
+    published = record.get("date-published")
+    seconds = _number(published.get("timestamp")) if isinstance(published, Mapping) else None
+    fields = {
+        "code": code,
+        "name": name,
+        "level": level,
+        "headline": f"{name.strip()}: {words.strip()}" if isinstance(words, str) and words.strip() else None,
+        "link": f"https://travel.gc.ca/destinations/{slug}",
+        "published": seconds * 1000 if seconds is not None else None,
+    }
+    return fields, geometry
+
+
 MAPPERS: Mapping[str, Mapper] = {
+    "ca-travel-advice": ca_travel_advice,
     "us-nifc-wildfires": wildfires,
     "us-nws-river-gauges": river_gauges,
 }

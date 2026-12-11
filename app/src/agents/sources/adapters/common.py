@@ -25,10 +25,12 @@ from agents.sources.clock import stamp
 from agents.sources.fetch import Fetched
 from agents.sources.fieldmap import map_record
 from agents.sources.mappers import MAPPERS
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window, box_around
 from agents.sources.reached import NotUnderstood
 from agents.sources.registry import Access, FieldMap, Query, Source
-from agents.sources.resolvers import resolve
+from agents.sources.resolvers import place
+from agents.sources.touches import touching
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,9 +123,11 @@ def page(
     *,
     first: int = 1,
     more: bool = False,
+    outlines: Outlines | None = None,
 ) -> Page:
     """One response's records as candidates. `first` is the number of its
-    first record within the whole answer: it names each finding."""
+    first record within the whole answer: it names each finding. `outlines`
+    are needed only by a source that names a country and draws nothing."""
     mapping = mapping_of(source)
     findings: list[Mapping[str, Any]] = []
     unknown: list[str] = []
@@ -131,7 +135,7 @@ def page(
         if mapping.mapper is not None:
             record, geometry = MAPPERS[mapping.mapper](record, geometry)
         mapped = map_record(mapping, record)
-        area: dict[str, Any] = {"geometry": resolve(mapping.area, {"geometry": geometry})}
+        area: dict[str, Any] = {"geometry": place(mapping, record, geometry, outlines)}
         if mapped.name is not None:
             area = {"name": mapped.name, **area}
         findings.append(
@@ -154,10 +158,21 @@ def page(
     return Page(fetched=fetched.response.fetched, findings=tuple(findings), unknown=tuple(unknown), more=more)
 
 
-def answer(source: Source, pages: Sequence[Page]) -> Answer:
+def answer(source: Source, pages: Sequence[Page], envelope: Mapping[str, Any] | None = None) -> Answer:
     """Every page of an answer, as the answer. Its time is the oldest
-    page's: no part of it is newer than that."""
+    page's: no part of it is newer than that.
+
+    A source that is not asked about an area answers with everything. Given
+    the envelope, the records about somewhere else are set aside here, and
+    counted (ADR 0022). An answer that is whole and has nothing left is the
+    source saying there is nothing in the envelope.
+    """
     findings = tuple(finding for one in pages for finding in one.findings)
+    set_aside = 0
+    if envelope is not None and source.access is not None and source.access.area == "none":
+        touches = touching(envelope)
+        kept = tuple(finding for finding in findings if touches(finding["area"]["geometry"]))
+        set_aside, findings = len(findings) - len(kept), kept
     return Answer(
         source=source.id,
         reached=True,
@@ -166,6 +181,7 @@ def answer(source: Source, pages: Sequence[Page]) -> Answer:
         nothing=not findings,
         unknown=tuple(missed for one in pages for missed in one.unknown),
         problem=None,
+        set_aside=set_aside,
     )
 
 

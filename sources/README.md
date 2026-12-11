@@ -180,7 +180,8 @@ A part is filled in one of four ways.
 | Field | Holds |
 | --- | --- |
 | `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` pattern: the list of records is there, and empty |
-| `area` | How a record is placed. `geometry`: by the outline or the point the record carries |
+| `area` | How a record is placed. `geometry`: by the outline or the point the record carries. `country`: by the outline kept in [`shapes/`](shapes/README.md) for the country the record names |
+| `code` | For `area: country`: the field that holds the country's code, and the code list the source uses |
 | `records` | For the `json` pattern only: the property of the answer that holds the list of records |
 | `mapper` | The named mapper that prepares each record first. Optional |
 | `name` | The field that names the place. Optional |
@@ -197,6 +198,10 @@ A part is filled in one of four ways.
 | --- | --- |
 | `us-nifc-wildfires` | Its two layers name the same facts differently, and neither gives a fire words or a page of its own |
 | `us-nws-river-gauges` | The flood category is inside other fields, and the position is two numbers |
+
+**A record that names a country is placed by its outline.** The outlines are in [`shapes/`](shapes/README.md), from Natural Earth. A record whose code has no outline cannot be placed, and the source is not reached. So a test requires every code in a recording to have one.
+
+**A source that answers with everything has the rest set aside.** A source with `area: none` is sent no area. The adapter keeps the records whose area shares a point with the envelope, and counts the others. An answer that is whole and has none left is the source saying there is nothing there.
 
 **A row may give `Unknown`.** A value the source uses to say it has nothing to say, such as a gauge with no flood stage, is written as a row to `Unknown`. That is the entry saying so, and is not counted as a value with no row.
 
@@ -271,13 +276,16 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**Three sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
+**Four sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
 
 | Source | Adapter | Tested on |
 | --- | --- | --- |
 | `us-usgs-earthquakes` | `geojson` | A recording |
 | `us-nws-river-gauges` | `json` | A recording |
 | `us-nifc-wildfires` | `arcgis`, two layers, in pages | A response written by hand: its licence does not allow a recording |
+| `ca-travel-advice` | `json`, every country in one file, each placed by its outline | A recording |
+
+**Canada's file flags a region with advice of its own, and says no more.** It gives neither the region nor its level. A country with the flag is put one level above its number. That was 63 of 230 countries on 2026-12-11.
 
 **Most river gauges say nothing about flooding.** Of the 19 gauges recorded around Minneapolis, 10 have no flood stage defined and 2 had no current reading. Each is a finding of `Unknown` severity, which leaves a plan near it unsettled.
 
@@ -285,13 +293,14 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hurricane source waits for a storm.** `us-nhc-outlooks` held no storm when it was asked, so no record of one has been seen.
 
-**The other 18 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+**The other 17 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
 
 | To come | With |
 | --- | --- |
 | The `xml` adapter | The first feed source |
 | The parameters that carry a point, or the codes of states and countries | The first source asked that way |
-| Ways to place a record other than its own geometry: zone codes, a place name | The first source whose records carry no outline |
+| Ways to place a record other than its own geometry or its country: a forecast zone, a state, the source's whole coverage | The first source that needs each |
+| A code list other than ISO 3166-1 alpha-2, such as the United Kingdom's own names for countries | The first source that uses one |
 | Pages for a pattern other than `arcgis`, and a span of time for `arcgis` | The first source that needs one |
 | A river gauge's forecast category | A change to its mapper |
 

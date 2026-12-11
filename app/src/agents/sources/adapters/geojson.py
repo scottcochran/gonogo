@@ -35,6 +35,7 @@ from typing import Any
 from agents.sources.adapters import common
 from agents.sources.answer import Answer, not_reached
 from agents.sources.fetch import Fetched, Fetcher
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.reached import NotReached
 from agents.sources.registry import Source
@@ -52,21 +53,28 @@ def request(source: Source, envelope: Mapping[str, Any], window: Window) -> tupl
     return common.named(source, ADAPTER, envelope, window)
 
 
-def read(source: Source, fetched: Fetched) -> Answer:
+def read(
+    source: Source, fetched: Fetched, envelope: Mapping[str, Any] | None = None, outlines: Outlines | None = None
+) -> Answer:
     """Read one response as the source's answer. Raises NotReached, or one of
-    its kinds, if it is not one."""
+    its kinds, if it is not one. Given the envelope, the records of a source
+    that answers with everything are set aside where they are about
+    somewhere else."""
     mapping = common.mapping_of(source)
     if mapping.nothing != "no-features":
         raise ValueError(f"{source.id}: the {ADAPTER} adapter does not know an empty answer named {mapping.nothing}")
     listed = common.features(common.parsed(fetched))
-    return common.answer(source, [common.page(source, common.of_features(listed), fetched)])
+    return common.answer(
+        source, [common.page(source, common.of_features(listed), fetched, outlines=outlines)], envelope
+    )
 
 
 class GeoJSON:
     """Asks sources of the "geojson" pattern, through a fetcher."""
 
-    def __init__(self, fetcher: Fetcher) -> None:
+    def __init__(self, fetcher: Fetcher, outlines: Outlines | None = None) -> None:
         self._fetcher = fetcher
+        self._outlines = outlines
 
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer:
         """Ask a source about an envelope and a span of time.
@@ -76,6 +84,8 @@ class GeoJSON:
         """
         address, parameters = request(source, envelope, window)
         try:
-            return await self._fetcher.fetch(source, address, parameters, "json", lambda fetched: read(source, fetched))
+            return await self._fetcher.fetch(
+                source, address, parameters, "json", lambda fetched: read(source, fetched, envelope, self._outlines)
+            )
         except NotReached as error:
             return not_reached(source.id, common.problem(error))

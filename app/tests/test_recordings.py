@@ -19,6 +19,7 @@ import pytest
 
 from agents.sources import recorder
 from agents.sources.adapters.choose import ADAPTERS, adapter_for
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.registry import Registry
 from support import WEEK, Checker, ask, box
@@ -29,6 +30,9 @@ FLORIDA = box(-83, 27, -80, 29)
 # What each committed case was asked: the envelope and the span of time. The
 # first case of a source has records, and the second has none.
 QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], Window]]] = {
+    # One file holds every country. Portugal and Spain touch the first box,
+    # and the second is in the middle of the Atlantic.
+    "ca-travel-advice": ((box(-9.5, 36.5, -6.5, 40), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-nifc-wildfires": ((box(-108, 37, -104, 40), WEEK), (FLORIDA, WEEK)),
     "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-usgs-earthquakes": (
@@ -53,10 +57,10 @@ def test_every_committed_response_belongs_to_a_source_that_is_read(held: tuple[r
 
 @pytest.mark.parametrize("source_id", sorted(QUESTIONS))
 def test_an_answer_with_records_is_whole_and_valid_and_every_value_has_a_row(
-    registry: Registry, held: tuple[recorder.Recording, ...], checker: Checker, source_id: str
+    registry: Registry, held: tuple[recorder.Recording, ...], checker: Checker, outlines: Outlines, source_id: str
 ) -> None:
     envelope, window = QUESTIONS[source_id][0]
-    answer = ask(registry[source_id], recorder.replay(held), envelope, window)
+    answer = ask(registry[source_id], recorder.replay(held), envelope, window, outlines=outlines)
     assert answer.reached, answer.problem
     assert answer.findings
     assert not answer.nothing
@@ -69,10 +73,10 @@ def test_an_answer_with_records_is_whole_and_valid_and_every_value_has_a_row(
 
 @pytest.mark.parametrize("source_id", sorted(QUESTIONS))
 def test_an_answer_with_no_record_is_the_source_saying_there_is_nothing(
-    registry: Registry, held: tuple[recorder.Recording, ...], source_id: str
+    registry: Registry, held: tuple[recorder.Recording, ...], outlines: Outlines, source_id: str
 ) -> None:
     envelope, window = QUESTIONS[source_id][1]
-    answer = ask(registry[source_id], recorder.replay(held), envelope, window)
+    answer = ask(registry[source_id], recorder.replay(held), envelope, window, outlines=outlines)
     assert answer.reached, answer.problem
     assert answer.nothing
     assert answer.findings == ()

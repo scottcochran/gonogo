@@ -673,6 +673,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         expires=TimeField(field="ends", format="epoch-ms"),
         records=None,
         mapper=None,
+        code=None,
     )
 
 
@@ -878,7 +879,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "  area: geometry\n",
             "  area: county-codes\n",
-            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry']",
+            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry', 'country']",
             id="a resolver that does not exist",
         ),
         pytest.param(
@@ -925,6 +926,9 @@ OWN_SHAPE = (
     .replace("  area: geometry\n", "  area: geometry\n  records: alerts\n")
     .replace("    time: epoch-ms\n  expires:", "    time: rfc3339\n  expires:")
 )
+COUNTRIES = OWN_SHAPE.replace(
+    "  area: geometry\n", "  area: country\n  code:\n    field: iso\n    list: iso-3166-1-alpha-2\n"
+)
 
 
 def test_a_feature_service_gives_a_page_size_and_names_no_box(tmp_path: Path, source_schema: Path) -> None:
@@ -949,6 +953,20 @@ def test_json_of_the_sources_own_shape_names_its_list_of_records(tmp_path: Path,
     assert mapping is not None
     assert (mapping.records, mapping.nothing, mapping.mapper) == ("alerts", "no-records", None)
     assert mapping.issued == TimeField(field="sent", format="rfc3339")
+
+
+def test_a_record_placed_by_a_country_names_the_field_that_holds_its_code(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, COUNTRIES)
+    mapping = load_registry(tmp_path, source_schema)["test-alerts"].mapping
+    assert mapping is not None
+    assert (mapping.area, mapping.code) == ("country", "iso")
+
+
+def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, READ.replace("  area: box\n" + QUERY, "  area: none\n  query: {}\n"))
+    access = load_registry(tmp_path, source_schema)["test-alerts"].access
+    assert access is not None
+    assert access.query == Query(fixed={}, box=None, window=None, page_size=None)
 
 
 @pytest.mark.parametrize(
@@ -988,6 +1006,27 @@ def test_json_of_the_sources_own_shape_names_its_list_of_records(tmp_path: Path,
             "  nothing: no-features\n",
             ["/mapping/nothing: 'no-records' was expected"],
             id="json that says nothing as a feature collection does",
+        ),
+        pytest.param(
+            COUNTRIES,
+            "  code:\n    field: iso\n    list: iso-3166-1-alpha-2\n",
+            "",
+            ["/mapping: 'code' is a required property"],
+            id="placed by a country, and no field for its code",
+        ),
+        pytest.param(
+            COUNTRIES,
+            "    list: iso-3166-1-alpha-2\n",
+            "    list: fips-10-4\n",
+            ["/mapping/code/list: 'fips-10-4' is not one of ['iso-3166-1-alpha-2']"],
+            id="a code list with no outlines",
+        ),
+        pytest.param(
+            COUNTRIES,
+            "  area: country\n",
+            "  area: geometry\n",
+            ["/mapping: False schema does not allow {'field': 'iso'"],
+            id="a code for a record that draws itself",
         ),
         pytest.param(
             OWN_SHAPE,

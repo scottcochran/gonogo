@@ -26,7 +26,9 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from agents.sources.outlines import Outlines
 from agents.sources.reached import Unresolved
+from agents.sources.registry import FieldMap
 
 # How deep the lists of each type nest before a position is reached.
 _DEPTH = {"Point": 0, "LineString": 1, "Polygon": 2, "MultiPolygon": 3}
@@ -37,6 +39,29 @@ def resolve(way: str, feature: Mapping[str, Any]) -> dict[str, Any]:
     if way == "geometry":
         return _own(feature.get("geometry"))
     raise ValueError(f"no resolver is named {way}")
+
+
+def place(mapping: FieldMap, fields: Mapping[str, Any], geometry: Any, outlines: Outlines | None) -> Mapping[str, Any]:
+    """The area of one record, the way its entry names: its own geometry,
+    or the outline kept for the country its code names.
+
+    Raises Unresolved if the record cannot be placed. Raises ValueError if
+    the entry asks for outlines and the caller gave none: a fault in the
+    caller, not in the source.
+    """
+    if mapping.area != "country":
+        return resolve(mapping.area, {"geometry": geometry})
+    if mapping.code is None:
+        raise ValueError("a record placed by a country needs the field that holds its code")
+    if outlines is None:
+        raise ValueError("a record placed by a country needs the outlines, and none were given")
+    code = fields.get(mapping.code)
+    if not isinstance(code, str) or not code:
+        raise Unresolved("the record names no country")
+    outline = outlines.get(code)
+    if outline is None:
+        raise Unresolved(f"no outline is kept for {code}")
+    return outline
 
 
 def _own(geometry: Any) -> dict[str, Any]:
