@@ -1,6 +1,6 @@
 # 0044. Build the app locally before the rest of the sources
 
-- Status: Accepted
+- Status: Accepted. Where a local run's sources answer from is narrowed by [0045](0045-a-local-run-may-ask-the-live-sources.md): the live sources, by a switch
 - Date: 2026-12-11
 
 ## Context

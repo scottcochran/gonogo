@@ -1,6 +1,6 @@
 # 0009. LangGraph app shape: one image, api and worker roles
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 
 ## Context

@@ -260,10 +260,16 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "tokens_per_run"
+            "tokens_per_run",
+            "deadline_seconds"
           ],
           "properties": {
             "tokens_per_run": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "deadline_seconds": {
+              "description": "How long the sources have, from the start of the fan-out. A source that has not answered by then is unreachable (ADR 0018).",
               "type": "integer",
               "minimum": 1
             }

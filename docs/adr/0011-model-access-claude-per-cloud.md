@@ -29,7 +29,7 @@ Using each cloud's own endpoint means each cloud's workloads authenticate with t
 | Platform | Bedrock, in `us-east-2` | Vertex AI, region `global` | Foundry, in the Azure location |
 | Identity | EKS Pod Identity role for the `worker` service account, allowed `bedrock:InvokeModel*` on the chosen models | GKE Workload Identity, service account with `roles/aiplatform.user` | AKS Workload Identity, managed identity with the Foundry user role on the resource |
 
-**One model factory.** `app/` has one module that reads `MODEL_PROVIDER` (`bedrock`, `vertex`, `foundry`, `anthropic`) and the model ids from the environment and returns the chat model the graph uses. Nothing else in the app knows which cloud it runs in. The chart's per-cloud values set these variables.
+**One model factory.** `app/` has one module that reads `MODEL_PROVIDER` (`bedrock`, `vertex`, `foundry`, `anthropic`) and the model ids from the environment and returns the client the graph uses: one of the `anthropic` SDK's four clients, for the Anthropic API, Bedrock, Vertex AI and Foundry. There is no LangChain model layer between them and the graph. Nothing else in the app knows which cloud it runs in. The chart's per-cloud values set these variables.
 
 **Models.** The default for every agent is `claude-opus-5-5`, with `effort` set per agent role. The values file can name another model per role, for example a cheaper one for routing; that is a cost decision taken per role, with evaluation ([0040](0040-evaluation-scenarios-and-policy-tests.md)), not a default. The application's roles are listed in [0018](0018-assessment-graph.md). Model ids are written in each cloud's form in its values file.
 
