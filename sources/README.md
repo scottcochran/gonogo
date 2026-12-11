@@ -122,6 +122,10 @@ uv run --locked --script scripts/build-registry.py --check   # what scripts/chec
 
 The generated file is part of the policy digest. A change to a tier or a maximum age here is a change to policy, and is reviewed as one. A licence reading and a coverage are not in policy's copy: policy cannot do geometry, and the app reports whether each source covers a plan ([0029](../docs/adr/0029-source-requirements-policy.md)).
 
+## The app reads the files themselves
+
+The app reads every field, through [`app/src/agents/sources/registry.py`](../app/src/agents/sources/registry.py). It checks each file against the schema again when it starts, and refuses the whole registry if any file is wrong. It refuses two things the schema cannot see: a key written twice in one file, where YAML would keep the last without a sound, and a `read` day that is on no calendar. A test compares what the app reads with policy's copy.
+
 ## Adding or changing a source
 
 1. Read the source's terms. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.

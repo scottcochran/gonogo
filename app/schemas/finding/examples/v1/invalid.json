@@ -30,6 +30,13 @@
   {"name": "mapped-with-a-quote", "base": "alert-mapped.json", "set": {"/quote": "Flooding is possible."}, "rejects": ["not"], "at": "/quote"},
   {"name": "quote-blank", "base": "closure-extracted.json", "set": {"/quote": "   "}, "rejects": ["pattern"], "at": "/quote"},
 
+  {"name": "baseline-likely", "base": "baseline.json", "set": {"/certainty": "Likely"}, "rejects": ["anyOf"], "at": "/certainty",
+   "why": "What happened in past years is Possible at most (ADR 0025)."},
+  {"name": "baseline-observed", "base": "baseline.json", "set": {"/certainty": "Observed"}, "rejects": ["anyOf"], "at": "/certainty",
+   "why": "It was observed then. It is not observed now."},
+  {"name": "baseline-of-unknown-certainty", "base": "baseline.json", "set": {"/certainty": "Unknown"}, "rejects": ["anyOf"], "at": "/certainty",
+   "why": "Unknown has no place in the order, so it is not at most Possible (ADR 0019)."},
+
   {"name": "severity-not-a-cap-level", "base": "alert-mapped.json", "set": {"/severity": "High"}, "rejects": ["enum"], "at": "/severity"},
   {"name": "severity-in-lower-case", "base": "alert-mapped.json", "set": {"/severity": "severe"}, "rejects": ["enum"], "at": "/severity",
    "why": "A misspelt level has no rank in policy. It is stopped here."},

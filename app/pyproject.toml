@@ -1,0 +1,92 @@
+# pyproject.toml: the application's Python project, the only one in this
+# repository. It names the package, its dependencies and the settings of the
+# tools that check it. scripts/check.sh runs those tools in its App step, each
+# through "uv run --locked", so a check runs on the versions in uv.lock and
+# nowhere else.
+#
+# Python 3.13 and uv are ADR 0009's choice. The package is named agents, as
+# the image and the chart are (ADR 0009, 0013).
+#
+# Every version here is exact. uv.lock adds the hashes, and the versions of
+# what these packages need in turn. To move a pin, change it here, run
+# "uv lock" in this directory, then scripts/check.sh.
+#
+# A dependency joins in the change that first imports it. httpx, defusedxml
+# and shapely arrive with the adapters (ADR 0022).
+
+[project]
+name = "agents"
+# Nothing publishes this package. The image's tag is the version that matters
+# (ADR 0013), so this number stays where it is.
+version = "0.0.0"
+description = "The langchain-cloud application: a plan in, a risk briefing out (ADR 0016)."
+requires-python = "==3.13.*"
+dependencies = [
+    # The contracts are JSON Schemas (ADR 0017, 0019, 0020, 0021). The app
+    # checks a document against its schema; it has no second set of models.
+    "jsonschema==4.26.0",
+    # The source registry is YAML (ADR 0021). The same version as
+    # scripts/build-registry.py, so the app and the generator of policy's copy
+    # read a file the same way. Move the two together.
+    "pyyaml==6.0.3",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+    "types-jsonschema==4.26.0.20261006",
+    "types-pyyaml==6.0.12.20261206",
+]
+
+[build-system]
+# uv's own build backend: one package with no dependencies of its own, so the
+# pin is the whole build.
+requires = ["uv_build==0.13.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A",    # a name that hides a built-in
+    "B",    # likely bugs
+    "C4",   # comprehensions
+    "DTZ",  # a time with no zone: every time here is UTC (app/schemas/README.md)
+    "E",    # style errors
+    "F",    # names that are undefined or unused
+    "I",    # import order
+    "N",    # naming
+    "PTH",  # pathlib, not os.path
+    "RET",  # returns
+    "RUF",  # ruff's own rules
+    "S",    # security
+    "SIM",  # simpler forms
+    "T20",  # no print left in
+    "UP",   # the newest syntax the target allows
+    "W",    # style warnings
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A test asserts. That is what S101 forbids elsewhere.
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib mode: a test file is imported by its path, so tests/ needs no
+# __init__.py and never shadows the package under src/.
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-q"]
+xfail_strict = true
+# A warning is a failure. A deprecation is fixed when it first appears.
+filterwarnings = ["error"]
