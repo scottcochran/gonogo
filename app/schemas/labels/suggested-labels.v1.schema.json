@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:suggested-labels:v1",
+  "$id": "urn:gonogo:schema:suggested-labels:v1",
   "title": "Suggested labels",
   "description": "The list a model role may return beside its normal output, to say a negative label may apply (ADR 0028). A suggestion decides nothing: it makes the classifier look, and policy acts on the classifier's answer alone. A role can raise a concern and never lower one, so there is no field here to clear a label, lower a confidence or skip a check, and none may be added. An empty list is the usual case.",
   "type": "array",

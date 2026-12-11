@@ -4,7 +4,7 @@ The rules that decide what a briefing says. Open Policy Agent (OPA) runs them as
 
 Built in phase 7: the tooling, the level comparison, the shared vocabulary, and all seven decision points with the tables they read. They are admission ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md), [0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)), the prompt ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md)), the source plan and the sufficiency check ([0029](../docs/adr/0029-source-requirements-policy.md)), the emergency plan check ([0031](../docs/adr/0031-emergency-planning-policy.md)), the verdict ([0030](../docs/adr/0030-verdict-thresholds.md)) and release ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md)). The documents policy reads, the plan and the finding, have their schemas in [app/schemas](../app/schemas/README.md). Nothing asks these decisions yet: the sidecar and the app code come with the app.
 
-**The values in the tables are provisional.** The requirement rows, the lead-time horizons, the source registry, the emergency tables, the emergency numbers, the wording of the fixed sentences, the verdict's thresholds, its rows of what always blocks and its caps, the label thresholds, the quotas and sizes, the margins, the envelope limits, the sentence for each verdict, the standing notices and the prompts are first drafts, written to be cautious. The prompts have not been run against a model: only their selection and joining are tested here, and their wording waits for the model suite ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). The quotas are small because each cloud's budget is 25 dollars a month; they wait for a measured briefing ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). A person checks every emergency number against the country's own authority, and reads every fixed sentence, before the app is opened to the public ([0031](../docs/adr/0031-emergency-planning-policy.md)). They are the project owner's to set ([0030](../docs/adr/0030-verdict-thresholds.md)). The registry is written by hand until `sources/` exists in phase 8, and says so in `data.langchain_cloud.registry.provisional`.
+**The values in the tables are provisional.** The requirement rows, the lead-time horizons, the source registry, the emergency tables, the emergency numbers, the wording of the fixed sentences, the verdict's thresholds, its rows of what always blocks and its caps, the label thresholds, the quotas and sizes, the margins, the envelope limits, the sentence for each verdict, the standing notices and the prompts are first drafts, written to be cautious. The prompts have not been run against a model: only their selection and joining are tested here, and their wording waits for the model suite ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). The quotas are small because each cloud's budget is 25 dollars a month; they wait for a measured briefing ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). A person checks every emergency number against the country's own authority, and reads every fixed sentence, before the app is opened to the public ([0031](../docs/adr/0031-emergency-planning-policy.md)). They are the project owner's to set ([0030](../docs/adr/0030-verdict-thresholds.md)). The registry is written by hand until `sources/` exists in phase 8, and says so in `data.gonogo.registry.provisional`.
 
 Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../docs/adr/0031-emergency-planning-policy.md). Tested as [0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md) asks. Read them before changing anything here. For how the parts fit together and what the app and the policy promise each other, see [docs/policy.md](../docs/policy.md).
 
@@ -13,25 +13,25 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | Path | Holds |
 | --- | --- |
 | `bundle/` | The bundle: Rego and data, and nothing else. `scripts/build-policy.sh` builds it |
-| `bundle/.manifest` | One root, `langchain_cloud`, and Rego version 1 |
-| `bundle/langchain_cloud/<name>/<name>.rego` | A package, with `<name>_test.rego` beside it. Tests are left out of the built bundle |
-| `bundle/langchain_cloud/<table>/data.yaml` | A data table, read as `data.langchain_cloud.<table>` |
-| `bundle/langchain_cloud/sources/plan/`, `sources/sufficiency/` | Two decision points: which sources to ask, and whether enough answered |
-| `bundle/langchain_cloud/emergency/` | A decision point: whether the emergency plan holds what the profile requires, and whether every way out is lost |
-| `bundle/langchain_cloud/verdict/` | A decision point: the class of the verdict, what blocks, what is short, the conditions, and when it expires |
-| `bundle/langchain_cloud/admission/` | A decision point, asked at three stages: whether a request is taken, and for a plan the margins and limits it is held to |
-| `bundle/langchain_cloud/prompt/` | A decision point: the prompt for a model role and a profile, joined from parts of the prompts table |
-| `bundle/langchain_cloud/release/` | A decision point: whether a finished briefing is shown, shown without its summary, has its summary written again, or is withheld |
-| `bundle/langchain_cloud/prompts/` | What each model role is told: one shared part, one part for each role, and additions by profile and role |
-| `bundle/langchain_cloud/profiles/<profile>/<table>/data.yaml` | A profile's tables. `requirements`: what must answer, by domain and lead time. `emergency`: what the emergency plan must contain. `thresholds`: what blocks a plan, and how long a verdict holds. `margins`: how much wider than the plan the envelope is, by travel mode. `limits`: the largest envelope that is assessed |
-| `bundle/langchain_cloud/labels/`, `limits/` | The guardrail labels, each with its owner, threshold and effect; and the quotas and sizes that apply whatever the profile |
-| `bundle/langchain_cloud/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours. The registry is generated from [`sources/`](../sources/README.md) by `scripts/build-registry.py`. Do not edit it |
-| `bundle/langchain_cloud/numbers/`, `text/` | Emergency telephone numbers by country, and the fixed sentences a briefing or a refusal carries: the emergency instructions, the refusals, the sentence for each class of verdict, and the standing notices |
-| `bundle/langchain_cloud/lib/requirements/` | Lead times and requirement rows, read the same way by both source decisions |
-| `bundle/langchain_cloud/lib/phone/`, `lib/units/` | The lookup of emergency numbers, and the units written once: an hour, a day, a kilometre |
-| `bundle/langchain_cloud/lib/levels/` | The one place CAP levels are compared |
-| `bundle/langchain_cloud/cells/` | The completeness check, in three files of one package. The last test of `cells_release_test.rego` names every table of the bundle |
-| `bundle/langchain_cloud/canary/` | Tests of OPA itself: the behaviours this design relies on |
+| `bundle/.manifest` | One root, `gonogo`, and Rego version 1 |
+| `bundle/gonogo/<name>/<name>.rego` | A package, with `<name>_test.rego` beside it. Tests are left out of the built bundle |
+| `bundle/gonogo/<table>/data.yaml` | A data table, read as `data.gonogo.<table>` |
+| `bundle/gonogo/sources/plan/`, `sources/sufficiency/` | Two decision points: which sources to ask, and whether enough answered |
+| `bundle/gonogo/emergency/` | A decision point: whether the emergency plan holds what the profile requires, and whether every way out is lost |
+| `bundle/gonogo/verdict/` | A decision point: the class of the verdict, what blocks, what is short, the conditions, and when it expires |
+| `bundle/gonogo/admission/` | A decision point, asked at three stages: whether a request is taken, and for a plan the margins and limits it is held to |
+| `bundle/gonogo/prompt/` | A decision point: the prompt for a model role and a profile, joined from parts of the prompts table |
+| `bundle/gonogo/release/` | A decision point: whether a finished briefing is shown, shown without its summary, has its summary written again, or is withheld |
+| `bundle/gonogo/prompts/` | What each model role is told: one shared part, one part for each role, and additions by profile and role |
+| `bundle/gonogo/profiles/<profile>/<table>/data.yaml` | A profile's tables. `requirements`: what must answer, by domain and lead time. `emergency`: what the emergency plan must contain. `thresholds`: what blocks a plan, and how long a verdict holds. `margins`: how much wider than the plan the envelope is, by travel mode. `limits`: the largest envelope that is assessed |
+| `bundle/gonogo/labels/`, `limits/` | The guardrail labels, each with its owner, threshold and effect; and the quotas and sizes that apply whatever the profile |
+| `bundle/gonogo/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours. The registry is generated from [`sources/`](../sources/README.md) by `scripts/build-registry.py`. Do not edit it |
+| `bundle/gonogo/numbers/`, `text/` | Emergency telephone numbers by country, and the fixed sentences a briefing or a refusal carries: the emergency instructions, the refusals, the sentence for each class of verdict, and the standing notices |
+| `bundle/gonogo/lib/requirements/` | Lead times and requirement rows, read the same way by both source decisions |
+| `bundle/gonogo/lib/phone/`, `lib/units/` | The lookup of emergency numbers, and the units written once: an hour, a day, a kilometre |
+| `bundle/gonogo/lib/levels/` | The one place CAP levels are compared |
+| `bundle/gonogo/cells/` | The completeness check, in three files of one package. The last test of `cells_release_test.rego` names every table of the bundle |
+| `bundle/gonogo/canary/` | Tests of OPA itself: the behaviours this design relies on |
 | `testdata/fixtures/<point>/<case>/data.json` | Golden cases: an `input` and the `decision` expected for it. A second bundle, root `fixtures`, never shipped |
 | `schemas/data/` | JSON Schemas for the data, checked against the data as OPA built it |
 | `schemas/decisions/<point>/input.json`, `output.json` | What a decision point is asked, and what it answers. OPA reads the first when it compiles the package |
@@ -88,7 +88,7 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 
 ## Adding a data table
 
-1. Add `bundle/langchain_cloud/<table>/data.yaml`, opening with a comment that says what it is and which ADR governs it.
+1. Add `bundle/gonogo/<table>/data.yaml`, opening with a comment that says what it is and which ADR governs it.
 2. Add its shape to `schemas/data/bundle-data.json`. That schema allows no extra keys, so the build fails until this is done.
 3. Add the table's path to both lists in `.regal/config.yaml`. Regal does not read YAML.
 4. Write its tests with expected values typed out, and add its check to `cells_test.rego`, or to one of the two files beside it when the first is near Regal's limit of 500 lines. Add its name to the list of tables at the end of `cells_release_test.rego`.
@@ -97,7 +97,7 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 
 The seven of [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) exist. An eighth needs an ADR first. `scripts/check-schemas.py` requires rules and both schemas for every name in `vocabulary.decision_points`, and refuses schemas for any other.
 
-1. Add its name to `vocabulary.decision_points`, and `bundle/langchain_cloud/<point>/<point>.rego`: one package, one rule `decision` marked `entrypoint: true`, a `default` that is the cautious answer, and a rule id of `<point>.default` in it. If the cautious answer reads a table, make it the last `else` instead, as `admission.rego` does and explains.
+1. Add its name to `vocabulary.decision_points`, and `bundle/gonogo/<point>/<point>.rego`: one package, one rule `decision` marked `entrypoint: true`, a `default` that is the cautious answer, and a rule id of `<point>.default` in it. If the cautious answer reads a table, make it the last `else` instead, as `admission.rego` does and explains.
 2. Add `schemas/decisions/<point>/input.json` and `output.json`. Each stands alone: no `$id`, and `$ref` only within the file, because OPA cannot follow a reference to another file. Name the input schema in the package's `# METADATA` comment. Put a condition (`if`, `then`) on the object itself, not under `allOf`: OPA's type checker cannot read a schema with no `type`.
 3. Add golden cases under `testdata/fixtures/<point>/`, at least one judged and one that gets the default, and the generic test that runs them.
 4. Write the tests. Where a table drives the decision, drive the tests from the table typed out in its test file, not from the data.
@@ -122,7 +122,7 @@ Use `.tools/bin/opa`, not an `opa` from Homebrew or a shell alias. The version m
 
 ## The policy digest
 
-`scripts/build-policy.sh` prints it. It is the SHA-256 of the bundle's source files, tests left out, and it names the policy on every decision and briefing ([0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)). The script writes it into the built bundle twice: as the manifest's revision, which OPA reports with each decision, and at `data.langchain_cloud.build.digest`, which the app reads at start. It is not the image digest.
+`scripts/build-policy.sh` prints it. It is the SHA-256 of the bundle's source files, tests left out, and it names the policy on every decision and briefing ([0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)). The script writes it into the built bundle twice: as the manifest's revision, which OPA reports with each decision, and at `data.gonogo.build.digest`, which the app reads at start. It is not the image digest.
 
 ## Moving the OPA or Regal pin
 

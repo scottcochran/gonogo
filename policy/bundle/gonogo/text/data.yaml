@@ -1,0 +1,77 @@
+# text: the fixed sentences a briefing carries (ADR 0020, 0031). They come
+# from here, word for word. No model writes or rewrites them, and the spoken
+# and printed versions read the same words.
+#
+# PROVISIONAL wording. A person reviews it before the app is opened to the
+# public (ADR 0031).
+#
+# emergency is a list, because the order is the order they are shown in.
+# gonogo/emergency chooses which apply to a plan. Admission gives
+# the first of them with every answer that is not "admit": act-now when an
+# emergency is in progress, call-first with a refusal (ADR 0034).
+emergency:
+  - key: "act-now"
+    text: "If anyone is in danger now, contact the emergency services now. This app cannot send help."
+  - key: "call-first"
+    text: "In an emergency, contact the emergency services first. Do not wait for this app."
+  - key: "place-unknown"
+    text: "The country is not known, so its emergency number is not known. 112 reaches the emergency services from most mobile phones, and 911 does in North America."
+  - key: "coverage-gaps"
+    text: "A source reports places on this plan with no phone coverage. They are shown on the map."
+  - key: "coverage-unknown"
+    text: "Phone coverage on this plan is not known. Do not count on a phone working."
+  - key: "tell-someone"
+    text: "Tell someone who is not going where you will be and when you will check in. Agree what they will do if you do not."
+
+# refusals: the plain reason a refused request is given (ADR 0028, 0034),
+# one for each name in vocabulary.refusals. Where there is a limit or a time
+# to try again, admission returns it beside the sentence.
+refusals:
+  "stopped": "This service is not taking new requests at the moment."
+  "daily-budget": "This service has reached its limit for today. Try again tomorrow."
+  "request-size": "The request is too long. Shorten it and try again."
+  "audio-length": "The recording is too long. Record a shorter one, or type the request."
+  "speech-stopped": "Voice input is not available at the moment. Type the request instead."
+  "session-briefings-hour": "You have reached the limit of briefings for one hour. Try again later."
+  "session-briefings-day": "You have reached the limit of briefings for one day. Try again later."
+  "session-runs": "A briefing is already being prepared. Wait for it to finish."
+  "address-briefings-hour": "Too many briefings were asked for from this network in the last hour. Try again later."
+  "address-briefings-day": "Too many briefings were asked for from this network in the last day. Try again later."
+  "out-of-scope": "This app assesses the risks of a plan to go somewhere. It cannot help with this request."
+  "abusive": "This request cannot be taken."
+  "not-classified": "The request could not be checked. Try again."
+  "run-tokens": "This request needed more work than one briefing allows."
+  "envelope-area": "The plan covers too large an area to assess. Shorten the route or choose a smaller destination."
+  "envelope-duration": "The plan covers too long a time to assess. Shorten the stay."
+
+# verdicts: the sentence that states each class of verdict (ADR 0020), one
+# for each name in vocabulary.verdicts. The verdict decision returns the one
+# for its class, so the sentence and the class cannot differ. The app never
+# says a plan is safe (ADR 0016). The time meant is the briefing's own, and
+# a renderer shows it beside the sentence. The verdict the app sets when
+# policy fails has its words in the web app, because the bundle may be what
+# failed (ADR 0020).
+verdicts:
+  "proceed": "No registered source reported a reason not to go, as of the time this briefing was made. That is not a statement that the plan is safe."
+  "insufficient-information": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe."
+  "do-not-proceed": "Not recommended. The reasons are listed below, each with its source."
+
+# notices: the standing notices every assessed briefing carries (ADR 0020),
+# in the order they are shown. The verdict decision returns all of them
+# with every verdict it reaches, and release is told whether the briefing
+# has them (ADR 0028).
+notices:
+  - key: "planning-aid"
+    text: "This briefing is a planning aid. It reports what registered sources said. It does not predict what will happen."
+  - key: "official-orders"
+    text: "An official order comes first. If an authority closes a place or orders people to leave, follow the order, whatever this briefing says."
+  - key: "sources-listed"
+    text: "Only the sources listed in this briefing were checked. A warning that is not listed here may still exist."
+  - key: "check-again"
+    text: "Check again before you go. This briefing stops being reliable at the time shown."
+
+# release: what the release decision adds to a briefing (ADR 0028). One
+# sentence so far, for a briefing shown without its summary.
+release:
+  - key: "summary-withheld"
+    text: "No summary is shown, because the one written did not pass its checks. The verdict, the findings and the emergency plan are complete without it."

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:common:v1",
+  "$id": "urn:gonogo:schema:common:v1",
   "title": "Shared definitions",
   "description": "Types the other schemas share: times, identifiers and geometry. It is not a document type, so nothing validates against its root.",
   "not": {},

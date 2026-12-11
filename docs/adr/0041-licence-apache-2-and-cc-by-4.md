@@ -15,7 +15,7 @@ What the project builds on is permissive. The two packages pinned in `app/pyproj
 
 The source registry names data that belongs to others, each under its own terms ([0021](0021-source-registry.md)). A recorded response is committed only where its owner allows redistribution ([0022](0022-source-access-cache-and-evidence.md)). No recording is committed yet.
 
-The repository's name contains "LangChain", a mark of LangChain, Inc.
+When this was written the repository was named `langchain-cloud`. The name contained "LangChain", a mark of LangChain, Inc. It has since been renamed ([0042](0042-the-project-is-named-gonogo.md)).
 
 ## Decision
 
@@ -52,7 +52,7 @@ License the repository by content type, as TOPAK and tla-kit do.
 
 ## Open questions
 
-- Whether the repository keeps its name if it is made public. "langchain-cloud" can be read as a product of LangChain, Inc. The name is also the prefix of every cloud resource (CLAUDE.md), so a change is cheapest before phase 1 is next applied.
+- A search of the trademark registers for the project's name before the repository is made public. The question this ADR first asked, whether the repository keeps a name that could be read as a product of LangChain, Inc., is answered: it was renamed ([0042](0042-the-project-is-named-gonogo.md)).
 - Whether the source specs in `sources/` are code or documentation. They are sorted with the code here, because the application and the policy bundle read them. The readings in them are prose.
 
 ## References

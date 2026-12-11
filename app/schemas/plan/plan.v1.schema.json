@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:plan:v1",
+  "$id": "urn:gonogo:schema:plan:v1",
   "title": "Plan",
   "description": "What the user means to do: an activity, a destination, a way in, a way out and a time window (ADR 0017). This is the plan as understood, at any point after intake. Every part is always stated: code fills in an egress that was not given, as the ingress reversed, before a plan exists. Places are located and routes drawn when the user confirms them on the map; the confirmed definition below is that later plan. The schema sets no limit on size. Admission does, and gives the reason (ADR 0034).",
   "type": "object",
@@ -32,8 +32,8 @@
       "additionalProperties": false,
       "required": ["arrive", "depart", "time_zone"],
       "properties": {
-        "arrive": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
-        "depart": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
+        "arrive": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" },
+        "depart": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" },
         "time_zone": {
           "description": "The destination's time zone, as an IANA name such as America/Denver. Times are stored in UTC; this is for showing them.",
           "type": "string",
@@ -49,10 +49,10 @@
       "additionalProperties": false,
       "anyOf": [{ "required": ["name"] }, { "required": ["geometry"] }],
       "properties": {
-        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+        "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
         "geometry": {
           "description": "A point or an area. A line is a route, not a place.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/geometry",
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/geometry",
           "properties": { "type": { "not": { "const": "LineString", "x-fixed-by": "RFC 7946" } } }
         }
       }
@@ -71,7 +71,7 @@
         },
         "route": {
           "description": "The route the user confirmed, from the router or drawn by hand.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/line"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/line"
         }
       }
     },

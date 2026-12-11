@@ -21,7 +21,7 @@
 resource "google_service_account" "node" {
   account_id   = "${var.name}-node"
   display_name = "GKE nodes"
-  description  = "Identity of the langchain-cloud GKE nodes: logs, metrics and image pulls"
+  description  = "Identity of the gonogo GKE nodes: logs, metrics and image pulls"
 
   depends_on = [google_project_service.this]
 }
@@ -194,7 +194,7 @@ resource "google_container_node_pool" "this" {
     oauth_scopes    = ["https://www.googleapis.com/auth/cloud-platform"]
 
     labels = {
-      "langchain-cloud/pool" = each.key
+      "gonogo/pool" = each.key
     }
 
     resource_labels = local.labels

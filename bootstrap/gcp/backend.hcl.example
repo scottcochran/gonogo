@@ -1,3 +1,3 @@
 # Copy to backend.hcl (ignored by git) and fill in. The bucket name is the
 # state_bucket output of this layer.
-bucket = "<project id>-langchain-cloud-tofu-state"
+bucket = "<project id>-gonogo-tofu-state"

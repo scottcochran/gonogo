@@ -19,7 +19,7 @@ name = "agents"
 # Nothing publishes this package. The image's tag is the version that matters
 # (ADR 0013), so this number stays where it is.
 version = "0.0.0"
-description = "The langchain-cloud application: a plan in, a risk briefing out (ADR 0016)."
+description = "The gonogo application: a plan in, a risk briefing out (ADR 0016)."
 requires-python = "==3.13.*"
 dependencies = [
     # The contracts are JSON Schemas (ADR 0017, 0019, 0020, 0021). The app

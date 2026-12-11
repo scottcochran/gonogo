@@ -10,11 +10,11 @@ Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (t
 
 | Schema | Describes | Identifier |
 | --- | --- | --- |
-| [`plan/plan.v1.schema.json`](plan/plan.v1.schema.json) | What the user means to do: profile, destination, way in, way out, time window. Its `confirmed` definition is the plan once every place is located and both routes are drawn | `urn:langchain-cloud:schema:plan:v1` |
-| [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels. Its `candidate` definition is the finding before it is placed in the envelope: what an adapter returns | `urn:langchain-cloud:schema:finding:v1` |
-| [`briefing/briefing.v1.schema.json`](briefing/briefing.v1.schema.json) | The one document a run produces. Its `outcome` says which sections are present | `urn:langchain-cloud:schema:briefing:v1` |
-| [`labels/suggested-labels.v1.schema.json`](labels/suggested-labels.v1.schema.json) | The negative labels a model role may suggest | `urn:langchain-cloud:schema:suggested-labels:v1` |
-| [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:langchain-cloud:schema:common:v1` |
+| [`plan/plan.v1.schema.json`](plan/plan.v1.schema.json) | What the user means to do: profile, destination, way in, way out, time window. Its `confirmed` definition is the plan once every place is located and both routes are drawn | `urn:gonogo:schema:plan:v1` |
+| [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels. Its `candidate` definition is the finding before it is placed in the envelope: what an adapter returns | `urn:gonogo:schema:finding:v1` |
+| [`briefing/briefing.v1.schema.json`](briefing/briefing.v1.schema.json) | The one document a run produces. Its `outcome` says which sections are present | `urn:gonogo:schema:briefing:v1` |
+| [`labels/suggested-labels.v1.schema.json`](labels/suggested-labels.v1.schema.json) | The negative labels a model role may suggest | `urn:gonogo:schema:suggested-labels:v1` |
+| [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:gonogo:schema:common:v1` |
 
 Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-envelope-cloudevents-json.md)). The questions and answers of each policy decision have their own schemas, in [`policy/schemas/`](../../policy/README.md).
 
@@ -52,7 +52,7 @@ Policy names a source's status from the facts the app reports ([0029](../../docs
 
 **Objects are closed.** Every object sets `"additionalProperties": false`. A misspelt field is rejected, not ignored. To add a field, add it to the schema.
 
-**Names are spelt once.** Every `enum`, and every `const` that is text, carries one of two marks. `"x-vocabulary": "vocabulary.kinds"` names the list in the policy data that it must equal, in the same order. `"x-fixed-by": "RFC 7946"` names the outside standard that fixes it. This covers the conditions of `if` rules too, where a misspelt name would switch a rule off without a sound. To add a name, add it to [`vocabulary/data.yaml`](../../policy/bundle/langchain_cloud/vocabulary/data.yaml) and its test first.
+**Names are spelt once.** Every `enum`, and every `const` that is text, carries one of two marks. `"x-vocabulary": "vocabulary.kinds"` names the list in the policy data that it must equal, in the same order. `"x-fixed-by": "RFC 7946"` names the outside standard that fixes it. This covers the conditions of `if` rules too, where a misspelt name would switch a rule off without a sound. To add a name, add it to [`vocabulary/data.yaml`](../../policy/bundle/gonogo/vocabulary/data.yaml) and its test first.
 
 **Times are UTC, to the second, written with `Z`.** One spelling per instant, so two times sort as text in clock order. A local time zone is its own field.
 
@@ -62,7 +62,7 @@ Policy names a source's status from the facts the app reports ([0029](../../docs
 
 **Size is not the schema's to limit.** Admission refuses a plan that is too large, with the reason ([0034](../../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). A source's own words have no maximum length, so a finding is never lost for a long headline.
 
-**One schema refers to another by its identifier,** such as `urn:langchain-cloud:schema:common:v1#/$defs/time`. Nothing is fetched from the network.
+**One schema refers to another by its identifier,** such as `urn:gonogo:schema:common:v1#/$defs/time`. Nothing is fetched from the network.
 
 **Only `date` and `date-time` formats are used.** A validator ignores a format it has no checker for. Anything else is a `pattern`.
 

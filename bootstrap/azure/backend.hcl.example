@@ -1,4 +1,4 @@
 # Copy to backend.hcl (ignored by git) and fill in. The storage account name
 # is the state_storage_account output of this layer.
-resource_group_name  = "langchain-cloud-sandbox"
+resource_group_name  = "gonogo-sandbox"
 storage_account_name = "<state storage account>"

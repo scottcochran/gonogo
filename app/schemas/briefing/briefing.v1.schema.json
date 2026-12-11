@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:briefing:v1",
+  "$id": "urn:gonogo:schema:briefing:v1",
   "title": "Briefing",
   "description": "The one document a run produces. The page, the voice, the map and the downloads are all rendered from it (ADR 0020). The outcome says how the run ended and so which sections are present; the rules for each outcome are at the end. The class of a verdict never changes what is shown: every outcome carries every finding and the whole source ledger.",
   "type": "object",
@@ -15,11 +15,11 @@
     "outcome": { "$ref": "#/$defs/outcome" },
     "generated": {
       "description": "When the briefing was made.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "valid_until": {
       "description": "When it stops being reliable. The verdict decision computes it (ADR 0030), so only an assessed briefing has one.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "provenance": { "$ref": "#/$defs/provenance" },
     "verdict": {
@@ -30,7 +30,7 @@
     "findings": {
       "description": "Every finding that met the envelope, whatever the verdict, in the order of the domains. Each names its own domain; a renderer groups by it.",
       "type": "array",
-      "items": { "$ref": "urn:langchain-cloud:schema:finding:v1" }
+      "items": { "$ref": "urn:gonogo:schema:finding:v1" }
     },
     "sources": {
       "description": "The ledger: every source asked, and every link-only source for the user to check by hand.",
@@ -39,11 +39,11 @@
     },
     "place": {
       "description": "On the emergency path, the place as understood. There is no plan there. Findings are placed against this place alone, as its destination.",
-      "$ref": "urn:langchain-cloud:schema:plan:v1#/$defs/place"
+      "$ref": "urn:gonogo:schema:plan:v1#/$defs/place"
     },
     "plan": {
       "description": "What was asked.",
-      "$ref": "urn:langchain-cloud:schema:plan:v1"
+      "$ref": "urn:gonogo:schema:plan:v1"
     },
     "envelope": { "$ref": "#/$defs/envelope" },
     "routes": { "$ref": "#/$defs/routes" },
@@ -65,12 +65,12 @@
         "required": ["verdict", "valid_until", "notices", "plan", "envelope", "routes", "emergency_plan"],
         "properties": {
           "outcome": {
-            "properties": { "reason": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+            "properties": { "reason": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } }
           },
           "verdict": { "$ref": "#/$defs/verdict" },
-          "plan": { "$ref": "urn:langchain-cloud:schema:plan:v1#/$defs/confirmed" },
+          "plan": { "$ref": "urn:gonogo:schema:plan:v1#/$defs/confirmed" },
           "sources": { "items": { "required": ["status"] } },
-          "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+          "place": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
         },
         "$comment": "A briefing shown without its summary says so, in the sentence the release decision returned. One that has its summary does not carry that sentence.",
         "if": { "required": ["summary"] },
@@ -101,10 +101,10 @@
               }
             }
           },
-          "verdict": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "notices": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "verdict": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "summary": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "notices": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "valid_until": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
           "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
         }
       }
@@ -130,10 +130,10 @@
             }
           },
           "verdict": { "$ref": "#/$defs/failure_verdict" },
-          "summary": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "notices": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "valid_until": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-          "place": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
+          "summary": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "notices": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "valid_until": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+          "place": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
           "sources": { "items": { "$ref": "#/$defs/source_without_policy" } }
         }
       }
@@ -165,14 +165,14 @@
         },
         "sentence": {
           "description": "The fixed sentence that states the class, word for word from the policy bundle's text table. The verdict decision returns it with the class, so the two cannot differ (ADR 0020). No model writes it.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
         },
         "rules": {
           "description": "The policy rules that produced the class.",
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" }
+          "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/rule_id" }
         },
         "blockers": {
           "description": "What blocks the plan: a finding, or the loss of every way out.",
@@ -182,8 +182,8 @@
             "additionalProperties": false,
             "required": ["rule"],
             "properties": {
-              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" },
-              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+              "rule": { "$ref": "urn:gonogo:schema:common:v1#/$defs/rule_id" },
+              "finding": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
             }
           }
         },
@@ -195,7 +195,7 @@
             "additionalProperties": false,
             "required": ["rule"],
             "properties": {
-              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" },
+              "rule": { "$ref": "urn:gonogo:schema:common:v1#/$defs/rule_id" },
               "domain": {
                 "enum": [
                   "advisories", "weather", "hazards", "access-and-traffic", "health", "security",
@@ -208,14 +208,14 @@
                 "type": "array",
                 "minItems": 1,
                 "uniqueItems": true,
-                "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" }
+                "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" }
               },
               "element": {
                 "description": "The part of the emergency plan that is missing (ADR 0031).",
                 "enum": ["egress-primary", "egress-alternate", "hospital", "shelter", "station", "numbers", "check-ins"],
                 "x-vocabulary": "vocabulary.emergency_elements"
               },
-              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+              "finding": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
             }
           }
         },
@@ -227,8 +227,8 @@
             "additionalProperties": false,
             "required": ["finding", "rule"],
             "properties": {
-              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
-              "rule": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/rule_id" }
+              "finding": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" },
+              "rule": { "$ref": "urn:gonogo:schema:common:v1#/$defs/rule_id" }
             }
           }
         }
@@ -283,7 +283,7 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
           },
-          "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+          "text": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
         }
       }
     },
@@ -299,7 +299,7 @@
       "additionalProperties": false,
       "required": ["text"],
       "properties": {
-        "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+        "text": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
       }
     },
     "source": {
@@ -308,11 +308,11 @@
       "additionalProperties": false,
       "required": ["id", "name", "link", "domains"],
       "properties": {
-        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
-        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+        "id": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
+        "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
         "link": {
           "description": "The source's own page, so the user can check it.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/link"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/link"
         },
         "domains": {
           "type": "array",
@@ -338,7 +338,7 @@
             "required": ["status"],
             "properties": { "status": { "const": "link-only", "x-vocabulary": "vocabulary.statuses" } }
           },
-          "then": { "properties": { "facts": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } },
+          "then": { "properties": { "facts": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } } },
           "else": { "required": ["facts"] }
         }
       ]
@@ -363,7 +363,7 @@
         },
         "fetched": {
           "description": "When the result was retrieved.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
         },
         "reported": {
           "description": "findings, or nothing where the response says there is nothing for the area.",
@@ -388,8 +388,8 @@
           "then": { "required": ["fetched", "reported"] },
           "else": {
             "properties": {
-              "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-              "reported": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+              "fetched": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+              "reported": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
             }
           }
         },
@@ -400,7 +400,7 @@
             "properties": { "reported": { "const": "findings", "x-vocabulary": "vocabulary.reports" } }
           },
           "then": { "required": ["outside"] },
-          "else": { "properties": { "outside": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } }
+          "else": { "properties": { "outside": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } } }
         }
       ]
     },
@@ -412,15 +412,15 @@
       "properties": {
         "destination": {
           "description": "The destination with a radius around it.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/area"
         },
         "ingress": {
           "description": "The way in and its alternates, with a width either side.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/area"
         },
         "egress": {
           "description": "The same for the way out.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/area"
         },
         "window": {
           "description": "The travel and the stay, with slack before and after.",
@@ -428,8 +428,8 @@
           "additionalProperties": false,
           "required": ["start", "end"],
           "properties": {
-            "start": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" },
-            "end": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+            "start": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" },
+            "end": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" }
           }
         },
         "margins": {
@@ -499,8 +499,8 @@
           "items": {
             "$ref": "#/$defs/route",
             "properties": {
-              "lost": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" },
-              "independent": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" }
+              "lost": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+              "independent": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
             }
           },
           "contains": {
@@ -522,7 +522,7 @@
             },
             "then": { "required": ["independent"] },
             "else": {
-              "properties": { "independent": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } }
+              "properties": { "independent": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } }
             }
           },
           "contains": {
@@ -534,7 +534,7 @@
         },
         "data_date": {
           "description": "The date of the routing data, when a router drew the routes.",
-          "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/date"
+          "$ref": "urn:gonogo:schema:common:v1#/$defs/date"
         }
       }
     },
@@ -543,12 +543,12 @@
       "additionalProperties": false,
       "required": ["id", "role", "geometry", "distance_m"],
       "properties": {
-        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
+        "id": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" },
         "role": {
           "enum": ["primary", "alternate"],
           "x-vocabulary": "vocabulary.route_roles"
         },
-        "geometry": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/line" },
+        "geometry": { "$ref": "urn:gonogo:schema:common:v1#/$defs/line" },
         "distance_m": { "type": "integer", "minimum": 0 },
         "duration_minutes": {
           "description": "An estimate without traffic. Missing for a route drawn by hand.",
@@ -583,11 +583,11 @@
                 "enum": ["hospital", "shelter", "station"],
                 "x-vocabulary": "vocabulary.facilities"
               },
-              "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
-              "location": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/point" },
+              "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
+              "location": { "$ref": "urn:gonogo:schema:common:v1#/$defs/point" },
               "distance_m": { "type": "integer", "minimum": 0 },
-              "source": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
-              "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+              "source": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
+              "fetched": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" }
             }
           }
         },
@@ -599,7 +599,7 @@
             "additionalProperties": false,
             "required": ["service", "number"],
             "properties": {
-              "service": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
+              "service": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
               "number": { "type": "string", "pattern": "^[0-9+*#][0-9 *#-]{1,19}$" },
               "country": {
                 "description": "The ISO 3166 country the number is for. Missing on the default entry, used when the place is not known.",
@@ -623,7 +623,7 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
               },
-              "text": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+              "text": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
             }
           }
         },
@@ -635,8 +635,8 @@
             "additionalProperties": false,
             "required": ["finding", "route"],
             "properties": {
-              "finding": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" },
-              "route": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id" }
+              "finding": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" },
+              "route": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
             }
           }
         },
@@ -653,9 +653,9 @@
                 "additionalProperties": false,
                 "required": ["source", "area", "fetched"],
                 "properties": {
-                  "source": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
-                  "area": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/area" },
-                  "fetched": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+                  "source": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
+                  "area": { "$ref": "urn:gonogo:schema:common:v1#/$defs/area" },
+                  "fetched": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" }
                 }
               }
             }
@@ -664,7 +664,7 @@
         "check_ins": {
           "description": "Times to check in, from the plan's window and the profile.",
           "type": "array",
-          "items": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time" }
+          "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" }
         }
       }
     },
@@ -708,7 +708,7 @@
               },
               "id": {
                 "description": "The id OPA gave the decision.",
-                "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+                "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
               }
             }
           }
@@ -725,7 +725,7 @@
                 "enum": ["intake", "extract", "classify", "narrate"],
                 "x-vocabulary": "vocabulary.roles"
               },
-              "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+              "id": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
             }
           }
         },
@@ -739,7 +739,7 @@
           "additionalProperties": false,
           "required": ["version"],
           "properties": {
-            "version": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" }
+            "version": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
           }
         }
       }

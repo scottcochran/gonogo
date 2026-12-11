@@ -31,7 +31,7 @@
   "link": "https://fire-history.example/front-range-july",
   "evidence": {
     "sha256": "9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97",
-    "location": "s3://langchain-cloud-evidence-aws/us-nifc-fire-history/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
+    "location": "s3://gonogo-evidence-aws/us-nifc-fire-history/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
   },
   "method": "mapped"
 }

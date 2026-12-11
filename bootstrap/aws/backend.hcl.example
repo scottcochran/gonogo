@@ -1,4 +1,4 @@
 # Copy to backend.hcl (ignored by git) and fill in. The bucket name is the
 # state_bucket output of this layer.
-bucket = "langchain-cloud-tofu-state-<account id>-us-east-2"
+bucket = "gonogo-tofu-state-<account id>-us-east-2"
 region = "us-east-2"

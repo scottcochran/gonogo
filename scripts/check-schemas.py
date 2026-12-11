@@ -79,7 +79,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "app" / "schemas"
 DECISIONS = ROOT / "policy" / "schemas" / "decisions"
 FIXTURES = ROOT / "policy" / "testdata" / "fixtures"
-RULES = ROOT / "policy" / "bundle" / "langchain_cloud"
+RULES = ROOT / "policy" / "bundle" / "gonogo"
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 FILE_NAME = re.compile(r"^(?P<name>[a-z][a-z0-9-]*)\.v(?P<version>[1-9][0-9]*)\.schema\.json$")
 ENFORCED_FORMATS = {"date", "date-time"}
@@ -245,7 +245,7 @@ def main():
     parser.add_argument("--data", required=True, type=pathlib.Path,
                         help="the built policy data, from scripts/build-policy.sh")
     args = parser.parse_args()
-    data = json.loads(args.data.read_text(encoding="utf-8"))["langchain_cloud"]
+    data = json.loads(args.data.read_text(encoding="utf-8"))["gonogo"]
 
     # A format is only enforced when its checker is installed. Without this,
     # a missing dependency would switch the check off without a sound.
@@ -263,7 +263,7 @@ def main():
             problem(where, "name it <name>.v<N>.schema.json")
             continue
         schema = json.loads(path.read_text(encoding="utf-8"))
-        expected = f"urn:langchain-cloud:schema:{match['name']}:v{match['version']}"
+        expected = f"urn:gonogo:schema:{match['name']}:v{match['version']}"
         if schema.get("$schema") != DRAFT:
             problem(where, f'"$schema" must be {DRAFT}')
         if schema.get("$id") != expected:

@@ -3,13 +3,13 @@
 variable "resource_group_name" {
   description = "Existing resource group that holds everything this repo creates in Azure. Created with az group create, so that deleting it is the one-step teardown."
   type        = string
-  default     = "langchain-cloud-sandbox"
+  default     = "gonogo-sandbox"
 }
 
 variable "name" {
   description = "Prefix for resource names. Shares the subscription with multi-cloud, whose prefix is multi-cloud."
   type        = string
-  default     = "langchain-cloud"
+  default     = "gonogo"
 }
 
 variable "vnet_cidr" {

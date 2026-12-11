@@ -41,8 +41,8 @@ GitHub Actions exchanges its own short-lived OIDC token for a read-only identity
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
-| Identity | IAM role `langchain-cloud-ci-plan` | Service account `langchain-cloud-ci-plan` | Managed identity `langchain-cloud-ci-plan` |
-| Federation | GitHub OIDC provider, shared with multi-cloud (one per account) | Workload Identity pool `langchain-cloud-github` | Federated identity credentials |
+| Identity | IAM role `gonogo-ci-plan` | Service account `gonogo-ci-plan` | Managed identity `gonogo-ci-plan` |
+| Federation | GitHub OIDC provider, shared with multi-cloud (one per account) | Workload Identity pool `gonogo-github` | Federated identity credentials |
 | Cloud access | ReadOnlyAccess, with reads of SSM parameters and Secrets Manager values denied | Viewer, Security Reviewer, read on the state bucket | Reader, Storage Blob Data Reader on state, the cluster user credential |
 | Cluster access | EKS view policy | Viewer (Kubernetes objects except Secrets) | Azure Kubernetes Service RBAC Reader |
 

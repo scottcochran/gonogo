@@ -9,7 +9,7 @@
 variable "github_repository" {
   description = "GitHub repository, as owner/name, whose workflows may plan."
   type        = string
-  default     = "scottcochran/langchain-cloud"
+  default     = "scottcochran/gonogo"
 }
 
 variable "github_owner_id" {

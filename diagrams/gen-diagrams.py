@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the langchain-cloud diagrams (SVG, adaptive light and dark).
+"""Generate the gonogo diagrams (SVG, adaptive light and dark).
 
 Each diagram is a module diagrams/src/d_<id>_<slug>.py exposing ID, SLUG and build() -> Canvas. Output:
 diagrams/<ID>-<SLUG>-<DATE>.svg. Run with no arguments for all, or with ids (for example A1). Every output is

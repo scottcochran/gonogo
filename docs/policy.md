@@ -36,9 +36,9 @@ Open Policy Agent (OPA) evaluates rules written in Rego over data. The policy is
 
 | Part | What it is | Where |
 | --- | --- | --- |
-| Data tables | The numbers, names and words: level orders, thresholds, margins, required sources, prompts, fixed sentences. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.langchain_cloud.scales` | `policy/bundle/langchain_cloud/<table>/` |
-| Rules | The logic that reads the tables and decides. One Rego package per decision point | `policy/bundle/langchain_cloud/<name>/` |
-| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, the reading of lead times and requirement rows, the lookup of emergency numbers, and units | `policy/bundle/langchain_cloud/lib/` |
+| Data tables | The numbers, names and words: level orders, thresholds, margins, required sources, prompts, fixed sentences. One YAML file per table. The directory is the address: `scales/data.yaml` is read as `data.gonogo.scales` | `policy/bundle/gonogo/<table>/` |
+| Rules | The logic that reads the tables and decides. One Rego package per decision point | `policy/bundle/gonogo/<name>/` |
+| Shared logic | Written once and used by every rule. So far: the comparison of CAP levels, the reading of lead times and requirement rows, the lookup of emergency numbers, and units | `policy/bundle/gonogo/lib/` |
 | Tests | Beside the code they test, in `_test.rego` files. Left out of the built bundle | The same directories |
 | Fixtures | Recorded inputs and the decisions expected for them. A second bundle, never shipped | `policy/testdata/` |
 | Schemas | The shape of the data, and of every question and answer | `policy/schemas/` |
@@ -69,7 +69,7 @@ Three properties matter.
 
 Admission writes its fallback differently and to the same effect. Its cautious answer carries sentences and telephone numbers from the tables, and the pinned OPA counts a `default` that reads a table as a line no test ran. So the answer is the last `else` of the chain, with no condition, and its rule id is still `admission.default`.
 
-Levels are compared in one place, [`lib/levels`](../policy/bundle/langchain_cloud/lib/levels/levels.rego). Severity, urgency and certainty are ordinal: a level's rank is its position in a list, lowest first. `Unknown`, a misspelt level and a missing level have no rank. They are never below a threshold and never at or above one, so a finding that cannot be placed can never count as harmless.
+Levels are compared in one place, [`lib/levels`](../policy/bundle/gonogo/lib/levels/levels.rego). Severity, urgency and certainty are ordinal: a level's rank is its position in a list, lowest first. `Unknown`, a misspelt level and a missing level have no rank. They are never below a threshold and never at or above one, so a finding that cannot be placed can never count as harmless.
 
 ## The seven decision points
 
@@ -77,13 +77,13 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 
 | Point | Package | Decides | Answer when no rule gives one |
 | --- | --- | --- | --- |
-| Admission | `langchain_cloud.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse, with the emergency guidance |
-| Prompt | `langchain_cloud.prompt` | The prompt text for a model role and, once the plan has one, a profile | No prompt. The step fails |
-| Source plan | `langchain_cloud.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
-| Sufficiency | `langchain_cloud.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
-| Emergency plan | `langchain_cloud.emergency` | What the emergency plan must contain, and whether it does | Not complete |
-| Verdict | `langchain_cloud.verdict` | The class, what blocks, what is short, the conditions, when the verdict expires, and the fixed words that state it | `insufficient-information` |
-| Release | `langchain_cloud.release` | Whether a briefing may be shown, with or without its summary, or whether the summary is written again | Withhold |
+| Admission | `gonogo.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse, with the emergency guidance |
+| Prompt | `gonogo.prompt` | The prompt text for a model role and, once the plan has one, a profile | No prompt. The step fails |
+| Source plan | `gonogo.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
+| Sufficiency | `gonogo.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
+| Emergency plan | `gonogo.emergency` | What the emergency plan must contain, and whether it does | Not complete |
+| Verdict | `gonogo.verdict` | The class, what blocks, what is short, the conditions, when the verdict expires, and the fixed words that state it | `insufficient-information` |
+| Release | `gonogo.release` | Whether a briefing may be shown, with or without its summary, or whether the summary is written again | Withhold |
 
 ## What stops a bad policy from being built
 
@@ -108,11 +108,11 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 
 | Agreement | What it says | Where it lives |
 | --- | --- | --- |
-| The question | The app asks for `data.langchain_cloud.<package>.decision` and gets one whole document back. It never asks for single rules and combines them | The seven packages |
+| The question | The app asks for `data.gonogo.<package>.decision` and gets one whole document back. It never asks for single rules and combines them | The seven packages |
 | The shapes | Each decision point has one input schema and one output schema | `policy/schemas/decisions/` |
-| The names | Profiles, verdict classes, source statuses and the rest are spelt once. The schemas' lists of names must match them, and [`scripts/check-schemas.py`](../scripts/check-schemas.py) fails when one does not | [`vocabulary/data.yaml`](../policy/bundle/langchain_cloud/vocabulary/data.yaml) |
-| The contract version | A number, raised when a schema changes in a way that breaks a caller | `data.langchain_cloud.contract.version` |
-| The policy digest | A hash that names exactly which policy is loaded | `data.langchain_cloud.build.digest`, and the bundle's revision |
+| The names | Profiles, verdict classes, source statuses and the rest are spelt once. The schemas' lists of names must match them, and [`scripts/check-schemas.py`](../scripts/check-schemas.py) fails when one does not | [`vocabulary/data.yaml`](../policy/bundle/gonogo/vocabulary/data.yaml) |
+| The contract version | A number, raised when a schema changes in a way that breaks a caller | `data.gonogo.contract.version` |
+| The policy digest | A hash that names exactly which policy is loaded | `data.gonogo.build.digest`, and the bundle's revision |
 
 **The shapes are enforced from both sides.** The app validates its input against the schema before it asks, and the answer after. On the policy side, each package names its input schema, and the compile step then rejects a rule that reads a field the schema does not declare. A missing or misspelt field is the commonest way to get a wrong answer from a correct policy; this closes it at both ends.
 

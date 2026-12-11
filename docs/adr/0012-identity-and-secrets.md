@@ -23,7 +23,7 @@ What changes is that workloads now run as Kubernetes pods, and some secrets are 
 | Mechanism | EKS Pod Identity (association between a service account and an IAM role) | Workload Identity Federation for GKE (service account bound to a Google service account) | AKS Workload Identity (federated credential on a user-assigned managed identity) |
 | Created in | `bootstrap/aws` (cluster add-on), `modules/aws` (roles and associations) | `bootstrap/gcp`, `modules/gcp` | `bootstrap/azure`, `modules/azure` |
 
-**One identity per Kubernetes service account,** named `langchain-cloud-<namespace>-<service account>`:
+**One identity per Kubernetes service account,** named `gonogo-<namespace>-<service account>`:
 
 | Service account | Needs |
 | --- | --- |
@@ -40,7 +40,7 @@ What changes is that workloads now run as Kubernetes pods, and some secrets are 
 | | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | Store | Parameter Store SecureString | Secret Manager | Key Vault (RBAC) |
-| Name | `/langchain-cloud/<scope>/<NAME>` | `langchain-cloud-<scope>-<NAME>` | `<scope>-<name-with-hyphens>` |
+| Name | `/gonogo/<scope>/<NAME>` | `gonogo-<scope>-<NAME>` | `<scope>-<name-with-hyphens>` |
 
 Each `ExternalSecret` names the secrets one workload needs, and the store identity is granted only the project prefix.
 

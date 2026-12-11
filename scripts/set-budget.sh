@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# set-budget.sh: create or update the langchain-cloud-monthly budget in one
+# set-budget.sh: create or update the gonogo-monthly budget in one
 # cloud. A budget alert is the only warning that a cluster was left running:
 # Azure pay-as-you-go has no spending limit, and the AWS Free Plan account
 # closes when its credits run out (docs/cost-estimate.md).
@@ -16,7 +16,7 @@
 #          Credits are excluded, so spend the Free Plan's credits pay still
 #          counts. The Budgets API is global and answers only in us-east-1.
 #   gcp    The billing account, filtered to this project and the label
-#          project=langchain-cloud. Credits are excluded. Alerts go to the
+#          project=gonogo. Credits are excluded. Alerts go to the
 #          billing account's administrators.
 #   azure  The subscription, filtered to this project's two resource groups.
 #          Created through the REST API because `az consumption budget create`
@@ -33,16 +33,16 @@
 # ARM_SUBSCRIPTION_ID for azure. --dry-run prints what would be sent.
 #
 # Remove a budget with:
-#   aws budgets delete-budget --region us-east-1 --account-id <id> --budget-name langchain-cloud-monthly
+#   aws budgets delete-budget --region us-east-1 --account-id <id> --budget-name gonogo-monthly
 #   gcloud billing budgets delete <budget name from `gcloud billing budgets list`>
-#   az consumption budget delete --budget-name langchain-cloud-monthly
+#   az consumption budget delete --budget-name gonogo-monthly
 
 set -euo pipefail
 
-NAME="langchain-cloud-monthly"
-LABEL="project=langchain-cloud"
+NAME="gonogo-monthly"
+LABEL="project=gonogo"
 AWS_SERVICES='"Amazon Elastic Container Service for Kubernetes", "Amazon Elastic Compute Cloud - Compute", "EC2 - Other", "Amazon Elastic Load Balancing"'
-AZURE_RESOURCE_GROUPS='"langchain-cloud-sandbox", "langchain-cloud-sandbox-aks-nodes"'
+AZURE_RESOURCE_GROUPS='"gonogo-sandbox", "gonogo-sandbox-aks-nodes"'
 AZURE_API_VERSION="2023-05-01"
 
 usage() {

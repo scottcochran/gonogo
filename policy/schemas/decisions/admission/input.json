@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Admission: input",
-  "description": "What the app sends to data.langchain_cloud.admission.decision (ADR 0026, 0028, 0034). Facts only: sizes, counts, the classifier's answers. The stage says which question is asked, and what else must be here. Policy holds the limits and the thresholds.",
+  "description": "What the app sends to data.gonogo.admission.decision (ADR 0026, 0028, 0034). Facts only: sizes, counts, the classifier's answers. The stage says which question is asked, and what else must be here. Policy holds the limits and the thresholds.",
   "type": "object",
   "additionalProperties": false,
   "required": [

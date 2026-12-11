@@ -80,7 +80,7 @@ def test_every_file_is_one_source_named_after_its_id(registry: Registry, reposit
 def test_policy_reads_the_same_attributes(registry: Registry, repository: Path) -> None:
     """The bundle's copy is generated from sources/. If it and this loader
     disagree, policy judges one catalogue and the app asks another."""
-    generated = repository / "policy" / "bundle" / "langchain_cloud" / "registry" / "data.yaml"
+    generated = repository / "policy" / "bundle" / "gonogo" / "registry" / "data.yaml"
     copy = yaml.safe_load(generated.read_text(encoding="utf-8"))["sources"]
     read = {
         source.id: {

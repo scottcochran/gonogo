@@ -10,7 +10,7 @@
 variable "github_repository" {
   description = "GitHub repository, as owner/name, whose workflows may plan."
   type        = string
-  default     = "scottcochran/langchain-cloud"
+  default     = "scottcochran/gonogo"
 }
 
 variable "github_repository_id" {
@@ -31,7 +31,7 @@ resource "google_project_service" "ci" {
 
 resource "google_iam_workload_identity_pool" "github" {
   workload_identity_pool_id = "${var.name}-github"
-  display_name              = "langchain-cloud GitHub"
+  display_name              = "gonogo GitHub"
 
   depends_on = [google_project_service.ci]
 }
@@ -57,7 +57,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 
 resource "google_service_account" "ci_plan" {
   account_id   = "${var.name}-ci-plan"
-  display_name = "langchain-cloud CI plan"
+  display_name = "gonogo CI plan"
   description  = "Read-only identity for OpenTofu plans from GitHub Actions"
 
   depends_on = [google_project_service.this]

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Admission: output",
-  "description": "What data.langchain_cloud.admission.decision answers (ADR 0026). admit: the run goes on. refuse: it does not, and the answer says why. emergency: the emergency path (ADR 0031). Every answer that is not admit carries the fixed emergency guidance: refusal is never silence (ADR 0034).",
+  "description": "What data.gonogo.admission.decision answers (ADR 0026). admit: the run goes on. refuse: it does not, and the answer says why. emergency: the emergency path (ADR 0031). Every answer that is not admit carries the fixed emergency guidance: refusal is never silence (ADR 0034).",
   "type": "object",
   "additionalProperties": false,
   "required": [

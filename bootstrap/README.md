@@ -20,8 +20,8 @@ Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003]
 | | AWS | GCP | Azure |
 |---|---|---|---|
 | Region | us-east-2 | us-east1 ([0015](../docs/adr/0015-gcp-in-us-east1.md)) | eastus2, from the resource group |
-| State | S3 bucket, lock file in the bucket | GCS bucket `<project>-langchain-cloud-tofu-state` | Storage account, keys disabled |
-| Registry | ECR `langchain-cloud` | Artifact Registry `langchain-cloud` | ACR Basic |
+| State | S3 bucket, lock file in the bucket | GCS bucket `<project>-gonogo-tofu-state` | Storage account, keys disabled |
+| Registry | ECR `gonogo` | Artifact Registry `gonogo` | ACR Basic |
 | Network | VPC 10.30.0.0/16, private subnets in 3 zones | VPC subnet 10.40.0.0/20, pods 10.44.0.0/14 | VNet 10.50.0.0/16, pods on overlay 192.168.0.0/16 |
 | Egress IP | NAT gateway with an Elastic IP | Cloud NAT with a reserved address | NAT gateway with a static public IP |
 | Cluster | EKS, access entries | GKE Standard, regional, private nodes | AKS Free tier, Entra ID with Azure RBAC |
@@ -38,7 +38,7 @@ The node types follow what each account could actually launch on 2026-12-09:
 - GCP: N2, because us-east5 had no E2 capacity; whether to return to E2 in us-east1 is open in [0015](../docs/adr/0015-gcp-in-us-east1.md).
 - Azure: D2s_v7, because eastus2 does not offer D2s_v5 to this subscription ([cost estimate](../docs/cost-estimate.md#azure-subscription)).
 
-All three run the same Kubernetes minor version (`kubernetes_version`). To upgrade, raise it one minor at a time, AWS first ([0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md)). Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `langchain-cloud/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
+All three run the same Kubernetes minor version (`kubernetes_version`). To upgrade, raise it one minor at a time, AWS first ([0003](../docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md)). Kafka pools have 0 nodes until phase 2 sets `kafka_nodes_per_zone = 1`. Every pool carries the label `gonogo/pool`; Kafka pools carry the taint `dedicated=kafka:NoSchedule`.
 
 ## Apply
 
@@ -60,7 +60,7 @@ kubectl get nodes
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
-| Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n langchain-cloud-sandbox -l eastus2` |
+| Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n gonogo-sandbox -l eastus2` |
 | kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin` | `brew install Azure/kubelogin/kubelogin` |
 
 On an Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_node_count=1 -var node_upgrade_max_unavailable=1`. Upgrades of the system pool need a fifth vCPU and fail on the trial.
@@ -71,13 +71,22 @@ The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. T
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
-| Before `tofu destroy` | Set `prevent_destroy = false` on the state bucket and the Elastic IP | Set `prevent_destroy = false` on the state bucket and the egress address. Keep the Workload Identity pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`, because a deleted pool's ID stays reserved for 30 days | Set `prevent_destroy = false` on the state account and the public IP. Use `tofu destroy`, not only `az group delete`: the custom role `langchain-cloud-ci-plan-refresh` lives at subscription level and survives the group |
-| After | Nothing left but the budget | APIs stay enabled (`disable_on_destroy = false`); the pool and the budget stay | `az group delete -n langchain-cloud-sandbox` removes the empty group. Key Vault stays soft-deleted for 7 days; the next apply recovers it. The budget stays |
-| Rebuild | Apply as above | Import the kept pool first: `tofu import google_iam_workload_identity_pool.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github` and `tofu import google_iam_workload_identity_pool_provider.github projects/<project>/locations/global/workloadIdentityPools/langchain-cloud-github/providers/github` | Apply as above |
+| Before `tofu destroy` | Set `prevent_destroy = false` on the state bucket and the Elastic IP | Set `prevent_destroy = false` on the state bucket and the egress address. Keep the Workload Identity pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`, because a deleted pool's ID stays reserved for 30 days | Set `prevent_destroy = false` on the state account and the public IP. Use `tofu destroy`, not only `az group delete`: the custom role `gonogo-ci-plan-refresh` lives at subscription level and survives the group |
+| After | Nothing left but the budget | APIs stay enabled (`disable_on_destroy = false`); the pool and the budget stay | `az group delete -n gonogo-sandbox` removes the empty group. Key Vault stays soft-deleted for 7 days; the next apply recovers it. The budget stays |
+| Rebuild | Apply as above | Import the kept pool first: `tofu import google_iam_workload_identity_pool.github projects/<project>/locations/global/workloadIdentityPools/gonogo-github` and `tofu import google_iam_workload_identity_pool_provider.github projects/<project>/locations/global/workloadIdentityPools/gonogo-github/providers/github` | Apply as above |
 
 Turn `prevent_destroy` back on before committing.
 
-Each cloud's `langchain-cloud-monthly` budget is outside OpenTofu and stays through teardown ([cost estimate](../docs/cost-estimate.md#budgets)).
+Each cloud's `gonogo-monthly` budget is outside OpenTofu and stays through teardown ([cost estimate](../docs/cost-estimate.md#budgets)).
+
+### Left from before the rename
+
+The project was named `langchain-cloud` when phase 1 was applied and torn down ([0042](../docs/adr/0042-the-project-is-named-gonogo.md)). What was kept through that teardown still has the old name. Remove it by hand; the first apply under the new name imports nothing.
+
+| | AWS | GCP | Azure |
+|---|---|---|---|
+| Left | Budget `langchain-cloud-monthly` | Budget `langchain-cloud-monthly`; Workload Identity pool `langchain-cloud-github` | Budget `langchain-cloud-monthly`; resource group `langchain-cloud-sandbox`, if it was not deleted |
+| Then | `scripts/set-budget.sh aws <usd>` | `scripts/set-budget.sh gcp <usd>`. The pool `gonogo-github` is new, so the Rebuild row's import does not apply the first time | `scripts/set-budget.sh azure <usd>`; `az group create -n gonogo-sandbox -l eastus2` |
 
 ## When nodes do not start
 
@@ -94,8 +103,8 @@ Each cloud's `langchain-cloud-monthly` budget is outside OpenTofu and stays thro
 | Variable | AWS | GCP | Azure |
 |---|---|---|---|
 | Identity | `AWS_PLAN_ROLE_ARN` = output `ci_plan_role_arn` | `GCP_WORKLOAD_IDENTITY_PROVIDER` = output `ci_workload_identity_provider`; `GCP_PLAN_SERVICE_ACCOUNT` = output `ci_plan_service_account` | `AZURE_PLAN_CLIENT_ID` = output `ci_plan_client_id`; `AZURE_TENANT_ID`; `AZURE_SUBSCRIPTION_ID` |
-| State | `AWS_STATE_BUCKET` = output `state_bucket`; `AWS_REGION` = `us-east-2` | `GCP_STATE_BUCKET` = output `state_bucket`; `GCP_PROJECT_ID` | `AZURE_STATE_STORAGE_ACCOUNT` = output `state_storage_account`; `AZURE_RESOURCE_GROUP` = `langchain-cloud-sandbox` |
+| State | `AWS_STATE_BUCKET` = output `state_bucket`; `AWS_REGION` = `us-east-2` | `GCP_STATE_BUCKET` = output `state_bucket`; `GCP_PROJECT_ID` | `AZURE_STATE_STORAGE_ACCOUNT` = output `state_storage_account`; `AZURE_RESOURCE_GROUP` = `gonogo-sandbox` |
 
 Set them with `gh variable set <NAME> --body "<value>"`. They name accounts but grant nothing, so they are variables, not secrets.
 
-GitHub must present the repository's immutable IDs in its tokens (`repo:<owner>@<id>/<name>@<id>:...`), which is what the identities trust. Check with `gh api repos/<owner>/langchain-cloud/actions/oidc/customization/sub`: `use_immutable_subject` must be `true`.
+GitHub must present the repository's immutable IDs in its tokens (`repo:<owner>@<id>/<name>@<id>:...`), which is what the identities trust. Check with `gh api repos/<owner>/gonogo/actions/oidc/customization/sub`: `use_immutable_subject` must be `true`.

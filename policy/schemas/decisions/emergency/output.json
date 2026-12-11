@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Emergency plan: decision",
-  "description": "The answer of data.langchain_cloud.emergency.decision (ADR 0031). The verdict reads it inside policy; the app reads it for the briefing's emergency plan.",
+  "description": "The answer of data.gonogo.emergency.decision (ADR 0031). The verdict reads it inside policy; the app reads it for the briefing's emergency plan.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -113,7 +113,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 ## Policy's copy is generated
 
-Policy reads five attributes of each source: the tier, the domains, the facilities, the maximum age and whether it is link-only ([0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)). They are written to [`policy/bundle/langchain_cloud/registry/data.yaml`](../policy/bundle/langchain_cloud/registry/data.yaml) by [`scripts/build-registry.py`](../scripts/build-registry.py). That file is never edited by hand.
+Policy reads five attributes of each source: the tier, the domains, the facilities, the maximum age and whether it is link-only ([0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)). They are written to [`policy/bundle/gonogo/registry/data.yaml`](../policy/bundle/gonogo/registry/data.yaml) by [`scripts/build-registry.py`](../scripts/build-registry.py). That file is never edited by hand.
 
 ```sh
 uv run --locked --script scripts/build-registry.py --write   # after changing a source

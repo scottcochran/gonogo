@@ -1,11 +1,11 @@
-# langchain-cloud
+# gonogo
 
 ## Project conventions
 
 - **Design first.** Every significant decision is an ADR in `docs/adr/` (see `docs/adr/0001-record-architecture-decisions.md`). Read the ADRs that govern a directory, named in its README, before changing it.
 - **Accepted ADRs are not rewritten.** To change one, write a new ADR and mark the old one `Superseded by NNNN`. Update `docs/adr/README.md` and the Design decisions table in `PLAN.md` in the same change.
 - **Voice.** Plain English, short declarative sentences, tables with one column per cloud, no emojis. Every `.tf` file and script opens with a comment explaining why it exists. Match `../multi-cloud`.
-- **Names.** Prefix every cloud resource with `langchain-cloud` and tag or label it with `project`, `managed-by` and `layer`. The project shares accounts with `../multi-cloud`.
+- **Names.** Prefix every cloud resource with `gonogo` and tag or label it with `project`, `managed-by` and `layer`. The project shares accounts with `../multi-cloud`.
 - **Kafka topics.** `local.*` or `shared.*` only, `<class>.<domain>.<entity>.v<N>` (ADR 0005). Consumer group ids start with the cloud alias (ADR 0006).
 - **Secrets.** Never commit `claude.txt`, `key.txt`, `.env`, `backend.hcl`, kubeconfigs or certificate material. Secret values never enter OpenTofu state or Helm values; they go through `scripts/set-secret.sh` and External Secrets (ADR 0012).
 - **Applying.** OpenTofu and Helm are applied by hand, one cloud at a time. CI checks and plans only.

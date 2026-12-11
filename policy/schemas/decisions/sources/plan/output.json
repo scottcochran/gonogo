@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Source plan: decision",
-  "description": "The answer of data.langchain_cloud.sources.plan.decision. When ok is false there is no plan and the run fails (ADR 0026).",
+  "description": "The answer of data.gonogo.sources.plan.decision. When ok is false there is no plan and the run fails (ADR 0026).",
   "type": "object",
   "additionalProperties": false,
   "required": ["ok", "rules", "lead_times", "ask", "link_only"],
