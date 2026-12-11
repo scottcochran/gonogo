@@ -20,3 +20,18 @@ licence:
   store: true
   redistribute: true
   attribution: Centers for Medicare and Medicaid Services
+# In doubt, twice. The address answered a common command-line client under
+# that client's own name, and refused the same request under three names
+# made for this project, with "Access Denied"; the app must name itself
+# (ADR 0022). And a record has a street address and no position, so it cannot
+# be placed without a geocoder of addresses, which the project does not have
+# (ADR 0024). Both are settled when the facility sources are built, or the
+# source becomes link-only.
+access:
+  adapter: json
+  addresses:
+    - https://data.cms.gov/provider-data/api/1/datastore/query/xubh-q36u/0
+  hosts: [data.cms.gov]
+  area: states
+limits:
+  stated: false

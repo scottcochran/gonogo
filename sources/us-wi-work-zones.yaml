@@ -21,3 +21,12 @@ licence:
   store: true
   redistribute: true
   attribution: Wisconsin Department of Transportation
+# The address is the one the state gives the national list of work zone feeds.
+access:
+  adapter: geojson
+  addresses:
+    - https://511wi.gov/api/wzdx
+  hosts: [511wi.gov]
+  area: none
+limits:
+  stated: false

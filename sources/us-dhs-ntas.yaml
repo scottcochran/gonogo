@@ -23,3 +23,12 @@ licence:
   store: true
   redistribute: false
   attribution: U.S. Department of Homeland Security
+# One file holds every advisory in force.
+access:
+  adapter: xml
+  addresses:
+    - https://www.dhs.gov/ntas/1.1/alerts.xml
+  hosts: [www.dhs.gov]
+  area: none
+limits:
+  stated: false

@@ -27,3 +27,17 @@ licence:
     - Pass on values, forecasts and advisory statements as received, unaltered.
     - Tell the air quality agencies and the AirNow program that the app relies on the data.
     - Cache results. Do not use the web services to keep a database of observations.
+# Not yet asked with a key. Without one the address answers "Request not
+# authenticated". The answer for a point is that of the reporting area
+# around it.
+access:
+  adapter: json
+  addresses:
+    - https://www.airnowapi.org/aq/observation/latLong/current/
+  hosts: [www.airnowapi.org]
+  area: point
+  key: AIRNOW_API_KEY
+# Each web service has a limit for a key in an hour. The number is on pages
+# that need an account, so it is read when the key is asked for.
+limits:
+  stated: false

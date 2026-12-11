@@ -20,3 +20,15 @@ licence:
   store: true
   redistribute: true
   attribution: "Credit: U.S. Geological Survey"
+# Three layers: fire and ambulance stations, police stations, and ranger
+# stations.
+access:
+  adapter: arcgis
+  addresses:
+    - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/51
+    - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/53
+    - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/67
+  hosts: [carto.nationalmap.gov]
+  area: box
+limits:
+  stated: false

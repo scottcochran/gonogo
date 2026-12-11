@@ -22,3 +22,18 @@ licence:
   store: true
   redistribute: true
   attribution: National Park Service
+# Not yet asked with a key. Without one the address answers that a key is
+# missing.
+access:
+  adapter: json
+  addresses:
+    - https://developer.nps.gov/api/v1/alerts
+  hosts: [developer.nps.gov]
+  area: states
+  key: NPS_API_KEY
+# For each key.
+limits:
+  stated: true
+  requests: 1000
+  seconds: 3600
+  page: https://www.nps.gov/subjects/developer/guides.htm

@@ -24,3 +24,14 @@ licence:
     - Do not claim the information as your own.
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
+# An alert names its zones, and often draws no outline. Each zone's outline
+# is a further request, to the same host.
+access:
+  adapter: geojson
+  addresses:
+    - https://api.weather.gov/alerts/active
+  hosts: [api.weather.gov]
+  area: states
+# The Weather Service has a limit and does not publish it.
+limits:
+  stated: false

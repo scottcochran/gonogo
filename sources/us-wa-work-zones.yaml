@@ -21,3 +21,12 @@ licence:
   store: true
   redistribute: true
   attribution: Washington State Department of Transportation
+# The address is the one the state gives the national list of work zone feeds.
+access:
+  adapter: geojson
+  addresses:
+    - https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed
+  hosts: [wzdx.wsdot.wa.gov]
+  area: none
+limits:
+  stated: false

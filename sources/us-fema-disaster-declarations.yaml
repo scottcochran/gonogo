@@ -26,3 +26,16 @@ licence:
     - Stop using the data and destroy every copy if FEMA asks.
     - Cite the endpoint, and the date and time the data were retrieved.
     - Say that the Federal Government and FEMA cannot vouch for the data or for analyses made from them.
+access:
+  adapter: json
+  addresses:
+    - https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries
+  hosts: [www.fema.gov]
+  area: states
+# Counted for each address the requests come from. No more than 2 requests
+# at once.
+limits:
+  stated: true
+  requests: 200
+  seconds: 300
+  page: https://www.fema.gov/about/openfema/api

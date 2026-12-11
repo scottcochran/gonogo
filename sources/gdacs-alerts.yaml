@@ -24,3 +24,12 @@ licence:
   conditions:
     - Say that an alert is an automatic estimate, and no substitute for a national authority's alert.
     - Not to be used for a decision without confirmation of its validity.
+# Asked by kind of event, alert level and dates, not by place.
+access:
+  adapter: geojson
+  addresses:
+    - https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH
+  hosts: [www.gdacs.org]
+  area: none
+limits:
+  stated: false

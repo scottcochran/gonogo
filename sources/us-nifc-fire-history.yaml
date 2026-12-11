@@ -22,3 +22,11 @@ licence:
   store: true
   redistribute: false
   attribution: National Interagency Fire Center
+access:
+  adapter: arcgis
+  addresses:
+    - https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0
+  hosts: [services3.arcgis.com]
+  area: box
+limits:
+  stated: false
