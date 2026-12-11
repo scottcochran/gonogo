@@ -113,7 +113,7 @@
         "rule": "verdict.condition.in-margin"
       },
       {
-        "finding": "seasonal-thunderstorms",
+        "finding": "past-wildfires",
         "rule": "verdict.condition.baseline"
       }
     ]
@@ -221,14 +221,14 @@
       "meets": ["ingress", "egress"]
     },
     {
-      "id": "seasonal-thunderstorms",
+      "id": "past-wildfires",
       "source": {
-        "id": "us-nws-climate-normals",
+        "id": "us-nifc-fire-history",
         "tier": 1
       },
       "kind": "baseline",
       "domain": "seasonal-and-historical",
-      "category": "Met",
+      "category": "Fire",
       "severity": "Minor",
       "urgency": "Future",
       "certainty": "Likely",
@@ -249,11 +249,11 @@
         }
       },
       "fetched": "2026-07-18T02:00:52Z",
-      "headline": "Afternoon thunderstorms are usual above the treeline in July",
-      "link": "https://weather.example/climate/front-range-july",
+      "headline": "Wildfires burned here in 6 of the last 20 Julys",
+      "link": "https://fire-history.example/front-range-july",
       "evidence": {
         "sha256": "9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97",
-        "location": "s3://langchain-cloud-evidence-aws/us-nws-climate-normals/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
+        "location": "s3://langchain-cloud-evidence-aws/us-nifc-fire-history/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
       },
       "method": "mapped",
       "relation": "on-plan",
@@ -314,17 +314,17 @@
       }
     },
     {
-      "id": "us-co-road-conditions",
-      "name": "Colorado road conditions",
-      "link": "https://co-road-conditions.example/",
+      "id": "us-fhwa-road-conditions",
+      "name": "Road conditions by state",
+      "link": "https://fhwa-road-conditions.example/",
       "domains": ["access-and-traffic"],
       "status": "link-only"
     },
     {
-      "id": "us-cdc-travel-notices",
-      "name": "CDC travel health notices",
-      "link": "https://cdc-travel-notices.example/",
-      "domains": ["health"],
+      "id": "us-wa-work-zones",
+      "name": "Washington work zones",
+      "link": "https://wa-work-zones.example/",
+      "domains": ["access-and-traffic"],
       "status": "not-covered",
       "facts": {
         "covered": false,
@@ -332,9 +332,9 @@
       }
     },
     {
-      "id": "us-nws-climate-normals",
-      "name": "National Weather Service climate normals",
-      "link": "https://nws-climate-normals.example/",
+      "id": "us-nifc-fire-history",
+      "name": "Wildfire perimeter history",
+      "link": "https://nifc-fire-history.example/",
       "domains": ["seasonal-and-historical"],
       "status": "answered",
       "facts": {
@@ -594,7 +594,7 @@
         "route": "egress-primary"
       },
       {
-        "finding": "seasonal-thunderstorms",
+        "finding": "past-wildfires",
         "route": "egress-primary"
       }
     ],

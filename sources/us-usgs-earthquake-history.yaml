@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# The U.S. Geological Survey's catalogue of past earthquakes, asked about an
+# area and a span of years. A baseline source.
+id: us-usgs-earthquake-history
+name: USGS earthquake catalogue
+link: https://earthquake.usgs.gov/earthquakes/search/
+owner:
+  name: U.S. Geological Survey
+  type: government
+tier: 1
+domains: [seasonal-and-historical]
+facilities: []
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
+max_age_hours: 720
+link_only: false
+licence:
+  terms: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: "Credit: U.S. Geological Survey"

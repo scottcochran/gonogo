@@ -16,47 +16,63 @@
 # There is no coverage here. Policy cannot do geometry: the app reports
 # whether each source covers the envelope (ADR 0029).
 sources:
+  # Government of Canada travel advice.
+  ca-travel-advice: {tier: 2, domains: ["advisories"], facilities: [], max_age_hours: 24, link_only: false}
   # GDACS disaster alerts.
   gdacs-alerts: {tier: 2, domains: ["hazards"], facilities: [], max_age_hours: 3, link_only: false}
   # OpenStreetMap facilities.
   osm-facilities: {tier: 4, domains: [], facilities: ["hospital", "shelter", "station"], max_age_hours: 720, link_only: false}
+  # UK foreign travel advice.
+  uk-fcdo-travel-advice: {tier: 2, domains: ["advisories"], facilities: [], max_age_hours: 24, link_only: false}
   # AirNow air quality.
   us-airnow: {tier: 1, domains: ["hazards", "health"], facilities: [], max_age_hours: 3, link_only: false}
+  # Avalanche forecasts.
+  us-avalanche-forecasts: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 24, link_only: true}
   # CDC health alerts.
   us-cdc-health-alerts: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: false}
   # CDC travel health notices.
-  us-cdc-travel-notices: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: false}
+  us-cdc-travel-notices: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: true}
   # Hospitals.
   us-cms-hospitals: {tier: 1, domains: [], facilities: ["hospital"], max_age_hours: 720, link_only: false}
-  # Colorado road conditions.
-  us-co-road-conditions: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 1, link_only: true}
   # National Terrorism Advisory System.
   us-dhs-ntas: {tier: 1, domains: ["security"], facilities: [], max_age_hours: 24, link_only: false}
-  # Work zone feeds.
-  us-dot-work-zones: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
   # Disaster declarations.
   us-fema-disaster-declarations: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: false}
   # Open shelters.
   us-fema-open-shelters: {tier: 1, domains: [], facilities: ["shelter"], max_age_hours: 6, link_only: false}
+  # Road conditions by state.
+  us-fhwa-road-conditions: {tier: 2, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: true}
+  # Minnesota work zones.
+  us-mn-work-zones: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
+  # U.S. climate normals.
+  us-ncei-climate-normals: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: true}
   # National Hurricane Center.
   us-nhc-outlooks: {tier: 1, domains: ["weather"], facilities: [], max_age_hours: 6, link_only: false}
+  # Wildfire perimeter history.
+  us-nifc-fire-history: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: false}
   # Wildfire incidents and perimeters.
   us-nifc-wildfires: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 6, link_only: false}
   # Storm events database.
-  us-noaa-storm-events: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: false}
+  us-noaa-storm-events: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: true}
   # National Park Service alerts.
   us-nps-alerts: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
   # National Weather Service alerts.
   us-nws-alerts: {tier: 1, domains: ["weather"], facilities: [], max_age_hours: 1, link_only: false}
-  # U.S. climate normals.
-  us-nws-climate-normals: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: false}
   # National Weather Service forecasts.
   us-nws-forecast: {tier: 1, domains: ["weather"], facilities: [], max_age_hours: 6, link_only: false}
+  # NOAA river gauges.
+  us-nws-river-gauges: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 3, link_only: false}
   # Department of State travel advisories.
-  us-state-travel-advisories: {tier: 1, domains: ["advisories", "security"], facilities: [], max_age_hours: 24, link_only: false}
+  us-state-travel-advisories: {tier: 1, domains: ["advisories", "security"], facilities: [], max_age_hours: 24, link_only: true}
+  # USGS earthquake catalogue.
+  us-usgs-earthquake-history: {tier: 1, domains: ["seasonal-and-historical"], facilities: [], max_age_hours: 720, link_only: false}
   # USGS earthquakes.
   us-usgs-earthquakes: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 1, link_only: false}
   # National structures.
   us-usgs-structures: {tier: 2, domains: [], facilities: ["station"], max_age_hours: 720, link_only: false}
-  # USGS water conditions.
-  us-usgs-water: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 3, link_only: false}
+  # Washington work zones.
+  us-wa-work-zones: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
+  # Wisconsin work zones.
+  us-wi-work-zones: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
+  # WHO disease outbreak news.
+  who-outbreak-news: {tier: 2, domains: ["health"], facilities: [], max_age_hours: 24, link_only: true}

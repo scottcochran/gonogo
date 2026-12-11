@@ -13,11 +13,18 @@
 # may be stricter than the registry's, never looser. A source that covers
 # only part of the country cannot be required: outside its coverage it would
 # fail every plan.
+#
+# No source in the catalogue speaks for the roads of the whole country. The
+# rows under access-and-traffic are expected and no more: each source is
+# asked and shown, and none is relied on. The states' own road pages are
+# link-only, for the user to check (ADR 0021).
 "advisories":
   near:
-    - {requirement: "expected", sources: ["us-state-travel-advisories"], min_tier: 1, max_age_hours: 24}
+    - {requirement: "expected", sources: ["uk-fcdo-travel-advice"], min_tier: 2, max_age_hours: 24}
+    - {requirement: "expected", sources: ["ca-travel-advice"], min_tier: 2, max_age_hours: 24}
   far:
-    - {requirement: "expected", sources: ["us-state-travel-advisories"], min_tier: 1, max_age_hours: 24}
+    - {requirement: "expected", sources: ["uk-fcdo-travel-advice"], min_tier: 2, max_age_hours: 24}
+    - {requirement: "expected", sources: ["ca-travel-advice"], min_tier: 2, max_age_hours: 24}
 "weather":
   near:
     - {requirement: "required", sources: ["us-nws-alerts"], min_tier: 1, max_age_hours: 1}
@@ -31,7 +38,7 @@
   near:
     - {requirement: "required", sources: ["us-usgs-earthquakes"], min_tier: 1, max_age_hours: 1}
     - {requirement: "expected", sources: ["us-nifc-wildfires"], min_tier: 1, max_age_hours: 6}
-    - {requirement: "expected", sources: ["us-usgs-water"], min_tier: 1, max_age_hours: 3}
+    - {requirement: "expected", sources: ["us-nws-river-gauges"], min_tier: 1, max_age_hours: 3}
     - {requirement: "expected", sources: ["us-airnow"], min_tier: 1, max_age_hours: 3}
     - {requirement: "expected", sources: ["gdacs-alerts"], min_tier: 2, max_age_hours: 3}
   far:
@@ -40,30 +47,26 @@
     - {requirement: "optional", sources: ["gdacs-alerts"], min_tier: 2, max_age_hours: 3}
 "access-and-traffic":
   near:
-    - {requirement: "one-of", sources: ["us-dot-work-zones", "us-nps-alerts"], min_tier: 1, max_age_hours: 6}
+    - {requirement: "expected", sources: ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], min_tier: 1, max_age_hours: 6}
+    - {requirement: "expected", sources: ["us-nps-alerts"], min_tier: 1, max_age_hours: 6}
   far:
-    - {requirement: "expected", sources: ["us-dot-work-zones"], min_tier: 1, max_age_hours: 6}
+    - {requirement: "expected", sources: ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], min_tier: 1, max_age_hours: 6}
     - {requirement: "expected", sources: ["us-nps-alerts"], min_tier: 1, max_age_hours: 6}
 "health":
   near:
     - {requirement: "required", sources: ["us-cdc-health-alerts"], min_tier: 1, max_age_hours: 24}
     - {requirement: "required", sources: ["us-airnow"], min_tier: 1, max_age_hours: 3}
-    - {requirement: "optional", sources: ["us-cdc-travel-notices"], min_tier: 1, max_age_hours: 24}
   far:
     - {requirement: "expected", sources: ["us-cdc-health-alerts"], min_tier: 1, max_age_hours: 24}
-    - {requirement: "optional", sources: ["us-cdc-travel-notices"], min_tier: 1, max_age_hours: 24}
 "security":
   near:
     - {requirement: "required", sources: ["us-dhs-ntas"], min_tier: 1, max_age_hours: 12}
-    - {requirement: "expected", sources: ["us-state-travel-advisories"], min_tier: 1, max_age_hours: 24}
   far:
     - {requirement: "required", sources: ["us-dhs-ntas"], min_tier: 1, max_age_hours: 24}
-    - {requirement: "expected", sources: ["us-state-travel-advisories"], min_tier: 1, max_age_hours: 24}
 "seasonal-and-historical":
   near:
-    - {requirement: "expected", sources: ["us-nws-climate-normals"], min_tier: 1, max_age_hours: 720}
-    - {requirement: "expected", sources: ["us-noaa-storm-events"], min_tier: 1, max_age_hours: 720}
+    - {requirement: "expected", sources: ["us-usgs-earthquake-history"], min_tier: 1, max_age_hours: 720}
+    - {requirement: "expected", sources: ["us-nifc-fire-history"], min_tier: 1, max_age_hours: 720}
     - {requirement: "optional", sources: ["us-fema-disaster-declarations"], min_tier: 1, max_age_hours: 720}
   far:
-    - {requirement: "required", sources: ["us-nws-climate-normals"], min_tier: 1, max_age_hours: 720}
-    - {requirement: "one-of", sources: ["us-noaa-storm-events", "us-fema-disaster-declarations"], min_tier: 1, max_age_hours: 720}
+    - {requirement: "one-of", sources: ["us-usgs-earthquake-history", "us-nifc-fire-history", "us-fema-disaster-declarations"], min_tier: 1, max_age_hours: 720}

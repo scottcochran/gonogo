@@ -10,5 +10,17 @@ owner:
 tier: 1
 domains: []
 facilities: [shelter]
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 6
 link_only: false
+# In doubt. The service states no terms of its own, and its records come
+# from the American Red Cross. This reading is of the Agency's website terms.
+# It is settled when the facility sources are built, or the source becomes
+# link-only.
+licence:
+  terms: https://www.fema.gov/about/website-information
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: Federal Emergency Management Agency

@@ -276,8 +276,8 @@ test_a_finding_that_cannot_be_settled_is_insufficient[profile] if {
 
 # With no source reported at all, every domain with a required row is short,
 # and each is named with the sources it wanted. The rows are those typed out
-# in profiles_test.rego for a trip that starts tomorrow: advisories and the
-# baselines are only expected then, so they are not short. With no source
+# in profiles_test.rego for a trip that starts tomorrow: advisories, roads
+# and the baselines are only expected then, so they are not short. With no source
 # relied on, the verdict holds for the profile's cap of 24 hours.
 test_with_no_source_reported_the_short_domains_are_named if {
 	decision := verdict.decision with input as changed("travel", [], {"sources": []})
@@ -290,11 +290,6 @@ test_with_no_source_reported_the_short_domains_are_named if {
 					"rule": "verdict.short.domain",
 					"domain": "hazards",
 					"sources": ["us-nifc-wildfires", "us-usgs-earthquakes"],
-				},
-				{
-					"rule": "verdict.short.domain",
-					"domain": "access-and-traffic",
-					"sources": ["us-dot-work-zones", "us-nps-alerts"],
 				},
 				{"rule": "verdict.short.domain", "domain": "health", "sources": ["us-cdc-health-alerts"]},
 				{"rule": "verdict.short.domain", "domain": "security", "sources": ["us-dhs-ntas"]},

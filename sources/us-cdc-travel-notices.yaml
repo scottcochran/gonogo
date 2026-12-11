@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Travel health notices by destination, from the Centers for Disease
-# Control and Prevention.
+# Control and Prevention. A notice names its place and level only in its
+# title, so it cannot be placed.
 id: us-cdc-travel-notices
 name: CDC travel health notices
 link: https://wwwnc.cdc.gov/travel/notices
@@ -11,4 +12,5 @@ tier: 1
 domains: [health]
 facilities: []
 max_age_hours: 24
-link_only: false
+link_only: true
+link_only_because: no-area

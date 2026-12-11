@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Disease outbreak news from the World Health Organization. Each item is
+# prose, with the country in its title and no level, so it cannot be placed.
+#
+# Its terms were read on 2026-12-10, at
+# https://www.who.int/about/policies/copyright-notice. They allow extracts for
+# research or private study and not for a commercial purpose.
+id: who-outbreak-news
+name: WHO disease outbreak news
+link: https://www.who.int/emergencies/disease-outbreak-news
+owner:
+  name: World Health Organization
+  type: intergovernmental
+tier: 2
+domains: [health]
+facilities: []
+max_age_hours: 24
+link_only: true
+link_only_because: no-area

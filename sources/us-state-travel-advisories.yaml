@@ -1,6 +1,10 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Travel advisories for every country, issued by the United States
 # Department of State. Each has a level from 1 to 4.
+#
+# Not asked yet. The Department's copyright page refuses automated requests,
+# so nobody has read its terms. A person reads the page below in a browser
+# and records the reading here; then the source can be asked.
 id: us-state-travel-advisories
 name: Department of State travel advisories
 link: https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html
@@ -11,4 +15,7 @@ tier: 1
 domains: [advisories, security]
 facilities: []
 max_age_hours: 24
-link_only: false
+link_only: true
+link_only_because: terms
+licence:
+  terms: https://www.state.gov/copyright-information

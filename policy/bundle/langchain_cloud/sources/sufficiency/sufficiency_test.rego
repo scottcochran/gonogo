@@ -123,12 +123,12 @@ optional contains [profile, band, domain, source] if {
 # The cases above are picked out by a filter, and a filter that matches
 # nothing makes a test with no cases, which passes. So the counts are stated.
 test_the_cases_are_as_many_as_the_tables_hold if {
-	count(askable) == 17
+	count(askable) == 19
 	count(grid) == 10
-	count(required) == 52
-	count(groups) == 7
-	count(expected) == 83
-	count(optional) == 22
+	count(required) == 50
+	count(groups) == 2
+	count(expected) == 115
+	count(optional) == 18
 }
 
 # ---- Golden cases ------------------------------------------------------------------
@@ -280,15 +280,14 @@ test_without_an_optional_source_nothing_is_said[note] if {
 
 # ---- What was relied on -------------------------------------------------------------
 
-# The sources of travel's required and one-of rows, near departure.
+# The sources of travel's required rows, near departure. It has no one-of
+# row then.
 test_the_sources_relied_on_are_those_of_the_rows_that_must_be_met if {
 	decision := sufficiency.decision with input as asked("travel", "near", reports({}))
 	decision.relied_on == [
 		"us-cdc-health-alerts",
 		"us-dhs-ntas",
-		"us-dot-work-zones",
 		"us-nifc-wildfires",
-		"us-nps-alerts",
 		"us-nws-alerts",
 		"us-nws-forecast",
 		"us-usgs-earthquakes",
@@ -413,16 +412,16 @@ test_a_source_is_judged_by_its_rows_maximum_age[note] if {
 # knows is listed as unreachable. Neither changes the answer.
 test_link_only_and_unknown_sources_are_listed_and_never_count if {
 	given := [
-		report("us-co-road-conditions"),
+		report("us-fhwa-road-conditions"),
 		report("us-made-up"),
 	]
 	decision := sufficiency.decision with input as asked("travel", "near", given)
-	status_of(decision, "us-co-road-conditions") == "link-only"
+	status_of(decision, "us-fhwa-road-conditions") == "link-only"
 	status_of(decision, "us-made-up") == "unreachable"
 	decision.relied_on == []
 
 	alone := sufficiency.decision with input as asked("travel", "near", [])
-	status_of(alone, "us-co-road-conditions") == "link-only"
+	status_of(alone, "us-fhwa-road-conditions") == "link-only"
 	decision.domains == alone.domains
 }
 
@@ -430,12 +429,12 @@ test_link_only_and_unknown_sources_are_listed_and_never_count if {
 # is reported of it.
 test_a_link_only_source_is_link_only_whatever_is_reported[note] if {
 	some note, given in {
-		"outside its coverage": {"id": "us-co-road-conditions", "covered": false, "reached": false},
-		"a day old": fetched("us-co-road-conditions", "2026-06-30T12:00:00Z"),
-		"not reached": {"id": "us-co-road-conditions", "covered": true, "reached": false},
+		"outside its coverage": {"id": "us-fhwa-road-conditions", "covered": false, "reached": false},
+		"a day old": fetched("us-fhwa-road-conditions", "2026-06-30T12:00:00Z"),
+		"not reached": {"id": "us-fhwa-road-conditions", "covered": true, "reached": false},
 	}
 	decision := sufficiency.decision with input as asked("travel", "near", [given])
-	status_of(decision, "us-co-road-conditions") == "link-only"
+	status_of(decision, "us-fhwa-road-conditions") == "link-only"
 }
 
 # Every source a current row names, every link-only source and every source
@@ -443,23 +442,31 @@ test_a_link_only_source_is_link_only_whatever_is_reported[note] if {
 test_every_source_has_one_status_in_order if {
 	decision := sufficiency.decision with input as asked("travel", "far", [report("us-made-up")])
 	[entry.id | some entry in decision.sources] == [
+		"ca-travel-advice",
 		"gdacs-alerts",
+		"uk-fcdo-travel-advice",
+		"us-avalanche-forecasts",
 		"us-cdc-health-alerts",
 		"us-cdc-travel-notices",
-		"us-co-road-conditions",
 		"us-dhs-ntas",
-		"us-dot-work-zones",
 		"us-fema-disaster-declarations",
+		"us-fhwa-road-conditions",
 		"us-made-up",
+		"us-mn-work-zones",
+		"us-ncei-climate-normals",
 		"us-nhc-outlooks",
+		"us-nifc-fire-history",
 		"us-nifc-wildfires",
 		"us-noaa-storm-events",
 		"us-nps-alerts",
 		"us-nws-alerts",
-		"us-nws-climate-normals",
 		"us-nws-forecast",
+		"us-nws-river-gauges",
 		"us-state-travel-advisories",
+		"us-usgs-earthquake-history",
 		"us-usgs-earthquakes",
-		"us-usgs-water",
+		"us-wa-work-zones",
+		"us-wi-work-zones",
+		"who-outbreak-news",
 	]
 }

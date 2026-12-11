@@ -12,8 +12,14 @@ import data.langchain_cloud.vocabulary
 expected_requirements := {
 	"travel": {
 		"advisories": {
-			"near": [["expected", ["us-state-travel-advisories"], 1, 24]],
-			"far": [["expected", ["us-state-travel-advisories"], 1, 24]],
+			"near": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+			"far": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
 		},
 		"weather": {
 			"near": [
@@ -31,94 +37,25 @@ expected_requirements := {
 			"near": [
 				["required", ["us-usgs-earthquakes"], 1, 1],
 				["required", ["us-nifc-wildfires"], 1, 6],
-				["expected", ["us-usgs-water"], 1, 3],
+				["expected", ["us-nws-river-gauges"], 1, 3],
 				["expected", ["us-airnow"], 1, 3],
 				["expected", ["gdacs-alerts"], 2, 3],
 			],
 			"far": [
 				["expected", ["us-usgs-earthquakes"], 1, 1],
 				["expected", ["us-nifc-wildfires"], 1, 6],
-				["optional", ["us-usgs-water"], 1, 3],
+				["optional", ["us-nws-river-gauges"], 1, 3],
 				["optional", ["gdacs-alerts"], 2, 3],
 			],
 		},
 		"access-and-traffic": {
-			"near": [["one-of", ["us-dot-work-zones", "us-nps-alerts"], 1, 6]],
-			"far": [
-				["expected", ["us-dot-work-zones"], 1, 6],
+			"near": [
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
 				["expected", ["us-nps-alerts"], 1, 6],
 			],
-		},
-		"health": {
-			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 24],
-				["expected", ["us-airnow"], 1, 3],
-				["optional", ["us-cdc-travel-notices"], 1, 24],
-			],
 			"far": [
-				["expected", ["us-cdc-health-alerts"], 1, 24],
-				["optional", ["us-cdc-travel-notices"], 1, 24],
-			],
-		},
-		"security": {
-			"near": [
-				["required", ["us-dhs-ntas"], 1, 24],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
-			"far": [
-				["required", ["us-dhs-ntas"], 1, 24],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
-		},
-		"seasonal-and-historical": {
-			"near": [
-				["expected", ["us-nws-climate-normals"], 1, 720],
-				["expected", ["us-noaa-storm-events"], 1, 720],
-				["optional", ["us-fema-disaster-declarations"], 1, 720],
-			],
-			"far": [
-				["required", ["us-nws-climate-normals"], 1, 720],
-				["one-of", ["us-noaa-storm-events", "us-fema-disaster-declarations"], 1, 720],
-			],
-		},
-	},
-	"camping": {
-		"advisories": {
-			"near": [["expected", ["us-state-travel-advisories"], 1, 24]],
-			"far": [["expected", ["us-state-travel-advisories"], 1, 24]],
-		},
-		"weather": {
-			"near": [
-				["required", ["us-nws-alerts"], 1, 1],
-				["required", ["us-nws-forecast"], 1, 6],
-				["expected", ["us-nhc-outlooks"], 1, 6],
-			],
-			"far": [
-				["optional", ["us-nws-alerts"], 1, 1],
-				["optional", ["us-nws-forecast"], 1, 6],
-				["optional", ["us-nhc-outlooks"], 1, 6],
-			],
-		},
-		"hazards": {
-			"near": [
-				["required", ["us-usgs-earthquakes"], 1, 1],
-				["required", ["us-nifc-wildfires"], 1, 6],
-				["required", ["us-usgs-water"], 1, 3],
-				["expected", ["us-airnow"], 1, 3],
-				["expected", ["gdacs-alerts"], 2, 3],
-			],
-			"far": [
-				["expected", ["us-usgs-earthquakes"], 1, 1],
-				["expected", ["us-nifc-wildfires"], 1, 6],
-				["expected", ["us-usgs-water"], 1, 3],
-				["optional", ["gdacs-alerts"], 2, 3],
-			],
-		},
-		"access-and-traffic": {
-			"near": [["one-of", ["us-nps-alerts", "us-dot-work-zones"], 1, 6]],
-			"far": [
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
 				["expected", ["us-nps-alerts"], 1, 6],
-				["expected", ["us-dot-work-zones"], 1, 6],
 			],
 		},
 		"health": {
@@ -134,21 +71,95 @@ expected_requirements := {
 		},
 		"seasonal-and-historical": {
 			"near": [
-				["expected", ["us-nws-climate-normals"], 1, 720],
-				["expected", ["us-noaa-storm-events"], 1, 720],
+				["expected", ["us-usgs-earthquake-history"], 1, 720],
+				["expected", ["us-nifc-fire-history"], 1, 720],
+				["optional", ["us-fema-disaster-declarations"], 1, 720],
+			],
+			"far": [["one-of", ["us-usgs-earthquake-history", "us-nifc-fire-history", "us-fema-disaster-declarations"], 1, 720]],
+		},
+	},
+	"camping": {
+		"advisories": {
+			"near": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+			"far": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+		},
+		"weather": {
+			"near": [
+				["required", ["us-nws-alerts"], 1, 1],
+				["required", ["us-nws-forecast"], 1, 6],
+				["expected", ["us-nhc-outlooks"], 1, 6],
+			],
+			"far": [
+				["optional", ["us-nws-alerts"], 1, 1],
+				["optional", ["us-nws-forecast"], 1, 6],
+				["optional", ["us-nhc-outlooks"], 1, 6],
+			],
+		},
+		"hazards": {
+			"near": [
+				["required", ["us-usgs-earthquakes"], 1, 1],
+				["required", ["us-nifc-wildfires"], 1, 6],
+				["required", ["us-nws-river-gauges"], 1, 3],
+				["expected", ["us-airnow"], 1, 3],
+				["expected", ["gdacs-alerts"], 2, 3],
+			],
+			"far": [
+				["expected", ["us-usgs-earthquakes"], 1, 1],
+				["expected", ["us-nifc-wildfires"], 1, 6],
+				["expected", ["us-nws-river-gauges"], 1, 3],
+				["optional", ["gdacs-alerts"], 2, 3],
+			],
+		},
+		"access-and-traffic": {
+			"near": [
+				["expected", ["us-nps-alerts"], 1, 6],
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
+			],
+			"far": [
+				["expected", ["us-nps-alerts"], 1, 6],
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
+			],
+		},
+		"health": {
+			"near": [
+				["required", ["us-cdc-health-alerts"], 1, 24],
+				["expected", ["us-airnow"], 1, 3],
+			],
+			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+		},
+		"security": {
+			"near": [["required", ["us-dhs-ntas"], 1, 24]],
+			"far": [["required", ["us-dhs-ntas"], 1, 24]],
+		},
+		"seasonal-and-historical": {
+			"near": [
+				["expected", ["us-usgs-earthquake-history"], 1, 720],
+				["expected", ["us-nifc-fire-history"], 1, 720],
 				["expected", ["us-fema-disaster-declarations"], 1, 720],
 			],
 			"far": [
-				["required", ["us-nws-climate-normals"], 1, 720],
-				["required", ["us-noaa-storm-events"], 1, 720],
+				["required", ["us-usgs-earthquake-history"], 1, 720],
+				["required", ["us-nifc-fire-history"], 1, 720],
 				["expected", ["us-fema-disaster-declarations"], 1, 720],
 			],
 		},
 	},
 	"event": {
 		"advisories": {
-			"near": [["expected", ["us-state-travel-advisories"], 1, 24]],
-			"far": [["expected", ["us-state-travel-advisories"], 1, 24]],
+			"near": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+			"far": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
 		},
 		"weather": {
 			"near": [
@@ -166,7 +177,7 @@ expected_requirements := {
 			"near": [
 				["required", ["us-usgs-earthquakes"], 1, 1],
 				["expected", ["us-nifc-wildfires"], 1, 6],
-				["expected", ["us-usgs-water"], 1, 3],
+				["expected", ["us-nws-river-gauges"], 1, 3],
 				["expected", ["us-airnow"], 1, 3],
 				["expected", ["gdacs-alerts"], 2, 3],
 			],
@@ -177,9 +188,12 @@ expected_requirements := {
 			],
 		},
 		"access-and-traffic": {
-			"near": [["one-of", ["us-dot-work-zones", "us-nps-alerts"], 1, 6]],
+			"near": [
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
+				["expected", ["us-nps-alerts"], 1, 6],
+			],
 			"far": [
-				["expected", ["us-dot-work-zones"], 1, 6],
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
 				["expected", ["us-nps-alerts"], 1, 6],
 			],
 		},
@@ -187,39 +201,32 @@ expected_requirements := {
 			"near": [
 				["required", ["us-cdc-health-alerts"], 1, 24],
 				["required", ["us-airnow"], 1, 3],
-				["optional", ["us-cdc-travel-notices"], 1, 24],
 			],
-			"far": [
-				["expected", ["us-cdc-health-alerts"], 1, 24],
-				["optional", ["us-cdc-travel-notices"], 1, 24],
-			],
+			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
 		},
 		"security": {
-			"near": [
-				["required", ["us-dhs-ntas"], 1, 12],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
-			"far": [
-				["required", ["us-dhs-ntas"], 1, 24],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
+			"near": [["required", ["us-dhs-ntas"], 1, 12]],
+			"far": [["required", ["us-dhs-ntas"], 1, 24]],
 		},
 		"seasonal-and-historical": {
 			"near": [
-				["expected", ["us-nws-climate-normals"], 1, 720],
-				["expected", ["us-noaa-storm-events"], 1, 720],
+				["expected", ["us-usgs-earthquake-history"], 1, 720],
+				["expected", ["us-nifc-fire-history"], 1, 720],
 				["optional", ["us-fema-disaster-declarations"], 1, 720],
 			],
-			"far": [
-				["required", ["us-nws-climate-normals"], 1, 720],
-				["one-of", ["us-noaa-storm-events", "us-fema-disaster-declarations"], 1, 720],
-			],
+			"far": [["one-of", ["us-usgs-earthquake-history", "us-nifc-fire-history", "us-fema-disaster-declarations"], 1, 720]],
 		},
 	},
 	"mission": {
 		"advisories": {
-			"near": [["expected", ["us-state-travel-advisories"], 1, 24]],
-			"far": [["expected", ["us-state-travel-advisories"], 1, 24]],
+			"near": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+			"far": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
 		},
 		"weather": {
 			"near": [
@@ -237,21 +244,24 @@ expected_requirements := {
 			"near": [
 				["required", ["us-usgs-earthquakes"], 1, 1],
 				["required", ["us-nifc-wildfires"], 1, 6],
-				["required", ["us-usgs-water"], 1, 3],
+				["required", ["us-nws-river-gauges"], 1, 3],
 				["required", ["us-airnow"], 1, 3],
 				["expected", ["gdacs-alerts"], 2, 3],
 			],
 			"far": [
 				["expected", ["us-usgs-earthquakes"], 1, 1],
 				["expected", ["us-nifc-wildfires"], 1, 6],
-				["expected", ["us-usgs-water"], 1, 3],
+				["expected", ["us-nws-river-gauges"], 1, 3],
 				["optional", ["gdacs-alerts"], 2, 3],
 			],
 		},
 		"access-and-traffic": {
-			"near": [["one-of", ["us-dot-work-zones", "us-nps-alerts"], 1, 6]],
+			"near": [
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
+				["expected", ["us-nps-alerts"], 1, 6],
+			],
 			"far": [
-				["expected", ["us-dot-work-zones"], 1, 6],
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
 				["expected", ["us-nps-alerts"], 1, 6],
 			],
 		},
@@ -263,32 +273,32 @@ expected_requirements := {
 			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
 		},
 		"security": {
-			"near": [
-				["required", ["us-dhs-ntas"], 1, 12],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
-			"far": [
-				["required", ["us-dhs-ntas"], 1, 24],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
+			"near": [["required", ["us-dhs-ntas"], 1, 12]],
+			"far": [["required", ["us-dhs-ntas"], 1, 24]],
 		},
 		"seasonal-and-historical": {
 			"near": [
-				["expected", ["us-nws-climate-normals"], 1, 720],
-				["expected", ["us-noaa-storm-events"], 1, 720],
+				["expected", ["us-usgs-earthquake-history"], 1, 720],
+				["expected", ["us-nifc-fire-history"], 1, 720],
 				["expected", ["us-fema-disaster-declarations"], 1, 720],
 			],
 			"far": [
-				["required", ["us-nws-climate-normals"], 1, 720],
-				["required", ["us-noaa-storm-events"], 1, 720],
+				["required", ["us-usgs-earthquake-history"], 1, 720],
+				["required", ["us-nifc-fire-history"], 1, 720],
 				["required", ["us-fema-disaster-declarations"], 1, 720],
 			],
 		},
 	},
 	"emergency-response": {
 		"advisories": {
-			"near": [["expected", ["us-state-travel-advisories"], 1, 24]],
-			"far": [["expected", ["us-state-travel-advisories"], 1, 24]],
+			"near": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
+			"far": [
+				["expected", ["uk-fcdo-travel-advice"], 2, 24],
+				["expected", ["ca-travel-advice"], 2, 24],
+			],
 		},
 		"weather": {
 			"near": [
@@ -306,21 +316,24 @@ expected_requirements := {
 			"near": [
 				["required", ["us-usgs-earthquakes"], 1, 1],
 				["required", ["us-nifc-wildfires"], 1, 3],
-				["required", ["us-usgs-water"], 1, 3],
+				["required", ["us-nws-river-gauges"], 1, 3],
 				["required", ["us-airnow"], 1, 3],
 				["required", ["gdacs-alerts"], 2, 3],
 			],
 			"far": [
 				["expected", ["us-usgs-earthquakes"], 1, 1],
 				["expected", ["us-nifc-wildfires"], 1, 6],
-				["expected", ["us-usgs-water"], 1, 3],
+				["expected", ["us-nws-river-gauges"], 1, 3],
 				["expected", ["gdacs-alerts"], 2, 3],
 			],
 		},
 		"access-and-traffic": {
-			"near": [["one-of", ["us-dot-work-zones", "us-nps-alerts"], 1, 3]],
+			"near": [
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 3],
+				["expected", ["us-nps-alerts"], 1, 3],
+			],
 			"far": [
-				["expected", ["us-dot-work-zones"], 1, 6],
+				["expected", ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"], 1, 6],
 				["expected", ["us-nps-alerts"], 1, 6],
 			],
 		},
@@ -332,24 +345,18 @@ expected_requirements := {
 			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
 		},
 		"security": {
-			"near": [
-				["required", ["us-dhs-ntas"], 1, 6],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
-			"far": [
-				["required", ["us-dhs-ntas"], 1, 24],
-				["expected", ["us-state-travel-advisories"], 1, 24],
-			],
+			"near": [["required", ["us-dhs-ntas"], 1, 6]],
+			"far": [["required", ["us-dhs-ntas"], 1, 24]],
 		},
 		"seasonal-and-historical": {
 			"near": [
-				["expected", ["us-nws-climate-normals"], 1, 720],
-				["expected", ["us-noaa-storm-events"], 1, 720],
+				["expected", ["us-usgs-earthquake-history"], 1, 720],
+				["expected", ["us-nifc-fire-history"], 1, 720],
 				["expected", ["us-fema-disaster-declarations"], 1, 720],
 			],
 			"far": [
-				["required", ["us-nws-climate-normals"], 1, 720],
-				["required", ["us-noaa-storm-events"], 1, 720],
+				["required", ["us-usgs-earthquake-history"], 1, 720],
+				["required", ["us-nifc-fire-history"], 1, 720],
 				["required", ["us-fema-disaster-declarations"], 1, 720],
 			],
 		},

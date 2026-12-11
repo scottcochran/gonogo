@@ -1,12 +1,12 @@
 {
-  "id": "seasonal-thunderstorms",
+  "id": "past-wildfires",
   "source": {
-    "id": "us-nws-climate-normals",
+    "id": "us-nifc-fire-history",
     "tier": 1
   },
   "kind": "baseline",
   "domain": "seasonal-and-historical",
-  "category": "Met",
+  "category": "Fire",
   "severity": "Minor",
   "urgency": "Future",
   "certainty": "Likely",
@@ -27,11 +27,11 @@
     }
   },
   "fetched": "2026-07-18T02:00:52Z",
-  "headline": "Afternoon thunderstorms are usual above the treeline in July",
-  "link": "https://weather.example/climate/front-range-july",
+  "headline": "Wildfires burned here in 6 of the last 20 Julys",
+  "link": "https://fire-history.example/front-range-july",
   "evidence": {
     "sha256": "9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97",
-    "location": "s3://langchain-cloud-evidence-aws/us-nws-climate-normals/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
+    "location": "s3://langchain-cloud-evidence-aws/us-nifc-fire-history/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
   },
   "method": "mapped",
   "relation": "on-plan",

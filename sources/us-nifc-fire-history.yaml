@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# The perimeters of past wildfires in the United States, gathered by the
+# National Interagency Fire Center. A baseline source.
+id: us-nifc-fire-history
+name: Wildfire perimeter history
+link: https://data-nifc.opendata.arcgis.com/datasets/nifc::interagencyfireperimeterhistory-all-years-view/about
+owner:
+  name: National Interagency Fire Center
+  type: government
+tier: 1
+domains: [seasonal-and-historical]
+facilities: []
+coverage:
+  countries: [US]
+max_age_hours: 720
+link_only: false
+# The terms say what the data are not, and grant nothing. Storing rests on
+# the Center being a body of federal agencies. Redistribution is not claimed.
+licence:
+  terms: https://www.arcgis.com/sharing/rest/content/items/e02b85c0ea784ce7bd8add7ae3d293d0?f=json
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: National Interagency Fire Center

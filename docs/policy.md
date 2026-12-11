@@ -19,7 +19,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
 | The emergency plan check, with its schemas and golden cases | Built |
 | The emergency tables for the five profiles, the emergency numbers, and the first fixed sentences | Built. The values and the wording are provisional |
-| Source requirements for the five profiles, the lead-time horizons, and the registry of sources, written from [`sources/`](../sources/README.md) by a script | Built. The values are provisional, and no source's licence has been read yet |
+| Source requirements for the five profiles, the lead-time horizons, and the registry of sources, written from [`sources/`](../sources/README.md) by a script | Built. The values are provisional. Every source that is asked has its licence read; the readings are the project owner's to confirm |
 | The verdict, with its schemas and golden cases | Built |
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
 | Admission, at its three stages, with its schemas and golden cases | Built |

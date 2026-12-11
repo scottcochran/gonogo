@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Climate normals for the United States: what the weather usually is, by
-# place and time of year.
-id: us-nws-climate-normals
+# place and time of year. Nothing compares them with a plan yet, so they are
+# not asked.
+id: us-ncei-climate-normals
 name: U.S. climate normals
 link: https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals
 owner:
@@ -11,4 +12,5 @@ tier: 1
 domains: [seasonal-and-historical]
 facilities: []
 max_age_hours: 720
-link_only: false
+link_only: true
+link_only_because: no-interface

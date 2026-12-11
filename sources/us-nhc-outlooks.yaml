@@ -10,5 +10,20 @@ owner:
 tier: 1
 domains: [weather]
 facilities: []
+# Whether its list of storms carries the central Pacific, and so speaks for
+# Hawaii, is checked when the adapter is written.
+coverage:
+  countries: [US, PR, VI]
 max_age_hours: 6
 link_only: false
+# The Center's pages link to the Weather Service's terms as their own.
+licence:
+  terms: https://www.weather.gov/disclaimer
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: National Weather Service
+  conditions:
+    - Do not claim the information as your own.
+    - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
+    - Do not change its content and then present it as official government material.

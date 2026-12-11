@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:langchain-cloud:schema:source",
   "title": "Source",
-  "description": "One source in the registry: one file in sources/ (ADR 0021). scripts/build-registry.py checks every file against this schema and writes the policy bundle's copy from them. A field arrives here in the change that first uses it: the licence and the coverage with the licence readings, access and mapping with the adapters (ADR 0022).",
+  "description": "One source in the registry: one file in sources/ (ADR 0021). scripts/build-registry.py checks every file against this schema and writes the policy bundle's copy from them. A source that is asked has its licence read and its coverage declared. A field arrives here in the change that first uses it: access, limits and mapping join with the adapters (ADR 0022).",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "name", "link", "owner", "tier", "domains", "facilities", "max_age_hours", "link_only"],
@@ -68,13 +68,137 @@
     "link_only": {
       "description": "True for a source that is listed for the user to check by hand and is never asked, so it never counts (ADR 0021).",
       "type": "boolean"
+    },
+    "link_only_because": {
+      "description": "Why a link-only source is not asked: which of the three things a source must offer it lacks (ADR 0021). no-interface: its owner offers no interface for the purpose. terms: its terms do not allow its results to be stored and reused. no-area: its records carry no area and no name or code that resolves to one.",
+      "enum": ["no-interface", "terms", "no-area"],
+      "x-fixed-by": "ADR 0021"
+    },
+    "coverage": {
+      "description": "Where the source speaks. A source covers a plan only when its coverage contains the whole envelope (ADR 0021). The codes name outlines kept in this repository; the outlines arrive with the code that reads them.",
+      "oneOf": [
+        {
+          "description": "Everywhere.",
+          "const": "global",
+          "x-fixed-by": "ADR 0021"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "countries": {
+              "description": "These countries and territories, by ISO 3166-1 two-letter code. US is the fifty states and the District of Columbia; a territory has a code of its own.",
+              "$ref": "#/$defs/countries"
+            },
+            "states": {
+              "description": "These states or provinces, by ISO 3166-2 code, such as US-WA.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$" }
+            },
+            "world_except": {
+              "description": "Every country but these: a government's advice about abroad says nothing of home.",
+              "$ref": "#/$defs/countries"
+            }
+          }
+        }
+      ]
+    },
+    "licence": {
+      "description": "The reading of the source's terms (ADR 0021). A person reads the terms; the project owner reviews the reading in the change that records it. A licence that holds the terms page and nothing else has not been read, and its source cannot be asked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["terms"],
+      "oneOf": [
+        {
+          "description": "Read: the whole reading is here.",
+          "required": ["read", "store", "redistribute", "attribution"]
+        },
+        {
+          "description": "Not read yet: the page, and no reading.",
+          "maxProperties": 1
+        }
+      ],
+      "properties": {
+        "terms": {
+          "description": "The page the reading is of, or will be.",
+          "type": "string",
+          "pattern": "^https://[^\\s/]+(/\\S*)?$",
+          "maxLength": 300
+        },
+        "read": {
+          "description": "The day the terms were read, as YYYY-MM-DD. Terms change; a reading has a date.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "store": {
+          "description": "Whether results may be kept: as evidence, and inside a stored briefing (ADR 0022, 0039).",
+          "type": "boolean"
+        },
+        "redistribute": {
+          "description": "Whether results may be passed on: a recorded response committed to this repository (ADR 0022), a download pack (ADR 0037).",
+          "type": "boolean"
+        },
+        "attribution": {
+          "description": "The credit the owner asks for, shown wherever the source's results are.",
+          "$ref": "#/$defs/line"
+        },
+        "conditions": {
+          "description": "What else the terms ask, one line each.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^\\S(.*\\S)?$", "maxLength": 240 }
+        }
+      }
     }
   },
   "anyOf": [
     { "properties": { "domains": { "minItems": 1 } } },
     { "properties": { "facilities": { "minItems": 1 } } }
   ],
+  "allOf": [
+    {
+      "description": "A source that is asked has its coverage declared and its licence read, and the licence allows its results to be stored. It gives no reason for being link-only.",
+      "if": { "properties": { "link_only": { "const": false } } },
+      "then": {
+        "required": ["coverage", "licence"],
+        "properties": {
+          "link_only_because": false,
+          "licence": {
+            "required": ["read"],
+            "properties": { "store": { "const": true } }
+          }
+        }
+      }
+    },
+    {
+      "description": "A link-only source says why. It lists no facility: a place nobody looked up cannot be named in an emergency plan.",
+      "if": { "properties": { "link_only": { "const": true } } },
+      "then": {
+        "required": ["link_only_because"],
+        "properties": { "facilities": { "maxItems": 0 } }
+      }
+    },
+    {
+      "description": "A source that is link-only because of its terms records the reading that says so, or the page nobody has read yet. A reading that allows storage is no reason.",
+      "if": { "properties": { "link_only_because": { "const": "terms", "x-fixed-by": "ADR 0021" } }, "required": ["link_only_because"] },
+      "then": {
+        "required": ["licence"],
+        "properties": { "licence": { "properties": { "store": { "const": false } } } }
+      }
+    }
+  ],
   "$defs": {
+    "countries": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+    },
     "line": {
       "description": "One line of text, with no space at either end.",
       "type": "string",

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Closures, hazards and notices in the national parks, from the National
-# Park Service.
+# Park Service. Needs a key.
 id: us-nps-alerts
 name: National Park Service alerts
 link: https://www.nps.gov/planyourvisit/alerts.htm
@@ -10,5 +10,15 @@ owner:
 tier: 1
 domains: [access-and-traffic]
 facilities: []
+# It speaks only for the places the Park Service manages. Elsewhere its
+# silence says nothing about the roads, so no table relies on it.
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 6
 link_only: false
+licence:
+  terms: https://www.nps.gov/aboutus/disclaimer.htm
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: National Park Service

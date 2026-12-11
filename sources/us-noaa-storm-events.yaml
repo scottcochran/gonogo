@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # The record of storms and other severe weather in the United States, by
-# county, since 1950.
+# county, since 1950. Published as bulk files only, so it is not asked.
 id: us-noaa-storm-events
 name: Storm events database
 link: https://www.ncei.noaa.gov/access/storm-events-database/
@@ -11,4 +11,5 @@ tier: 1
 domains: [seasonal-and-historical]
 facilities: []
 max_age_hours: 720
-link_only: false
+link_only: true
+link_only_because: no-interface

@@ -10,5 +10,13 @@ owner:
 tier: 1
 domains: []
 facilities: [hospital]
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 720
 link_only: false
+licence:
+  terms: https://data.cms.gov/sites/default/files/2022-08/API%20FAQ%20v1_0.pdf
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: Centers for Medicare and Medicaid Services

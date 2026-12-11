@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Canada's travel advice for every country, from Global Affairs Canada.
+# Another government's view, so tier 2.
+id: ca-travel-advice
+name: Government of Canada travel advice
+link: https://travel.gc.ca/travelling/advisories
+owner:
+  name: Global Affairs Canada
+  type: government
+tier: 2
+domains: [advisories]
+facilities: []
+coverage:
+  world_except: [CA]
+max_age_hours: 24
+link_only: false
+licence:
+  terms: https://open.canada.ca/en/open-government-licence-canada
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: Contains information licensed under the Open Government Licence – Canada.
+  conditions:
+    - Do not suggest official status, or that the Government of Canada endorses the app.
