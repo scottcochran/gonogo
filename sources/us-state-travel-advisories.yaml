@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Travel advisories for every country, issued by the United States
+# Department of State. Each has a level from 1 to 4.
+id: us-state-travel-advisories
+name: Department of State travel advisories
+link: https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html
+owner:
+  name: U.S. Department of State
+  type: government
+tier: 1
+domains: [advisories, security]
+facilities: []
+max_age_hours: 24
+link_only: false

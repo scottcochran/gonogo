@@ -71,12 +71,11 @@
           }
         },
         "registry": {
-          "description": "The attributes of each source that policy reads (ADR 0027). Provisional until sources/ exists.",
+          "description": "The attributes of each source that policy reads (ADR 0027). Written from sources/ by scripts/build-registry.py (ADR 0021), and never by hand.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["provisional", "sources"],
+          "required": ["sources"],
           "properties": {
-            "provisional": { "type": "boolean" },
             "sources": {
               "type": "object",
               "minProperties": 1,

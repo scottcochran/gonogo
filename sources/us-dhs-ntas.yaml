@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Bulletins and alerts of the National Terrorism Advisory System, from the
+# Department of Homeland Security.
+id: us-dhs-ntas
+name: National Terrorism Advisory System
+link: https://www.dhs.gov/national-terrorism-advisory-system
+owner:
+  name: U.S. Department of Homeland Security
+  type: government
+tier: 1
+domains: [security]
+facilities: []
+max_age_hours: 24
+link_only: false

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Disaster alerts worldwide, from the Global Disaster Alert and
+# Coordination System of the United Nations and the European Commission.
+id: gdacs-alerts
+name: GDACS disaster alerts
+link: https://www.gdacs.org/
+owner:
+  name: Global Disaster Alert and Coordination System
+  type: intergovernmental
+tier: 2
+domains: [hazards]
+facilities: []
+max_age_hours: 3
+link_only: false

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Shelters that are open now, from the Federal Emergency Management Agency.
+# A facility source, for the emergency plan.
+id: us-fema-open-shelters
+name: Open shelters
+link: https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer
+owner:
+  name: Federal Emergency Management Agency
+  type: government
+tier: 1
+domains: []
+facilities: [shelter]
+max_age_hours: 6
+link_only: false

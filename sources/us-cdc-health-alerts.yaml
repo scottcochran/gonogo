@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Health alerts from the Centers for Disease Control and Prevention's Health
+# Alert Network.
+id: us-cdc-health-alerts
+name: CDC health alerts
+link: https://www.cdc.gov/han/php/notices/index.html
+owner:
+  name: Centers for Disease Control and Prevention
+  type: government
+tier: 1
+domains: [health]
+facilities: []
+max_age_hours: 24
+link_only: false

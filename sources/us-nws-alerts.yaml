@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Watches, warnings and advisories for the United States, issued by the
+# National Weather Service's forecast offices.
+id: us-nws-alerts
+name: National Weather Service alerts
+link: https://www.weather.gov/alerts
+owner:
+  name: National Weather Service
+  type: government
+tier: 1
+domains: [weather]
+facilities: []
+max_age_hours: 1
+link_only: false

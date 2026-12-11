@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Air quality in the United States, from the Environmental Protection
+# Agency's AirNow.
+id: us-airnow
+name: AirNow air quality
+link: https://www.airnow.gov/
+owner:
+  name: U.S. Environmental Protection Agency
+  type: government
+tier: 1
+domains: [hazards, health]
+facilities: []
+max_age_hours: 3
+link_only: false

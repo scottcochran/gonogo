@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Every disaster the United States has declared, by state and county, from
+# the Federal Emergency Management Agency.
+id: us-fema-disaster-declarations
+name: Disaster declarations
+link: https://www.fema.gov/disaster/declarations
+owner:
+  name: Federal Emergency Management Agency
+  type: government
+tier: 1
+domains: [seasonal-and-historical]
+facilities: []
+max_age_hours: 720
+link_only: false

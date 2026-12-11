@@ -25,7 +25,7 @@ Governed by [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) to [0031](../d
 | `bundle/langchain_cloud/prompts/` | What each model role is told: one shared part, one part for each role, and additions by profile and role |
 | `bundle/langchain_cloud/profiles/<profile>/<table>/data.yaml` | A profile's tables. `requirements`: what must answer, by domain and lead time. `emergency`: what the emergency plan must contain. `thresholds`: what blocks a plan, and how long a verdict holds. `margins`: how much wider than the plan the envelope is, by travel mode. `limits`: the largest envelope that is assessed |
 | `bundle/langchain_cloud/labels/`, `limits/` | The guardrail labels, each with its owner, threshold and effect; and the quotas and sizes that apply whatever the profile |
-| `bundle/langchain_cloud/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours |
+| `bundle/langchain_cloud/registry/`, `lead_time/` | The sources policy knows, and each domain's horizon in hours. The registry is generated from [`sources/`](../sources/README.md) by `scripts/build-registry.py`. Do not edit it |
 | `bundle/langchain_cloud/numbers/`, `text/` | Emergency telephone numbers by country, and the fixed sentences a briefing or a refusal carries: the emergency instructions, the refusals, the sentence for each class of verdict, and the standing notices |
 | `bundle/langchain_cloud/lib/requirements/` | Lead times and requirement rows, read the same way by both source decisions |
 | `bundle/langchain_cloud/lib/phone/`, `lib/units/` | The lookup of emergency numbers, and the units written once: an hour, a day, a kilometre |
@@ -110,6 +110,7 @@ The seven of [0026](../docs/adr/0026-policy-engine-opa-sidecar.md) exist. An eig
 | Step | Command |
 | --- | --- |
 | The pinned OPA and Regal | `scripts/get-policy-tools.sh` |
+| The registry is what `sources/` gives | `uv run --locked --script scripts/build-registry.py --check` |
 | The allowed built-ins are up to date | `scripts/policy-capabilities.sh --check` |
 | Format | `opa fmt --list --fail policy/bundle` |
 | Strict compile | `opa check --strict --bundle --capabilities policy/capabilities.json --schema policy/schemas policy/bundle policy/testdata` |

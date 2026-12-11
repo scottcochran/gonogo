@@ -56,8 +56,3 @@ test_every_facility_a_source_lists_is_one_the_vocabulary_knows if {
 	count(listed) > 0
 	listed - {kind | some kind in data.langchain_cloud.vocabulary.facilities} == set()
 }
-
-# Until sources/ exists the registry is written by hand, and says so.
-test_the_registry_says_it_is_provisional if {
-	registry.provisional == true
-}
