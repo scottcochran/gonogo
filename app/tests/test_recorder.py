@@ -16,6 +16,7 @@ import pytest
 
 from agents.sources import recorder
 from agents.sources.client import Client
+from agents.sources.outlines import Outlines
 from agents.sources.recorder import Recording
 from agents.sources.registry import Registry, Source
 from support import START, FakeTime, run
@@ -200,12 +201,18 @@ def test_every_committed_recording_may_be_committed(registry: Registry, recordin
         assert source.licence.reading.redistribute, f"{one.source}: its licence does not allow a recording here"
 
 
-def test_every_committed_recording_answers_a_request_its_entry_would_make(registry: Registry, recordings: Path) -> None:
+def test_every_committed_recording_answers_a_request_its_entry_would_make(
+    registry: Registry, recordings: Path, outlines: Outlines
+) -> None:
     for one in recorder.load_all(recordings):
         access = registry[one.source].access
         assert access is not None, one.source
         assert access.query is not None, one.source
-        assert one.address in access.addresses, f"{one.source}/{one.name}"
+        addresses: tuple[str, ...] = access.addresses
+        if access.query.countries is not None:
+            # Asked by country: the address, then the source's name for one.
+            addresses = tuple(f"{access.addresses[0]}/{name}" for name in outlines.names(access.query.countries))
+        assert one.address in addresses, f"{one.source}/{one.name}"
         assert urlsplit(one.address).hostname in access.hosts
         assert one.status == 200
         for name, value in access.query.fixed.items():

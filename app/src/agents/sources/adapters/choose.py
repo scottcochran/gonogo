@@ -4,8 +4,8 @@ The entry says which access pattern a source follows (ADR 0022). This is the
 one place that turns that name into code, so the caller asks any source the
 same way and never names an adapter.
 
-The "xml" pattern has no adapter yet. A source of it cannot be asked, and
-asking for its adapter is a fault in the caller.
+Every pattern the schema lists has an adapter. A source that is not asked
+has none, and asking for its adapter is a fault in the caller.
 """
 
 from collections.abc import Callable, Mapping
@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from agents.sources.adapters.arcgis import ArcGIS
 from agents.sources.adapters.geojson import GeoJSON
 from agents.sources.adapters.plainjson import PlainJSON
+from agents.sources.adapters.xmlfeed import XMLFeed
 from agents.sources.answer import Answer
 from agents.sources.fetch import Fetcher
 from agents.sources.outlines import Outlines
@@ -29,6 +30,7 @@ ADAPTERS: Mapping[str, Callable[[Fetcher, Outlines | None], Adapter]] = {
     "arcgis": ArcGIS,
     "geojson": GeoJSON,
     "json": PlainJSON,
+    "xml": XMLFeed,
 }
 
 

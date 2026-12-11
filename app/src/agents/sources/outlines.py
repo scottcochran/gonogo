@@ -11,10 +11,25 @@ whole, like a registry that is wrong: with half the outlines, half the
 countries would be records that cannot be placed, and the cause would be
 far from the symptom.
 
-Where the file is is the caller's to say, as with the registry.
+Some sources name a country in words of their own and give no code. Each
+such source has a code list beside the outlines: a file of its names, and
+the codes of the outlines each name means. A name that means several is
+given all of them as one outline.
+
+A code list is YAML of one shape, a name and its codes to a line:
+
+  cote-d-ivoire: [CI]
+  spain: [ES, IC]
+
+It is read line by line, and no other YAML is accepted: a name written
+twice is then seen, where a YAML reader would keep the last and say nothing.
+A list that is wrong is refused whole, like the outlines.
+
+Where the files are is the caller's to say, as with the registry.
 """
 
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -24,13 +39,59 @@ class OutlinesError(Exception):
     """The file of outlines cannot be used."""
 
 
+# The codes of ISO 3166-1, two letters. The outlines are kept under them.
+ISO = "iso-3166-1-alpha-2"
+
+# One row of a code list. A name is a part of an address, so it is lower
+# case letters, digits and hyphens, and nothing else.
+_ROW = re.compile(r"([a-z0-9]+(?:-[a-z0-9]+)*): \[([A-Z0-9-]+(?:, [A-Z0-9-]+)*)\]")
+
+
 class Outlines:
-    def __init__(self, outlines: Mapping[str, Mapping[str, Any]]) -> None:
+    def __init__(
+        self,
+        outlines: Mapping[str, Mapping[str, Any]],
+        names: Mapping[str, Mapping[str, tuple[str, ...]]] | None = None,
+    ) -> None:
         self._outlines = dict(outlines)
+        self._names = {listed: dict(rows) for listed, rows in (names or {}).items()}
+        # A name that means several outlines has them joined once, here.
+        self._joined = {
+            (listed, name): self._join(codes)
+            for listed, rows in self._names.items()
+            for name, codes in rows.items()
+            if len(codes) > 1
+        }
 
     def get(self, code: str) -> Mapping[str, Any] | None:
         """The outline for a code, as a GeoJSON MultiPolygon, or None."""
         return self._outlines.get(code)
+
+    def names(self, listed: str) -> Mapping[str, tuple[str, ...]]:
+        """A source's own names for places, and the codes each one means.
+        Raises ValueError if no code list of that name was read: a fault in
+        the caller, not in a source."""
+        if listed not in self._names:
+            raise ValueError(f"no code list named {listed} was read")
+        return self._names[listed]
+
+    def named(self, listed: str, name: str) -> Mapping[str, Any] | None:
+        """The outline of the place a code list calls by this name, or
+        None. Every outline the name means, as one MultiPolygon."""
+        if listed == ISO:
+            return self.get(name)
+        codes = self.names(listed).get(name)
+        if codes is None:
+            return None
+        return self._outlines[codes[0]] if len(codes) == 1 else self._joined[listed, name]
+
+    def _join(self, codes: tuple[str, ...]) -> Mapping[str, Any]:
+        """Several outlines as one. A part drawn in two of them, as the
+        Azores are in Portugal and alone, is kept once."""
+        parts: list[Any] = []
+        for code in codes:
+            parts.extend(part for part in self._outlines[code]["coordinates"] if part not in parts)
+        return {"type": "MultiPolygon", "coordinates": parts}
 
     @property
     def codes(self) -> frozenset[str]:
@@ -40,9 +101,40 @@ class Outlines:
         return len(self._outlines)
 
 
-def load_outlines(path: Path) -> Outlines:
-    """Read the outlines. Raises OutlinesError if the file is not what
-    scripts/build-shapes.py writes."""
+def _names(path: Path, outlines: Mapping[str, Any]) -> dict[str, tuple[str, ...]]:
+    """Read one code list. Every code in it must have an outline, and be
+    under one name only: a place with two names would be asked about twice."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError) as error:
+        raise OutlinesError(f"{path.name}: {error}") from error
+    rows: dict[str, tuple[str, ...]] = {}
+    under: dict[str, str] = {}
+    for number, line in enumerate(lines, 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        row = _ROW.fullmatch(line)
+        if row is None:
+            raise OutlinesError(f"{path.name}: line {number} is not a name and its codes")
+        name, codes = row[1], tuple(row[2].split(", "))
+        if name in rows:
+            raise OutlinesError(f"{path.name}: {name} is there twice")
+        for code in codes:
+            if code not in outlines:
+                raise OutlinesError(f"{path.name}: {name} means {code}, which has no outline")
+            if code in under:
+                raise OutlinesError(f"{path.name}: {code} is under {under[code]} and {name}")
+            under[code] = name
+        rows[name] = codes
+    if not rows:
+        raise OutlinesError(f"{path.name}: no name")
+    return rows
+
+
+def load_outlines(path: Path, names: Mapping[str, Path] | None = None) -> Outlines:
+    """Read the outlines, and each code list given by its name. Raises
+    OutlinesError if the file of outlines is not what scripts/build-shapes.py
+    writes, or a code list is not a name and its codes to a line."""
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -67,4 +159,4 @@ def load_outlines(path: Path) -> Outlines:
         ):
             raise OutlinesError(f"{path.name}: {code} is not a MultiPolygon")
         outlines[code] = geometry
-    return Outlines(outlines)
+    return Outlines(outlines, {listed: _names(where, outlines) for listed, where in (names or {}).items()})

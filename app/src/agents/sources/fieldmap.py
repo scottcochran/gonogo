@@ -89,6 +89,8 @@ def _time(time: TimeField, record: Mapping[str, Any]) -> str | None:
         return None
     if time.format == "rfc3339":
         return _written(time.field, value)
+    if time.format == "utc-slashes":
+        return _slashes(time.field, value)
     if time.format != "epoch-ms":
         raise ValueError(f"no time format is named {time.format}")
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
@@ -112,6 +114,17 @@ def _written(field: str, value: Any) -> str:
         return stamp(moment)
     except (ValueError, OverflowError) as error:
         raise NotUnderstood(f"a record's {field} is not a time: {value!r}") from error
+
+
+def _slashes(field: str, value: Any) -> str:
+    """A time written as 2026/12/11 14:30, which its source says is in UTC."""
+    try:
+        if not isinstance(value, str):
+            raise ValueError
+        moment = datetime.datetime.strptime(value.strip(), "%Y/%m/%d %H:%M").replace(tzinfo=datetime.UTC)
+    except ValueError as error:
+        raise NotUnderstood(f"a record's {field} is not a time: {value!r}") from error
+    return stamp(moment)
 
 
 def map_record(mapping: FieldMap, record: Mapping[str, Any]) -> Mapped:

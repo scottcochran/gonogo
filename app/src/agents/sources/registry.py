@@ -133,6 +133,8 @@ class Query:
     window: WindowNames | None
     # How many records one request asks for, of a source that answers in pages.
     page_size: int | None
+    # For a source asked by country: the code list that holds its names for them.
+    countries: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,8 +244,12 @@ class FieldMap:
     expires: TimeField | None
     records: str | None
     mapper: str | None
-    # For a record placed by a country: the field that holds its code.
+    # For a record placed by a country: the field that holds its code, and
+    # the code list the code is from.
     code: str | None
+    code_list: str | None
+    # For the xml pattern: the name of the answer's outermost element.
+    root: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -370,6 +376,7 @@ def _query(value: Any) -> Query | None:
         box=BoxNames(west=box["west"], south=box["south"], east=box["east"], north=box["north"]) if box else None,
         window=WindowNames(start=window["start"], end=window["end"]) if window else None,
         page_size=page["size"] if page else None,
+        countries=value["countries"]["list"] if "countries" in value else None,
     )
 
 
@@ -425,6 +432,8 @@ def _mapping(value: Any) -> FieldMap | None:
         records=value.get("records"),
         mapper=value.get("mapper"),
         code=value["code"]["field"] if "code" in value else None,
+        code_list=value["code"]["list"] if "code" in value else None,
+        root=value.get("root"),
     )
 
 

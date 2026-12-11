@@ -12,6 +12,7 @@ Three things are required of every such answer, whatever the adapter:
   - An answer with no record is "nothing", and one with records is not.
 """
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -28,11 +29,17 @@ CANDIDATE = "urn:gonogo:schema:finding:v1#/$defs/candidate"
 FLORIDA = box(-83, 27, -80, 29)
 
 # What each committed case was asked: the envelope and the span of time. The
-# first case of a source has records, and the second has none.
-QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], Window]]] = {
+# first case of a source has records, and the second has none. A source
+# with a page for every place it is asked about never has none.
+QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], Window] | None]] = {
     # One file holds every country. Portugal and Spain touch the first box,
     # and the second is in the middle of the Atlantic.
     "ca-travel-advice": ((box(-9.5, 36.5, -6.5, 40), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    # One page for each country the box touches: Mexico City, in Mexico alone.
+    "uk-fcdo-travel-advice": ((box(-99.3, 19.2, -99.0, 19.6), WEEK), None),
+    # One file holds every advisory, and each is about the whole country.
+    # The second box is in the middle of the Atlantic.
+    "us-dhs-ntas": ((FLORIDA, WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-nifc-wildfires": ((box(-108, 37, -104, 40), WEEK), (FLORIDA, WEEK)),
     "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-usgs-earthquakes": (
@@ -75,7 +82,13 @@ def test_an_answer_with_records_is_whole_and_valid_and_every_value_has_a_row(
 def test_an_answer_with_no_record_is_the_source_saying_there_is_nothing(
     registry: Registry, held: tuple[recorder.Recording, ...], outlines: Outlines, source_id: str
 ) -> None:
-    envelope, window = QUESTIONS[source_id][1]
+    mapping = registry[source_id].mapping
+    assert mapping is not None
+    nothing = QUESTIONS[source_id][1]
+    assert (nothing is None) == (mapping.nothing == "never"), "only a source that never says nothing has no such case"
+    if nothing is None:
+        return
+    envelope, window = nothing
     answer = ask(registry[source_id], recorder.replay(held), envelope, window, outlines=outlines)
     assert answer.reached, answer.problem
     assert answer.nothing
@@ -105,8 +118,11 @@ def test_every_source_that_is_read_has_an_adapter(registry: Registry) -> None:
         assert source.access.adapter in ADAPTERS, source.id
 
 
-def test_a_pattern_with_no_adapter_and_a_source_that_is_not_asked_are_refused(registry: Registry) -> None:
-    with pytest.raises(ValueError, match="follows the xml pattern, which has no adapter yet"):
-        adapter_for(registry["us-dhs-ntas"], None)  # type: ignore[arg-type]
+def test_every_pattern_the_schema_lists_has_an_adapter(source_schema: Path) -> None:
+    schema = json.loads(source_schema.read_text(encoding="utf-8"))
+    assert sorted(ADAPTERS) == sorted(schema["properties"]["access"]["properties"]["adapter"]["enum"])
+
+
+def test_a_source_that_is_not_asked_is_refused(registry: Registry) -> None:
     with pytest.raises(ValueError, match="does not say how it is asked"):
         adapter_for(registry["us-cdc-health-alerts"], None)  # type: ignore[arg-type]

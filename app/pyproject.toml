@@ -11,8 +11,7 @@
 # what these packages need in turn. To move a pin, change it here, run
 # "uv lock" in this directory, then scripts/check.sh.
 #
-# A dependency joins in the change that first imports it. defusedxml arrives
-# with the first source in XML.
+# A dependency joins in the change that first imports it.
 
 [project]
 name = "agents"
@@ -36,6 +35,10 @@ dependencies = [
     # is not asked about an area and answers with everything (ADR 0022). The
     # code that places a finding in the envelope will use it too (ADR 0017).
     "shapely==2.2.0",
+    # Parses a source that answers in XML. Fetched text is untrusted
+    # (ADR 0023): this parser refuses entity expansion and anything that
+    # reaches outside the document, which the standard library's does not.
+    "defusedxml==0.7.1",
 ]
 
 [dependency-groups]
@@ -43,6 +46,7 @@ dev = [
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.7",
+    "types-defusedxml==0.7.0.20260504",
     "types-shapely==2.2.0.20261204",
     "types-jsonschema==4.26.0.20261006",
     "types-pyyaml==6.0.12.20261206",
