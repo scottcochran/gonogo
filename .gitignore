@@ -33,10 +33,14 @@ kubeconfig*
 # OPA and Regal at their pinned versions, fetched by scripts/get-policy-tools.sh
 .tools/
 
-# Python
+# Python. scripts/check.sh keeps its environment and caches outside the
+# tree; these are what the tools leave when run by hand in app/.
 .venv/
 __pycache__/
 *.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
 
 # Helm
 charts/*/charts/

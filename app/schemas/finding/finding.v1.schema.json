@@ -139,14 +139,69 @@
     }
   },
   "allOf": [
-    {
-      "$comment": "An extracted finding carries its quote. A mapped one has none.",
+    { "$ref": "#/$defs/quote_rule" },
+    { "$ref": "#/$defs/baseline_rule" }
+  ],
+  "$defs": {
+    "candidate": {
+      "description": "A finding that is not yet placed: everything a source's answer gives, and nothing about the plan (ADR 0022). An adapter returns candidates, and an extraction must be one (ADR 0023). The code that places a candidate in the envelope adds relation and meets, and only then is it a finding (ADR 0017). Every other part is the finding's own, by reference, so the two cannot drift.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "source", "kind", "domain", "category", "severity", "urgency", "certainty", "response",
+        "area", "fetched", "headline", "link", "evidence", "method"
+      ],
+      "properties": {
+        "id": { "$ref": "#/properties/id" },
+        "source": { "$ref": "#/properties/source" },
+        "kind": { "$ref": "#/properties/kind" },
+        "domain": { "$ref": "#/properties/domain" },
+        "category": { "$ref": "#/properties/category" },
+        "severity": { "$ref": "#/properties/severity" },
+        "urgency": { "$ref": "#/properties/urgency" },
+        "certainty": { "$ref": "#/properties/certainty" },
+        "response": { "$ref": "#/properties/response" },
+        "area": { "$ref": "#/properties/area" },
+        "issued": { "$ref": "#/properties/issued" },
+        "effective": { "$ref": "#/properties/effective" },
+        "expires": { "$ref": "#/properties/expires" },
+        "fetched": { "$ref": "#/properties/fetched" },
+        "headline": { "$ref": "#/properties/headline" },
+        "link": { "$ref": "#/properties/link" },
+        "evidence": { "$ref": "#/properties/evidence" },
+        "method": { "$ref": "#/properties/method" },
+        "quote": { "$ref": "#/properties/quote" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/quote_rule" },
+        { "$ref": "#/$defs/baseline_rule" }
+      ]
+    },
+    "quote_rule": {
+      "description": "An extracted finding carries its quote. A mapped one has none.",
       "if": {
         "required": ["method"],
         "properties": { "method": { "const": "extracted", "x-vocabulary": "vocabulary.methods" } }
       },
       "then": { "required": ["quote"] },
       "else": { "properties": { "quote": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } }
+    },
+    "baseline_rule": {
+      "description": "A baseline says what happened in past years, not what is happening now. Its certainty is Possible at most (ADR 0025). Unknown is refused with the rest: it has no place in the order, so it is not at most anything (ADR 0019).",
+      "if": {
+        "required": ["kind"],
+        "properties": { "kind": { "const": "baseline", "x-vocabulary": "vocabulary.kinds" } }
+      },
+      "then": {
+        "properties": {
+          "certainty": {
+            "anyOf": [
+              { "const": "Unlikely", "x-vocabulary": "scales.certainty" },
+              { "const": "Possible", "x-vocabulary": "scales.certainty" }
+            ]
+          }
+        }
+      }
     }
-  ]
+  }
 }

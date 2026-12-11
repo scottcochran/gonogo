@@ -1,0 +1,35 @@
+[
+  {"name": "no-id", "base": "alert-mapped.json", "remove": ["/id"], "rejects": ["required"], "at": ""},
+  {"name": "no-source", "base": "alert-mapped.json", "remove": ["/source"], "rejects": ["required"], "at": ""},
+  {"name": "no-kind", "base": "alert-mapped.json", "remove": ["/kind"], "rejects": ["required"], "at": ""},
+  {"name": "no-domain", "base": "alert-mapped.json", "remove": ["/domain"], "rejects": ["required"], "at": ""},
+  {"name": "no-category", "base": "alert-mapped.json", "remove": ["/category"], "rejects": ["required"], "at": ""},
+  {"name": "no-severity", "base": "alert-mapped.json", "remove": ["/severity"], "rejects": ["required"], "at": "",
+   "why": "A level left out must never be read as low, placed or not (ADR 0019)."},
+  {"name": "no-urgency", "base": "alert-mapped.json", "remove": ["/urgency"], "rejects": ["required"], "at": ""},
+  {"name": "no-certainty", "base": "alert-mapped.json", "remove": ["/certainty"], "rejects": ["required"], "at": ""},
+  {"name": "no-response", "base": "alert-mapped.json", "remove": ["/response"], "rejects": ["required"], "at": ""},
+  {"name": "no-area", "base": "alert-mapped.json", "remove": ["/area"], "rejects": ["required"], "at": "",
+   "why": "A record whose area cannot be resolved is a failure of the source, not a candidate (ADR 0021)."},
+  {"name": "no-fetched", "base": "alert-mapped.json", "remove": ["/fetched"], "rejects": ["required"], "at": ""},
+  {"name": "no-headline", "base": "alert-mapped.json", "remove": ["/headline"], "rejects": ["required"], "at": ""},
+  {"name": "no-link", "base": "alert-mapped.json", "remove": ["/link"], "rejects": ["required"], "at": ""},
+  {"name": "no-evidence", "base": "alert-mapped.json", "remove": ["/evidence"], "rejects": ["required"], "at": "",
+   "why": "A candidate is read from a response that was kept (ADR 0022)."},
+  {"name": "no-method", "base": "alert-mapped.json", "remove": ["/method"], "rejects": ["required"], "at": ""},
+
+  {"name": "placed-with-a-relation", "base": "alert-mapped.json", "set": {"/relation": "on-plan"}, "rejects": ["additionalProperties"], "at": "",
+   "why": "Where it stands against the plan is not the adapter's to say (ADR 0022)."},
+  {"name": "placed-with-what-it-meets", "base": "alert-mapped.json", "set": {"/meets": ["destination"]}, "rejects": ["additionalProperties"], "at": ""},
+  {"name": "undeclared-key", "base": "alert-mapped.json", "set": {"/score": 7}, "rejects": ["additionalProperties"], "at": ""},
+
+  {"name": "extracted-without-its-quote", "base": "closure-extracted.json", "remove": ["/quote"], "rejects": ["required"], "at": "",
+   "why": "An extraction is a candidate, and it carries the exact text it relies on (ADR 0023)."},
+  {"name": "mapped-with-a-quote", "base": "alert-mapped.json", "set": {"/quote": "Flooding is possible."}, "rejects": ["not"], "at": "/quote"},
+  {"name": "baseline-likely", "base": "baseline.json", "set": {"/certainty": "Likely"}, "rejects": ["anyOf"], "at": "/certainty",
+   "why": "The rule binds before the finding is placed, where the count is made (ADR 0025)."},
+
+  {"name": "severity-not-a-cap-level", "base": "alert-mapped.json", "set": {"/severity": "High"}, "rejects": ["enum"], "at": "/severity",
+   "why": "Every part of a candidate is the finding's own, so its lists of names bind here too."},
+  {"name": "evidence-on-a-local-disk", "base": "alert-mapped.json", "set": {"/evidence/location": "file:///tmp/response.json"}, "rejects": ["pattern"], "at": "/evidence/location"}
+]

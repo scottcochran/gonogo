@@ -1,0 +1,40 @@
+{
+  "id": "nws-flood-watch",
+  "source": {
+    "id": "us-nws-alerts",
+    "tier": 1
+  },
+  "kind": "alert",
+  "domain": "weather",
+  "category": "Met",
+  "severity": "Moderate",
+  "urgency": "Future",
+  "certainty": "Possible",
+  "response": "Monitor",
+  "area": {
+    "name": "Larimer County below 9000 feet",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [-105.7, 40.25],
+          [-105.3, 40.25],
+          [-105.3, 40.55],
+          [-105.7, 40.55],
+          [-105.7, 40.25]
+        ]
+      ]
+    }
+  },
+  "issued": "2026-07-17T21:10:00Z",
+  "effective": "2026-07-18T18:00:00Z",
+  "expires": "2026-07-19T03:00:00Z",
+  "fetched": "2026-07-18T02:00:30Z",
+  "headline": "Flood Watch in effect from Saturday noon through Saturday evening",
+  "link": "https://weather.example/alerts/flood-watch-0718",
+  "evidence": {
+    "sha256": "43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4",
+    "location": "s3://langchain-cloud-evidence-aws/us-nws-alerts/43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4.json"
+  },
+  "method": "mapped"
+}

@@ -31,7 +31,10 @@ Checks, in order:
      says what it holds, and only formats this script enforces are used.
   3. Every list of names (enum or const) equals the policy vocabulary's list,
      or says which outside standard fixes it.
-  4. Every valid example passes.
+  4. Every valid example passes. A definition inside a schema may have
+     examples of its own, in a directory named after it: a finding that is
+     not yet placed is the finding schema's "candidate" (ADR 0022). They are
+     held to checks 4, 5 and 6 as a schema's own are.
   5. Every invalid case is rejected, by the rule it names, at the place it
      names, and by nothing else. A case is one valid example with one change,
      so it cannot be rejected for an unrelated reason or fail to parse.
@@ -293,7 +296,7 @@ def main():
         return
 
     # 4. Valid examples.
-    validators = {}
+    validators = []  # [(validator, the directory of its examples)]
     examples = cases = 0
     registered, named = set(data["registry"]["sources"]), set()
     for identifier, (path, schema) in schemas.items():
@@ -302,8 +305,16 @@ def main():
             if directory.exists():
                 problem(relative(directory), "this schema is not a document type; it has no examples")
             continue
-        validator = Draft202012Validator(schema, registry=registry, format_checker=formats)
-        validators[identifier] = (validator, directory)
+        validators.append((Draft202012Validator(schema, registry=registry, format_checker=formats), directory))
+        # A directory beside "valid" holds the examples of the definition it
+        # is named after.
+        for inner in sorted(entry for entry in directory.glob("*") if entry.is_dir() and entry.name != "valid"):
+            if inner.name not in schema.get("$defs", {}):
+                problem(relative(inner), f"{path.name} has no definition named {inner.name}")
+                continue
+            definition = {"$ref": f"{identifier}#/$defs/{inner.name}"}
+            validators.append((Draft202012Validator(definition, registry=registry, format_checker=formats), inner))
+    for validator, directory in validators:
         valid = sorted((directory / "valid").glob("*.json"))
         if not valid:
             problem(relative(directory / "valid"), "no valid example")
@@ -324,7 +335,7 @@ def main():
 
     # 5. Invalid cases.
     covered = set()
-    for validator, directory in validators.values():
+    for validator, directory in validators:
         listing = directory / "invalid.json"
         if not listing.exists():
             problem(relative(listing), "no invalid cases")

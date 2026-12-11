@@ -1,0 +1,37 @@
+{
+  "id": "past-wildfires",
+  "source": {
+    "id": "us-nifc-fire-history",
+    "tier": 1
+  },
+  "kind": "baseline",
+  "domain": "seasonal-and-historical",
+  "category": "Fire",
+  "severity": "Minor",
+  "urgency": "Future",
+  "certainty": "Possible",
+  "response": "None",
+  "area": {
+    "name": "Front Range above 9000 feet",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [-105.8, 40.2],
+          [-105.55, 40.2],
+          [-105.55, 40.45],
+          [-105.8, 40.45],
+          [-105.8, 40.2]
+        ]
+      ]
+    }
+  },
+  "fetched": "2026-07-18T02:00:52Z",
+  "headline": "Wildfires burned here in 6 of the last 20 Julys",
+  "link": "https://fire-history.example/front-range-july",
+  "evidence": {
+    "sha256": "9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97",
+    "location": "s3://langchain-cloud-evidence-aws/us-nifc-fire-history/9149ccdcf9987034fd6d1e313be99aa141c938c8738ba5c9f509d00a89392d97.json"
+  },
+  "method": "mapped"
+}

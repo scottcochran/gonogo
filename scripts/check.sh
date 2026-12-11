@@ -24,10 +24,12 @@
 #      rule it names. The schemas of each policy decision (ADR 0026) are
 #      held to the same, and the golden cases are checked against them.
 #      Every source an example names is in the registry
-#   8. GitHub Actions workflows (actionlint)
-#   9. Diagrams: the committed SVGs match what their sources generate
-#  10. Relative links in Markdown files resolve
-#  11. Shell script syntax, and shellcheck when it is installed
+#   8. App (ADR 0009): the Python project in app/ is formatted, passes the
+#      linter and the type checker in strict mode, and its tests pass
+#   9. GitHub Actions workflows (actionlint)
+#  10. Diagrams: the committed SVGs match what their sources generate
+#  11. Relative links in Markdown files resolve
+#  12. Shell script syntax, and shellcheck when it is installed
 #
 # A step whose inputs do not exist yet says so and passes. Helm, kubeconform
 # and event schema checks join when charts/ and schema/ have content.
@@ -35,7 +37,8 @@
 # Requires: tofu, uv (for uvx), python3 and curl. OPA and Regal are fetched at
 # their pinned versions by scripts/get-policy-tools.sh. The Python packages of
 # the schema check and the registry build are pinned in the .lock file beside
-# each script. Written for bash 3.2, the version macOS ships.
+# each script, and the app's in app/uv.lock. uv fetches the app's Python when
+# it is not installed. Written for bash 3.2, the version macOS ships.
 
 set -euo pipefail
 
@@ -220,6 +223,27 @@ if ls app/schemas/*/*.schema.json >/dev/null 2>&1; then
   uv run --quiet --locked --script scripts/check-schemas.py --data "$scratch/policy/data.json"
 else
   echo "no schemas yet"
+fi
+
+step "App"
+if [ -f app/pyproject.toml ]; then
+  # The app's own tools, at the versions in app/uv.lock: --locked fails when
+  # the lock no longer matches pyproject.toml, and never rewrites it. The
+  # environment and every cache go in the scratch directory, so the working
+  # tree is never touched and nothing an earlier run left can pass a check.
+  (
+    cd app
+    export UV_PROJECT_ENVIRONMENT="$scratch/app/venv"
+    export RUFF_CACHE_DIR="$scratch/app/ruff"
+    export MYPY_CACHE_DIR="$scratch/app/mypy"
+    export PYTHONDONTWRITEBYTECODE=1
+    uv run --quiet --locked ruff format --check .
+    uv run --quiet --locked ruff check .
+    uv run --quiet --locked mypy
+    uv run --quiet --locked pytest -p no:cacheprovider
+  )
+else
+  echo "no app yet"
 fi
 
 step "Workflows"

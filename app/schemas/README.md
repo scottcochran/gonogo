@@ -11,7 +11,7 @@ Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (t
 | Schema | Describes | Identifier |
 | --- | --- | --- |
 | [`plan/plan.v1.schema.json`](plan/plan.v1.schema.json) | What the user means to do: profile, destination, way in, way out, time window. Its `confirmed` definition is the plan once every place is located and both routes are drawn | `urn:langchain-cloud:schema:plan:v1` |
-| [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels | `urn:langchain-cloud:schema:finding:v1` |
+| [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels. Its `candidate` definition is the finding before it is placed in the envelope: what an adapter returns | `urn:langchain-cloud:schema:finding:v1` |
 | [`briefing/briefing.v1.schema.json`](briefing/briefing.v1.schema.json) | The one document a run produces. Its `outcome` says which sections are present | `urn:langchain-cloud:schema:briefing:v1` |
 | [`labels/suggested-labels.v1.schema.json`](labels/suggested-labels.v1.schema.json) | The negative labels a model role may suggest | `urn:langchain-cloud:schema:suggested-labels:v1` |
 | [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:langchain-cloud:schema:common:v1` |
@@ -25,6 +25,7 @@ Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-e
 | `<name>/<name>.v<N>.schema.json` | The schema. The version is in the file name and in the identifier |
 | `<name>/examples/v<N>/valid/*.json` | Whole documents that must pass |
 | `<name>/examples/v<N>/invalid.json` | Cases that must be rejected. Each is one valid example with one change |
+| `<name>/examples/v<N>/<definition>/` | The same two, for a definition inside the schema: `valid/*.json` and `invalid.json`, checked against that definition alone. The finding's `candidate` has them |
 
 The examples are invented. No source said these things. Every source an example names is in the registry ([sources/](../../sources/README.md)), and the schema check fails one that is not.
 
@@ -66,6 +67,8 @@ Policy names a source's status from the facts the app reports ([0029](../../docs
 **Only `date` and `date-time` formats are used.** A validator ignores a format it has no checker for. Anything else is a `pattern`.
 
 **To forbid a property, point it at `absent`** in the common schema.
+
+**A second form of a document is a definition in its schema, built from the first by reference.** The confirmed plan is the plan with more required. The candidate finding is the finding with less: each of its properties points at the finding's own, and both share their rules by name. A form with keys of its own to require has examples of its own (above).
 
 ## What a schema cannot check
 
@@ -133,6 +136,8 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | An assessed briefing carries `notices`: the standing notices the verdict decision returned, each with its name in the text table. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028 |
 | An emergency or not-assessed briefing has no `notices`. Its fixed text is in the web app | 0020, 0031 |
 | The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width and delay, as the admission decision returned them | 0017 |
+| A finding that is not yet placed is the `candidate`: every part of a finding but `relation` and `meets`, and closed, so a candidate that says where it stands against a plan is refused. It has an `id`, its evidence and its fetch time already | 0022, 0023 |
+| A baseline's certainty is `Unlikely` or `Possible`. `Unknown` is refused with `Likely` and `Observed`: it has no place in the order, so it is not at most `Possible` | 0019, 0025 |
 
 ## Not in version 1 yet
 
@@ -140,4 +145,4 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | --- | --- |
 | How the summary cites findings | Phase 9, with the narrate role's output schema |
 
-Nothing writes or reads these documents yet. The decision points that fill the verdict, the notices, the ledger, the emergency plan and the envelope's margins now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists, its sentence, the notices and `valid_until` are copied from the verdict decision as they stand, and the margins from the admission decision. The envelope's window in the examples is one reading of how the margins widen the plan's times. The module that computes it is phase 9's, and the examples follow it when it exists. Phase 7 is done ([PLAN.md](../../PLAN.md)). The phases that build the app may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.
+Nothing writes or reads these documents yet. A test in [`app/tests`](../README.md) holds the candidate to the finding: the same parts, the same required keys and the same rules, less the placement. The decision points that fill the verdict, the notices, the ledger, the emergency plan and the envelope's margins now exist ([docs/policy.md](../../docs/policy.md)); the verdict's lists, its sentence, the notices and `valid_until` are copied from the verdict decision as they stand, and the margins from the admission decision. The envelope's window in the examples is one reading of how the margins widen the plan's times. The module that computes it is phase 9's, and the examples follow it when it exists. Phase 7 is done ([PLAN.md](../../PLAN.md)). The phases that build the app may still reshape version 1. [0020](../../docs/adr/0020-briefing-contract.md)'s rule, additive changes within a version and a new version for a breaking one, binds from the first briefing the app stores.
