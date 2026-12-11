@@ -1,0 +1,7 @@
+{
+  "address": "https://api.weather.gov/zones/forecast/ANZ535",
+  "parameters": {},
+  "status": 200,
+  "content_type": "application/geo+json",
+  "recorded": "2026-12-11T18:39:56Z"
+}

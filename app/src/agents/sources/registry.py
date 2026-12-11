@@ -114,6 +114,16 @@ class BoxNames:
 
 
 @dataclass(frozen=True, slots=True)
+class ZoneNames:
+    """How a source is asked by the Weather Service's zones (ADR 0043): the
+    parameter that carries the areas the zones are in, and where a zone that
+    is not kept is fetched."""
+
+    parameter: str
+    address: str
+
+
+@dataclass(frozen=True, slots=True)
 class WindowNames:
     """The names of the parameters that carry the start and the end of the
     time asked about."""
@@ -135,6 +145,8 @@ class Query:
     page_size: int | None
     # For a source asked by country: the code list that holds its names for them.
     countries: str | None
+    # For a source asked by the Weather Service's zones.
+    zones: ZoneNames | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,7 +248,7 @@ class FieldMap:
     severity: Level
     urgency: Level
     certainty: Level
-    response: str
+    response: Level
     headline: str
     link: str | None
     issued: TimeField | None
@@ -248,6 +260,8 @@ class FieldMap:
     # the code list the code is from.
     code: str | None
     code_list: str | None
+    # For a record placed by zones: the field that holds the zones it names.
+    zones: str | None
     # For the xml pattern: the name of the answer's outermost element.
     root: str | None
 
@@ -377,6 +391,9 @@ def _query(value: Any) -> Query | None:
         window=WindowNames(start=window["start"], end=window["end"]) if window else None,
         page_size=page["size"] if page else None,
         countries=value["countries"]["list"] if "countries" in value else None,
+        zones=ZoneNames(parameter=value["zones"]["parameter"], address=value["zones"]["address"])
+        if "zones" in value
+        else None,
     )
 
 
@@ -423,7 +440,7 @@ def _mapping(value: Any) -> FieldMap | None:
         severity=_level(value["severity"]),
         urgency=_level(value["urgency"]),
         certainty=_level(value["certainty"]),
-        response=value["response"]["value"],
+        response=_level(value["response"]),
         headline=value["headline"]["field"],
         link=link["field"] if link else None,
         issued=_time(value.get("issued")),
@@ -433,6 +450,7 @@ def _mapping(value: Any) -> FieldMap | None:
         mapper=value.get("mapper"),
         code=value["code"]["field"] if "code" in value else None,
         code_list=value["code"]["list"] if "code" in value else None,
+        zones=value["zones"]["field"] if "zones" in value else None,
         root=value.get("root"),
     )
 

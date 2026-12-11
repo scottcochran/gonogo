@@ -11,6 +11,12 @@ whole, like a registry that is wrong: with half the outlines, half the
 countries would be records that cannot be placed, and the cause would be
 far from the symptom.
 
+The outlines of the Weather Service's zones are kept the same way, in three
+more files written by scripts/build-zones.py (ADR 0043). A zone's code is its
+kind and its code as the alerts name it, such as forecast/MNZ060, so it
+cannot be taken for a country's. The zones an envelope touches are found
+here, from an index built the first time it is asked for.
+
 Some sources name a country in words of their own and give no code. Each
 such source has a code list beside the outlines: a file of its names, and
 the codes of the outlines each name means. A name that means several is
@@ -30,9 +36,12 @@ Where the files are is the caller's to say, as with the registry.
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+import shapely
+from shapely.geometry import shape
 
 
 class OutlinesError(Exception):
@@ -41,6 +50,9 @@ class OutlinesError(Exception):
 
 # The codes of ISO 3166-1, two letters. The outlines are kept under them.
 ISO = "iso-3166-1-alpha-2"
+
+# The kinds of the Weather Service's zones, as an alert names them (ADR 0043).
+ZONE_KINDS = ("forecast", "fire", "county")
 
 # One row of a code list. A name is a part of an address, so it is lower
 # case letters, digits and hyphens, and nothing else.
@@ -62,6 +74,28 @@ class Outlines:
             for name, codes in rows.items()
             if len(codes) > 1
         }
+        self._index: tuple[shapely.STRtree, tuple[str, ...]] | None = None
+
+    def adding(self, more: Mapping[str, Mapping[str, Any]]) -> "Outlines":
+        """These outlines, and more: zones fetched for one answer. The
+        outlines kept are not changed."""
+        made = Outlines.__new__(Outlines)
+        made._outlines = {**self._outlines, **more}
+        made._names = self._names
+        made._joined = self._joined
+        made._index = None
+        return made
+
+    def zones_touching(self, envelope: Mapping[str, Any]) -> tuple[str, ...]:
+        """The kept zones that share a point with an envelope, in order."""
+        if self._index is None:
+            codes = tuple(sorted(code for code in self._outlines if "/" in code))
+            self._index = (shapely.STRtree([shape(dict(self._outlines[code])) for code in codes]), codes)
+        tree, codes = self._index
+        area = shape(dict(envelope))
+        if not area.is_valid:
+            area = shapely.make_valid(area)
+        return tuple(sorted(codes[found] for found in tree.query(area, predicate="intersects")))
 
     def get(self, code: str) -> Mapping[str, Any] | None:
         """The outline for a code, as a GeoJSON MultiPolygon, or None."""
@@ -131,10 +165,19 @@ def _names(path: Path, outlines: Mapping[str, Any]) -> dict[str, tuple[str, ...]
     return rows
 
 
-def load_outlines(path: Path, names: Mapping[str, Path] | None = None) -> Outlines:
-    """Read the outlines, and each code list given by its name. Raises
-    OutlinesError if the file of outlines is not what scripts/build-shapes.py
-    writes, or a code list is not a name and its codes to a line."""
+def load_outlines(paths: Path | Sequence[Path], names: Mapping[str, Path] | None = None) -> Outlines:
+    """Read the outlines, from one file or several, and each code list
+    given by its name. Raises OutlinesError if a file of outlines is not what
+    scripts/build-shapes.py or scripts/build-zones.py writes, a code is in
+    two files, or a code list is not a name and its codes to a line."""
+    outlines: dict[str, Mapping[str, Any]] = {}
+    for path in [paths] if isinstance(paths, Path) else paths:
+        _read(path, outlines)
+    return Outlines(outlines, {listed: _names(where, outlines) for listed, where in (names or {}).items()})
+
+
+def _read(path: Path, outlines: dict[str, Mapping[str, Any]]) -> None:
+    """Read one file of outlines into those read so far."""
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -142,7 +185,6 @@ def load_outlines(path: Path, names: Mapping[str, Path] | None = None) -> Outlin
     features = document.get("features") if isinstance(document, Mapping) else None
     if not isinstance(features, list) or not features:
         raise OutlinesError(f"{path.name}: no list of features")
-    outlines: dict[str, Mapping[str, Any]] = {}
     for number, feature in enumerate(features, 1):
         properties = feature.get("properties") if isinstance(feature, Mapping) else None
         geometry = feature.get("geometry") if isinstance(feature, Mapping) else None
@@ -159,4 +201,3 @@ def load_outlines(path: Path, names: Mapping[str, Path] | None = None) -> Outlin
         ):
             raise OutlinesError(f"{path.name}: {code} is not a MultiPolygon")
         outlines[code] = geometry
-    return Outlines(outlines, {listed: _names(where, outlines) for listed, where in (names or {}).items()})

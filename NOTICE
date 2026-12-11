@@ -53,9 +53,19 @@ owner's terms, which the source's file in sources/ links to:
     Government Licence v3.0
     (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
+  app/tests/recordings/us-nws-alerts/
+    Responses of the alerts service. Source: National Weather Service.
+
   sources/shapes/countries.geojson
     Built from Natural Earth (https://www.naturalearthdata.com/),
     release v5.1.2, which is in the public domain.
+
+  sources/shapes/nws-forecast-zones.geojson
+  sources/shapes/nws-fire-zones.geojson
+  sources/shapes/nws-counties.geojson
+    Built from the National Weather Service's zone and county files
+    (https://www.weather.gov/gis/), which are in the public domain.
+    Source: National Weather Service.
 
 None of it is offered as official material of any government, and no
 owner of it endorses this project. The responses under

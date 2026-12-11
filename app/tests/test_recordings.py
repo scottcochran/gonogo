@@ -41,6 +41,9 @@ QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], 
     # The second box is in the middle of the Atlantic.
     "us-dhs-ntas": ((FLORIDA, WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-nifc-wildfires": ((box(-108, 37, -104, 40), WEEK), (FLORIDA, WEEK)),
+    # Asked about the areas of the zones the box touches: Cape Cod Bay is in
+    # AN alone, and central Minnesota in MN.
+    "us-nws-alerts": ((box(-70.4, 41.8, -70.2, 42.0), WEEK), (box(-94.5, 46, -94, 46.5), WEEK)),
     "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-usgs-earthquakes": (
         (box(-121, 32, -114, 37), Window(start=WEEK.start - (WEEK.end - WEEK.start), end=WEEK.end)),

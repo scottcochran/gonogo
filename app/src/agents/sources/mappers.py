@@ -210,9 +210,62 @@ def uk_travel_advice(record: Mapping[str, Any], geometry: Any) -> Prepared:
     return fields, geometry
 
 
+# Where the Weather Service's alerts name a zone, before its kind and code.
+_ZONES = "https://api.weather.gov/zones/"
+
+
+def nws_alerts(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One alert from the National Weather Service.
+
+    An alert draws its own area, or names the zones it is about, as the
+    addresses of their outlines. The zones are written as their kind and
+    code, such as forecast/MNZ060, which is how the outlines kept in the
+    repository are named (ADR 0043). The levels are the alert's own, in the
+    vocabulary findings use; the entry's tables still decide what each is.
+
+    The headline is the alert's, or its event and the area it names when it
+    gives none. The end is when the hazard ends, or when the alert expires
+    if it does not say.
+    """
+    event = record.get("event")
+    if not isinstance(event, str) or not event.strip():
+        raise NotUnderstood("an alert names no event")
+    named = record.get("affectedZones")
+    if not isinstance(named, list):
+        raise NotUnderstood(f"the {event} names no list of zones")
+    zones = []
+    for address in named:
+        if not isinstance(address, str) or not address.startswith(_ZONES):
+            raise NotUnderstood(f"the {event} names a zone that is not the Weather Service's: {address!r}")
+        kind, _, code = address.removeprefix(_ZONES).partition("/")
+        if kind not in ("forecast", "fire", "county") or len(code) != 6 or not code.isascii() or not code.isalnum():
+            raise NotUnderstood(f"the {event} names a zone this client does not know: {address!r}")
+        zones.append(f"{kind}/{code}")
+    place = record.get("areaDesc")
+    headline = record.get("headline")
+    if not isinstance(headline, str) or not headline.strip():
+        headline = f"{event}: {place}" if isinstance(place, str) and place.strip() else event
+    fields = {
+        "zones": zones,
+        "area": place,
+        "event": event,
+        "severity": record.get("severity"),
+        "urgency": record.get("urgency"),
+        "certainty": record.get("certainty"),
+        "response": record.get("response"),
+        "headline": headline,
+        "link": record.get("@id"),
+        "sent": record.get("sent"),
+        "effective": record.get("effective"),
+        "ends": _first(record, "ends", "expires"),
+    }
+    return fields, geometry
+
+
 MAPPERS: Mapping[str, Mapper] = {
     "ca-travel-advice": ca_travel_advice,
     "uk-fcdo-travel-advice": uk_travel_advice,
     "us-nifc-wildfires": wildfires,
+    "us-nws-alerts": nws_alerts,
     "us-nws-river-gauges": river_gauges,
 }

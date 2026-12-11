@@ -21,6 +21,11 @@ from support import box
 # The outlines as committed.
 
 
+def countries(outlines: Outlines) -> set[str]:
+    """The codes of the countries: a zone's code holds its kind."""
+    return {code for code in outlines.codes if "/" not in code}
+
+
 def test_every_country_a_source_may_cover_has_an_outline(registry: Registry, outlines: Outlines) -> None:
     named = {
         code
@@ -33,10 +38,10 @@ def test_every_country_a_source_may_cover_has_an_outline(registry: Registry, out
 
 
 def test_the_codes_are_two_letters_but_for_the_few_a_source_lists_apart(outlines: Outlines) -> None:
-    assert len(outlines) == 250
-    assert sorted(code for code in outlines.codes if not (len(code) == 2 and code.isalpha() and code.isupper())) == [
-        "PT-20"
-    ]
+    assert len(countries(outlines)) == 250
+    assert sorted(
+        code for code in countries(outlines) if not (len(code) == 2 and code.isalpha() and code.isupper())
+    ) == ["PT-20"]
     assert {"IC", "GI", "PT-20", "GF", "RE", "XK"} <= outlines.codes
 
 
@@ -119,6 +124,27 @@ def test_a_good_file_is_read(tmp_path: Path) -> None:
 def test_a_file_that_is_wrong_is_refused_whole(tmp_path: Path, features: list[Any], problem: str) -> None:
     with pytest.raises(OutlinesError, match=problem):
         load_outlines(write(tmp_path, *features))
+
+
+def test_several_files_are_read_as_one_and_a_code_in_two_is_refused(tmp_path: Path) -> None:
+    first = write(tmp_path, outline("AA"))
+    second = first.with_name("zones.geojson")
+    second.write_text(json.dumps({"type": "FeatureCollection", "features": [outline("forecast/AAZ001")]}))
+    held = load_outlines([first, second])
+    assert held.codes == {"AA", "forecast/AAZ001"}
+    inside = {"type": "Polygon", "coordinates": [[[0.5, 0.5], [0.6, 0.5], [0.6, 0.6], [0.5, 0.5]]]}
+    assert held.zones_touching(inside) == ("forecast/AAZ001",), "a country is not a zone"
+    second.write_text(json.dumps({"type": "FeatureCollection", "features": [outline("AA")]}))
+    with pytest.raises(OutlinesError, match="AA is there twice"):
+        load_outlines([first, second])
+
+
+def test_outlines_added_for_one_answer_leave_those_kept_as_they_were(tmp_path: Path) -> None:
+    held = load_outlines(write(tmp_path, outline("AA")))
+    more = held.adding({"forecast/BBZ001": SQUARE})
+    assert more.get("forecast/BBZ001") == SQUARE
+    assert more.get("AA") == SQUARE
+    assert held.get("forecast/BBZ001") is None
 
 
 def test_a_file_that_is_not_there_or_not_json_is_refused(tmp_path: Path) -> None:
@@ -214,7 +240,7 @@ def test_every_outline_is_under_one_name_or_left_out_of_the_coverage(registry: R
     named = [code for codes in rows.values() for code in codes]
     assert len(named) == len(set(named)) == 231
     assert len(rows) == 226
-    assert set(named) | set(source.coverage.codes) == outlines.codes
+    assert set(named) | set(source.coverage.codes) == countries(outlines)
     assert not set(named) & set(source.coverage.codes)
 
 

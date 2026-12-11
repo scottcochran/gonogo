@@ -5,6 +5,9 @@ The outline of each country, for a source that names a country by a code and dra
 | File | Holds | Written by |
 | --- | --- | --- |
 | `countries.geojson` | 250 outlines, one to a line, in the order of their codes | [`scripts/build-shapes.py`](../../scripts/build-shapes.py). Never edited by hand |
+| `nws-forecast-zones.geojson` | 4,779 outlines of the Weather Service's forecast zones: public, coastal marine and offshore | [`scripts/build-zones.py`](../../scripts/build-zones.py). Never edited by hand |
+| `nws-fire-zones.geojson` | 3,603 outlines of its fire weather zones | The same |
+| `nws-counties.geojson` | 3,269 outlines of the counties, as the Weather Service draws them | The same |
 | `gov-uk-names.yaml` | A code list: the United Kingdom's 226 names for the places it advises on, and the codes of the outlines each means | By hand, from the list of pages asked on 2026-12-11 |
 
 ## Where the outlines come from
@@ -46,12 +49,31 @@ A source may name a country in words of its own and give no code. Its code list 
 
 **A place with no page of its own has no row.** That is 19 outlines for the United Kingdom's advice: home, the Crown Dependencies, and places that are part of another country, such as Puerto Rico and Greenland. The source's entry leaves each out of its coverage. A test requires every outline to be in one row or left out there.
 
+## The Weather Service's zones
+
+Most weather alerts name the zones they are about and draw nothing ([0043](../../docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md)). The outlines of the zones are kept here, from the Weather Service's own files, which are in the public domain.
+
+| File read | Zones | Named in an alert as |
+| --- | --- | --- |
+| `z_16ap26` | Public forecast zones | `forecast/MNZ060` |
+| `mz16ap26` | Coastal marine zones, with the Great Lakes | `forecast/ANZ535` |
+| `oz16ap26` | Offshore marine zones | `forecast/PZZ900` |
+| `fz16ap26` | Fire weather zones | `fire/WAZ658` |
+| `c_16ap26` | Counties | `county/MEC029` |
+
+**A zone is keyed as the alerts name it,** by its kind and its code. A county is its state, the letter C and the last three digits of its FIPS code. A zone drawn in several records is one outline.
+
+**Each outline is simplified to within about a kilometre,** keeping its shape whole, and rounded to three decimal places. Neighbouring zones are simplified apart, so their borders may part or overlap by up to a kilometre. A plan there may be given both zones' alerts.
+
+**The high seas are not kept.** Their file has no codes. An alert that names a zone that is not kept has it fetched from the Weather Service.
+
 ## Rebuilding
 
 ```sh
 uv run --script scripts/build-shapes.py
+uv run --script scripts/build-zones.py
 ```
 
-It needs the network, so `scripts/check.sh` does not run it. The app's tests check the file it wrote: every code once, every ring closed and on the globe, every country a source covers or names present, and a list of places that must fall in the countries they should.
+Each needs the network, so `scripts/check.sh` runs neither. The countries are rebuilt when the Natural Earth release or a rule changes. The zones are rebuilt when the Weather Service publishes a new set, a few times a year, and the file names in the script change with it. The app's tests check the files they wrote: every code once, every ring closed and on the globe, every country a source covers or names present, a list of places that must fall in the countries and zones they should, and every zone named in a recording kept.
 
-Governed by [0021](../../docs/adr/0021-source-registry.md).
+Governed by [0021](../../docs/adr/0021-source-registry.md) and [0043](../../docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md).

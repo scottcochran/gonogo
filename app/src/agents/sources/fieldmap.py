@@ -76,6 +76,20 @@ def _level(level: Level, record: Mapping[str, Any]) -> tuple[str, str | None]:
     return UNKNOWN, missed
 
 
+def _response(level: Level, record: Mapping[str, Any]) -> str:
+    """The response: fixed, or the table's row for a field. A value with no
+    row is not understood. Responses have no Unknown, and guessing one could
+    read an order to evacuate as something milder."""
+    if level.value is not None:
+        return level.value
+    if level.field is None or level.table is None:
+        raise ValueError("a response is a value or a table; the registry loader sees to that")
+    value = record.get(level.field)
+    if not isinstance(value, str) or value not in level.table:
+        raise NotUnderstood(f"a record's {level.field} is a response the entry has no row for: {value!r}")
+    return level.table[value]
+
+
 def _text(field: str, record: Mapping[str, Any]) -> str:
     value = record.get(field)
     if not isinstance(value, str) or not value.strip():
@@ -136,8 +150,8 @@ def map_record(mapping: FieldMap, record: Mapping[str, Any]) -> Mapped:
         "kind": mapping.kind,
         "domain": mapping.domain,
         "category": mapping.category,
-        "response": mapping.response,
     }
+    parts["response"] = _response(mapping.response, record)
     unknown: list[str] = []
     for part in ("severity", "urgency", "certainty"):
         parts[part], missed = _level(getattr(mapping, part), record)
