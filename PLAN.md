@@ -20,7 +20,7 @@ Status snapshot, 2026-12-10:
 - Phase 1 is done: the three `bootstrap/<cloud>` layers were applied and verified, then torn down.
 - Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)).
 - ADRs 0001 to 0007 and 0015 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
-- ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7. The rest are Proposed, and are to be confirmed before their phase.
+- ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7, and 0021, 0022, 0023 and 0025 for phase 8, after each candidate source had been asked once. The rest are Proposed, and are to be confirmed before their phase.
 - Phase 7 is done: the contracts and the policy exist, offline, and `scripts/check.sh` tests them with no cloud credentials. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). All seven decision points exist ([policy/](policy/README.md), [docs/policy.md](docs/policy.md)): admission, the prompt, the source plan, sufficiency, the emergency plan check, the verdict and release, each with its schemas, golden cases and tables. Every cell of every table has a test, and a completeness check fails when one does not. The values in the tables, the wording of the fixed text and the wording of the prompts are provisional. The two responder profiles are held. No application or web code exists yet.
 
 ## Design decisions
@@ -47,11 +47,11 @@ Status snapshot, 2026-12-10:
 | Graph | A fixed pipeline; seven domain specialists; the model extracts and explains, policy decides | [0018](docs/adr/0018-assessment-graph.md) |
 | Findings | One record shape in CAP vocabulary; ordinal levels; native scales mapped by table | [0019](docs/adr/0019-findings-in-cap-vocabulary.md) |
 | Briefing | One structured document; the page, the voice, the map and the files render from it; every outcome, including an emergency and a policy failure, carries its evidence | [0020](docs/adr/0020-briefing-contract.md) |
-| Source registry | One YAML file per source under `sources/`, with tier, coverage, licence and mapping | [0021](docs/adr/0021-source-registry.md) |
-| Source access | One adapter per access pattern, cache per cloud, raw responses kept as evidence, source health on `shared.source.status.v1` | [0022](docs/adr/0022-source-access-cache-and-evidence.md) |
-| Untrusted text | Structured fields decide; tool-less extraction with verified quotes; raise a severity, never lower one | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |
+| Source registry | One YAML file per source under `sources/`, with tier, coverage as outlines, licence and mapping. A source with no interface, no usable terms or no area is link-only | [0021](docs/adr/0021-source-registry.md) |
+| Source access | One adapter per access pattern, a named mapper where an entry is not enough, cache per cloud, raw responses kept as evidence, source health on `shared.source.status.v1` | [0022](docs/adr/0022-source-access-cache-and-evidence.md) |
+| Untrusted text | Structured fields decide; tool-less extraction with verified quotes; extraction only adds findings, and never decides whether a source answered | [0023](docs/adr/0023-fetched-text-is-untrusted-data.md) |
 | Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
-| Baselines | Seasonal and historical context from named catalogues, counted by code, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
+| Baselines | Seasonal and historical context from catalogues that can be asked about an area, counted by code with numbers from policy, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
 | Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed: a policy failure is a negative recommendation | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
 | Policy bundle | `policy/` built into a second image, `agents-policy`, pinned by digest; the digest on every briefing | [0027](docs/adr/0027-policy-bundle-as-a-second-image.md) |
 | Prompts and guardrails | Prompts are bundle data; guardrails are rules over signals from code and a classifier; any model may suggest a negative label, and the classifier and policy still decide | [0028](docs/adr/0028-prompts-and-guardrails-as-policy.md) |
@@ -102,7 +102,7 @@ Status snapshot, 2026-12-10:
 Phases 7 to 12 build the advisory application. Phases 7 to 9 need nothing deployed and can run beside phases 1 to 3.
 
 7. **Contracts and policy, offline.** Done, on 2026-12-10. Schemas for the plan, the finding and the briefing; `policy/` with its seven decision points, and their tests in `scripts/check.sh`. 0017, 0019, 0020 and 0026 to 0031 were confirmed first, after the gaps the build needs were settled in them. Every threshold and requirement table has a passing test for each cell, and a completeness check fails when one does not. The values in the tables are provisional.
-8. **Sources.** `sources/` with its schema, the adapters, recorded fixtures and baselines. Confirm 0021, 0022, 0023 and 0025 first. Done when every registered source answers from each cloud's egress address or is recorded as blocked.
+8. **Sources.** `sources/` with its schema, the adapters, recorded fixtures and baselines. 0021, 0022, 0023 and 0025 were confirmed first, on 2026-12-10. It is built offline, like phase 7: built when every registered source has its licence read and answers in `scripts/check.sh` from a recording. Done when every registered source also answers from each cloud's egress address or is recorded as blocked. That last check needs the networks of phase 1, so it waits until they are next applied.
 9. **The assessment graph.** The pipeline run locally against fixtures, with the scenario suite. Confirm 0040 first. Done when one fixture plan gives the same verdict and policy digest in all three clouds, and stopping OPA or blocking a required source gives the fail-closed outcome.
 10. **Routes and storage.** The `services` node pool, the router and gazetteer, the evidence, tile and download buckets. Confirm 0024 first, and update the cost estimate. Done when a route with an alternate is returned in each cloud and no shared event carries user content.
 11. **Web.** Public entry, anonymous sessions and quotas, maps and downloads. Confirm 0032, 0033, 0034, 0036, 0037 and 0038 first. Done when every screen passes the interface checks in both themes at phone, tablet and desktop widths, the manual checklist has been run once, and a downloaded pack opens offline.
@@ -124,6 +124,8 @@ For the advisory application:
 - The speech server image: the candidate has one maintainer and no stable release in a year ([0035](docs/adr/0035-speech-whisper-and-kokoro-in-each-cluster.md)).
 - A challenge for anonymous users, on top of quotas ([0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).
 - Coverage beyond the United States in the first source catalogue ([0021](docs/adr/0021-source-registry.md)).
+- How a record with no known level is mapped, such as a work zone whose impact the feed gives as unknown. `Unknown` leaves every plan near one unsettled ([0019](docs/adr/0019-findings-in-cap-vocabulary.md), [0022](docs/adr/0022-source-access-cache-and-evidence.md)).
+- Whether storm and flood seasons need a summary built from the bulk record, since no catalogue answers about an area ([0025](docs/adr/0025-seasonal-and-historical-baselines.md)).
 - What `do-not-proceed` means for the `emergency-response` and `mission` profiles, whose teams go towards hazards. Both are held at `insufficient-information` until a new ADR decides ([0030](docs/adr/0030-verdict-thresholds.md)).
 - The retention period for plans and briefings ([0039](docs/adr/0039-privacy-and-retention.md)).
 - Whether to commission an outside accessibility audit before the app is opened to the public ([0038](docs/adr/0038-accessible-themed-responsive-interface.md)).

@@ -24,11 +24,11 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0018](0018-assessment-graph.md) | Assessment graph: a fixed pipeline around specialist agents | Proposed |
 | [0019](0019-findings-in-cap-vocabulary.md) | Findings: one record shape, CAP vocabulary | Accepted |
 | [0020](0020-briefing-contract.md) | The briefing: one document, every surface renders from it | Accepted |
-| [0021](0021-source-registry.md) | Source registry: one spec per source | Proposed |
-| [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Proposed |
-| [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Proposed |
+| [0021](0021-source-registry.md) | Source registry: one spec per source | Accepted |
+| [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Accepted |
+| [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Accepted |
 | [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Proposed |
-| [0025](0025-seasonal-and-historical-baselines.md) | Seasonal and historical baselines | Proposed |
+| [0025](0025-seasonal-and-historical-baselines.md) | Seasonal and historical baselines | Accepted |
 | [0026](0026-policy-engine-opa-sidecar.md) | Policy engine: an OPA sidecar asked at fixed decision points | Accepted |
 | [0027](0027-policy-bundle-as-a-second-image.md) | Policy bundle: one versioned bundle, shipped as a second image | Accepted |
 | [0028](0028-prompts-and-guardrails-as-policy.md) | Prompts and guardrails as policy | Accepted |

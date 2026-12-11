@@ -1,6 +1,6 @@
 # 0023. Fetched text is untrusted data
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -20,11 +20,16 @@ The damage depends on what the reading model is able to do. If it can choose the
 | Rule | Why |
 | --- | --- |
 | No tools | The call can return text and nothing more. There is nothing for an injected instruction to trigger |
-| One document per call | Text from one source cannot affect how another source is read |
-| Output is a typed record | The result must validate against the finding schema or it is discarded |
+| One document per call | A document is the text of one record from one source, exactly as it is passed to the model. Text from one record cannot affect how another is read |
+| Output is a typed record | The result must validate as a finding that is not yet placed in the envelope ([0022](0022-source-access-cache-and-evidence.md)), marked `extracted`, or it is discarded |
 | A quote is required | Each extracted finding carries the exact source text it relies on |
-| The quote is checked | Code confirms the quote appears in the document, character for character. If it does not, the finding is rejected |
-| Raise, never lower | Extraction may add a finding, or assign a higher severity than the source's structured fields. It may not remove one or lower one |
+| The quote is checked | Code confirms the quote is one unbroken run of the document, character for character. If it is not, the finding is rejected |
+| The quote is long enough | At least 24 characters and three words, so that one common word cannot anchor a finding. The numbers are provisional |
+| Raise, never lower | Extraction may add a finding, and the one it adds may have a higher severity than the source's structured fields gave. It cannot remove or change a finding that code mapped |
+
+**Extraction only adds.** It is given no way to edit what code mapped: its output is a list of new findings and nothing else. So "never lower" is a property of the design, not a check that could be skipped.
+
+**Extraction never decides whether a source answered.** Whether a source was reached, and whether it reported findings or nothing, are set by code from the records ([0022](0022-source-access-cache-and-evidence.md)). Otherwise hostile text could turn a required source that failed into one that reported nothing.
 
 **The ratchet bounds the worst case.** With these rules, hostile text can at most cause a finding to be missed in prose, or a false finding to be added. It cannot suppress a structured warning, and it cannot make the verdict more favourable than the structured data allows. A false finding makes the verdict more cautious, which is the safe direction.
 
@@ -53,8 +58,8 @@ The damage depends on what the reading model is able to do. If it can choose the
 ## Open questions
 
 - Whether a lifted warning that exists only in prose should be shown to the user as a note, without changing the verdict.
-- How long a quote must be to count as support, so that a single common word cannot anchor a finding.
+- Whether 24 characters and three words is the right least length for a quote, once real extractions can be measured ([0040](0040-evaluation-scenarios-and-policy-tests.md)).
 
 ## References
 
-- [0018](0018-assessment-graph.md), [0019](0019-findings-in-cap-vocabulary.md), [0021](0021-source-registry.md), [0028](0028-prompts-and-guardrails-as-policy.md), [0040](0040-evaluation-scenarios-and-policy-tests.md)
+- [0018](0018-assessment-graph.md), [0019](0019-findings-in-cap-vocabulary.md), [0021](0021-source-registry.md), [0022](0022-source-access-cache-and-evidence.md), [0028](0028-prompts-and-guardrails-as-policy.md), [0040](0040-evaluation-scenarios-and-policy-tests.md)
