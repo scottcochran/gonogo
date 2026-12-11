@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Avalanche danger by forecast zone, gathered from the avalanche centres of
+# the United States. All of it is under copyright, so it is not asked.
+id: us-avalanche-forecasts
+name: Avalanche forecasts
+link: https://avalanche.org/
+owner:
+  name: American Avalanche Association
+  type: ngo
+tier: 1
+domains: [hazards]
+facilities: []
+max_age_hours: 24
+link_only: true
+link_only_because: terms
+licence:
+  terms: https://avalanche.org/purpose-liability/
+  read: "2026-12-10"
+  store: false
+  redistribute: false
+  attribution: Avalanche.org
+  conditions:
+    - All content is under copyright.

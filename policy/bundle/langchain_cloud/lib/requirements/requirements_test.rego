@@ -90,7 +90,7 @@ test_cells_are_the_rows_at_each_domains_lead_time if {
 	cells := requirements.cells("travel", {"weather": "near", "seasonal-and-historical": "far"})
 	object.keys(cells) == {"weather", "seasonal-and-historical"}
 	[row.sources | some row in cells.weather] == [["us-nws-alerts"], ["us-nws-forecast"], ["us-nhc-outlooks"]]
-	[row.requirement | some row in cells["seasonal-and-historical"]] == ["required", "one-of"]
+	[row.requirement | some row in cells["seasonal-and-historical"]] == ["one-of"]
 }
 
 test_a_profile_or_a_lead_time_the_table_does_not_have_gives_no_cell if {

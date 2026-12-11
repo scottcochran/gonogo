@@ -10,5 +10,17 @@ owner:
 tier: 2
 domains: [hazards]
 facilities: []
+coverage: global
 max_age_hours: 3
 link_only: false
+# The owner's guide to its interface asks only for the credit below, and
+# points to this disclaimer.
+licence:
+  terms: https://www.gdacs.org/About/termofuse.aspx
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: Global Disaster Alert and Coordination System, GDACS
+  conditions:
+    - Say that an alert is an automatic estimate, and no substitute for a national authority's alert.
+    - Not to be used for a decision without confirmation of its validity.

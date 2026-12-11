@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Each state's road conditions and closures, as a list of links kept by the
+# Federal Highway Administration. There is no national feed of road closures.
+id: us-fhwa-road-conditions
+name: Road conditions by state
+link: https://highways.dot.gov/traffic-info
+owner:
+  name: Federal Highway Administration
+  type: government
+tier: 2
+domains: [access-and-traffic]
+facilities: []
+max_age_hours: 6
+link_only: true
+link_only_because: no-interface

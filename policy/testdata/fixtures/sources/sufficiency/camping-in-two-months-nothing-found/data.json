@@ -9,7 +9,28 @@
     },
     "sources": [
       {
+        "id": "ca-travel-advice",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
         "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "osm-facilities",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "uk-fcdo-travel-advice",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -30,7 +51,7 @@
         "reported": "nothing"
       },
       {
-        "id": "us-cdc-travel-notices",
+        "id": "us-cms-hospitals",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -44,14 +65,21 @@
         "reported": "nothing"
       },
       {
-        "id": "us-dot-work-zones",
+        "id": "us-fema-disaster-declarations",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
         "reported": "nothing"
       },
       {
-        "id": "us-fema-disaster-declarations",
+        "id": "us-fema-open-shelters",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-mn-work-zones",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -65,14 +93,14 @@
         "reported": "nothing"
       },
       {
-        "id": "us-nifc-wildfires",
+        "id": "us-nifc-fire-history",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
         "reported": "nothing"
       },
       {
-        "id": "us-noaa-storm-events",
+        "id": "us-nifc-wildfires",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -93,13 +121,6 @@
         "reported": "nothing"
       },
       {
-        "id": "us-nws-climate-normals",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "nothing"
-      },
-      {
         "id": "us-nws-forecast",
         "covered": true,
         "reached": true,
@@ -107,7 +128,14 @@
         "reported": "nothing"
       },
       {
-        "id": "us-state-travel-advisories",
+        "id": "us-nws-river-gauges",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-earthquake-history",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -121,7 +149,21 @@
         "reported": "nothing"
       },
       {
-        "id": "us-usgs-water",
+        "id": "us-usgs-structures",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-wa-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-wi-work-zones",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -187,7 +229,19 @@
     ],
     "sources": [
       {
+        "id": "ca-travel-advice",
+        "status": "empty"
+      },
+      {
         "id": "gdacs-alerts",
+        "status": "empty"
+      },
+      {
+        "id": "osm-facilities",
+        "status": "empty"
+      },
+      {
+        "id": "uk-fcdo-travel-advice",
         "status": "empty"
       },
       {
@@ -195,23 +249,23 @@
         "status": "empty"
       },
       {
+        "id": "us-avalanche-forecasts",
+        "status": "link-only"
+      },
+      {
         "id": "us-cdc-health-alerts",
         "status": "empty"
       },
       {
         "id": "us-cdc-travel-notices",
-        "status": "empty"
-      },
-      {
-        "id": "us-co-road-conditions",
         "status": "link-only"
       },
       {
-        "id": "us-dhs-ntas",
+        "id": "us-cms-hospitals",
         "status": "empty"
       },
       {
-        "id": "us-dot-work-zones",
+        "id": "us-dhs-ntas",
         "status": "empty"
       },
       {
@@ -219,7 +273,27 @@
         "status": "empty"
       },
       {
+        "id": "us-fema-open-shelters",
+        "status": "empty"
+      },
+      {
+        "id": "us-fhwa-road-conditions",
+        "status": "link-only"
+      },
+      {
+        "id": "us-mn-work-zones",
+        "status": "empty"
+      },
+      {
+        "id": "us-ncei-climate-normals",
+        "status": "link-only"
+      },
+      {
         "id": "us-nhc-outlooks",
+        "status": "empty"
+      },
+      {
+        "id": "us-nifc-fire-history",
         "status": "empty"
       },
       {
@@ -228,7 +302,7 @@
       },
       {
         "id": "us-noaa-storm-events",
-        "status": "empty"
+        "status": "link-only"
       },
       {
         "id": "us-nps-alerts",
@@ -239,15 +313,19 @@
         "status": "empty"
       },
       {
-        "id": "us-nws-climate-normals",
-        "status": "empty"
-      },
-      {
         "id": "us-nws-forecast",
         "status": "empty"
       },
       {
+        "id": "us-nws-river-gauges",
+        "status": "empty"
+      },
+      {
         "id": "us-state-travel-advisories",
+        "status": "link-only"
+      },
+      {
+        "id": "us-usgs-earthquake-history",
         "status": "empty"
       },
       {
@@ -255,14 +333,26 @@
         "status": "empty"
       },
       {
-        "id": "us-usgs-water",
+        "id": "us-usgs-structures",
         "status": "empty"
+      },
+      {
+        "id": "us-wa-work-zones",
+        "status": "empty"
+      },
+      {
+        "id": "us-wi-work-zones",
+        "status": "empty"
+      },
+      {
+        "id": "who-outbreak-news",
+        "status": "link-only"
       }
     ],
     "relied_on": [
       "us-dhs-ntas",
-      "us-noaa-storm-events",
-      "us-nws-climate-normals"
+      "us-nifc-fire-history",
+      "us-usgs-earthquake-history"
     ]
   }
 }

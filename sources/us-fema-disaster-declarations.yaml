@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Every disaster the United States has declared, by state and county, from
-# the Federal Emergency Management Agency.
+# the Federal Emergency Management Agency. A baseline source.
 id: us-fema-disaster-declarations
 name: Disaster declarations
 link: https://www.fema.gov/disaster/declarations
@@ -10,5 +10,19 @@ owner:
 tier: 1
 domains: [seasonal-and-historical]
 facilities: []
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 720
 link_only: false
+# Counting declared disasters by year is read here as statistical use.
+licence:
+  terms: https://www.fema.gov/about/openfema/terms-conditions
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: This product uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by FEMA.
+  conditions:
+    - Use the data only for statistical research or as a reporting record.
+    - Stop using the data and destroy every copy if FEMA asks.
+    - Cite the endpoint, and the date and time the data were retrieved.
+    - Say that the Federal Government and FEMA cannot vouch for the data or for analyses made from them.

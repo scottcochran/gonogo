@@ -21,7 +21,8 @@
         "sufficient": true,
         "failed": [],
         "absent": [
-          "us-state-travel-advisories"
+          "uk-fcdo-travel-advice",
+          "ca-travel-advice"
         ]
       },
       {
@@ -60,7 +61,7 @@
         ],
         "absent": [
           "us-nifc-wildfires",
-          "us-usgs-water",
+          "us-nws-river-gauges",
           "us-airnow",
           "gdacs-alerts"
         ]
@@ -68,17 +69,14 @@
       {
         "domain": "access-and-traffic",
         "lead_time": "near",
-        "sufficient": false,
-        "failed": [
-          {
-            "requirement": "one-of",
-            "sources": [
-              "us-dot-work-zones",
-              "us-nps-alerts"
-            ]
-          }
-        ],
-        "absent": []
+        "sufficient": true,
+        "failed": [],
+        "absent": [
+          "us-mn-work-zones",
+          "us-wa-work-zones",
+          "us-wi-work-zones",
+          "us-nps-alerts"
+        ]
       },
       {
         "domain": "health",
@@ -112,9 +110,7 @@
             ]
           }
         ],
-        "absent": [
-          "us-state-travel-advisories"
-        ]
+        "absent": []
       },
       {
         "domain": "seasonal-and-historical",
@@ -122,14 +118,22 @@
         "sufficient": true,
         "failed": [],
         "absent": [
-          "us-nws-climate-normals",
-          "us-noaa-storm-events"
+          "us-usgs-earthquake-history",
+          "us-nifc-fire-history"
         ]
       }
     ],
     "sources": [
       {
+        "id": "ca-travel-advice",
+        "status": "unreachable"
+      },
+      {
         "id": "gdacs-alerts",
+        "status": "unreachable"
+      },
+      {
+        "id": "uk-fcdo-travel-advice",
         "status": "unreachable"
       },
       {
@@ -137,15 +141,15 @@
         "status": "unreachable"
       },
       {
+        "id": "us-avalanche-forecasts",
+        "status": "link-only"
+      },
+      {
         "id": "us-cdc-health-alerts",
         "status": "unreachable"
       },
       {
         "id": "us-cdc-travel-notices",
-        "status": "unreachable"
-      },
-      {
-        "id": "us-co-road-conditions",
         "status": "link-only"
       },
       {
@@ -153,15 +157,27 @@
         "status": "unreachable"
       },
       {
-        "id": "us-dot-work-zones",
-        "status": "unreachable"
-      },
-      {
         "id": "us-fema-disaster-declarations",
         "status": "unreachable"
       },
       {
+        "id": "us-fhwa-road-conditions",
+        "status": "link-only"
+      },
+      {
+        "id": "us-mn-work-zones",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-ncei-climate-normals",
+        "status": "link-only"
+      },
+      {
         "id": "us-nhc-outlooks",
+        "status": "unreachable"
+      },
+      {
+        "id": "us-nifc-fire-history",
         "status": "unreachable"
       },
       {
@@ -170,7 +186,7 @@
       },
       {
         "id": "us-noaa-storm-events",
-        "status": "unreachable"
+        "status": "link-only"
       },
       {
         "id": "us-nps-alerts",
@@ -181,15 +197,19 @@
         "status": "unreachable"
       },
       {
-        "id": "us-nws-climate-normals",
-        "status": "unreachable"
-      },
-      {
         "id": "us-nws-forecast",
         "status": "unreachable"
       },
       {
+        "id": "us-nws-river-gauges",
+        "status": "unreachable"
+      },
+      {
         "id": "us-state-travel-advisories",
+        "status": "link-only"
+      },
+      {
+        "id": "us-usgs-earthquake-history",
         "status": "unreachable"
       },
       {
@@ -197,8 +217,16 @@
         "status": "unreachable"
       },
       {
-        "id": "us-usgs-water",
+        "id": "us-wa-work-zones",
         "status": "unreachable"
+      },
+      {
+        "id": "us-wi-work-zones",
+        "status": "unreachable"
+      },
+      {
+        "id": "who-outbreak-news",
+        "status": "link-only"
       }
     ],
     "relied_on": []

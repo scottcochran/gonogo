@@ -10,5 +10,17 @@ owner:
 tier: 1
 domains: [hazards]
 facilities: []
+coverage:
+  countries: [US]
 max_age_hours: 6
 link_only: false
+# The terms of the perimeters and of the incidents are the same: a disclaimer
+# of liability, and no grant. The Center is a body of federal agencies, whose
+# works carry no copyright; storing rests on that. Redistribution is not
+# claimed.
+licence:
+  terms: https://www.arcgis.com/sharing/rest/content/items/d1c32af3212341869b3c810f1a215824?f=json
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: National Interagency Fire Center

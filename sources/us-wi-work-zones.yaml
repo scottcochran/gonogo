@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Road work zones in Wisconsin, from the feed the state publishes in the
+# Work Zone Data Exchange format.
+id: us-wi-work-zones
+name: Wisconsin work zones
+link: https://511wi.gov/
+owner:
+  name: Wisconsin Department of Transportation
+  type: government
+tier: 1
+domains: [access-and-traffic]
+facilities: []
+coverage:
+  states: [US-WI]
+max_age_hours: 6
+link_only: false
+# The feed names this licence as its own.
+licence:
+  terms: https://creativecommons.org/publicdomain/zero/1.0/
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: Wisconsin Department of Transportation

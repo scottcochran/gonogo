@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema/source.schema.json
+# Road work zones in Washington, from the feed the state publishes in the
+# Work Zone Data Exchange format.
+id: us-wa-work-zones
+name: Washington work zones
+link: https://wsdot.com/travel/real-time/
+owner:
+  name: Washington State Department of Transportation
+  type: government
+tier: 1
+domains: [access-and-traffic]
+facilities: []
+coverage:
+  states: [US-WA]
+max_age_hours: 6
+link_only: false
+# The feed names this licence as its own.
+licence:
+  terms: https://creativecommons.org/publicdomain/zero/1.0/
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: Washington State Department of Transportation

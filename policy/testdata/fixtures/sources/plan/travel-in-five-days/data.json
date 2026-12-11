@@ -45,7 +45,13 @@
     ],
     "ask": [
       {
-        "source": "us-state-travel-advisories",
+        "source": "uk-fcdo-travel-advice",
+        "domain": "advisories",
+        "requirement": "expected",
+        "max_age_hours": 24
+      },
+      {
+        "source": "ca-travel-advice",
         "domain": "advisories",
         "requirement": "expected",
         "max_age_hours": 24
@@ -81,7 +87,7 @@
         "max_age_hours": 6
       },
       {
-        "source": "us-usgs-water",
+        "source": "us-nws-river-gauges",
         "domain": "hazards",
         "requirement": "optional",
         "max_age_hours": 3
@@ -93,7 +99,19 @@
         "max_age_hours": 3
       },
       {
-        "source": "us-dot-work-zones",
+        "source": "us-mn-work-zones",
+        "domain": "access-and-traffic",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-wa-work-zones",
+        "domain": "access-and-traffic",
+        "requirement": "expected",
+        "max_age_hours": 6
+      },
+      {
+        "source": "us-wi-work-zones",
         "domain": "access-and-traffic",
         "requirement": "expected",
         "max_age_hours": 6
@@ -117,31 +135,19 @@
         "max_age_hours": 3
       },
       {
-        "source": "us-cdc-travel-notices",
-        "domain": "health",
-        "requirement": "optional",
-        "max_age_hours": 24
-      },
-      {
         "source": "us-dhs-ntas",
         "domain": "security",
         "requirement": "required",
         "max_age_hours": 24
       },
       {
-        "source": "us-state-travel-advisories",
-        "domain": "security",
-        "requirement": "expected",
-        "max_age_hours": 24
-      },
-      {
-        "source": "us-nws-climate-normals",
+        "source": "us-usgs-earthquake-history",
         "domain": "seasonal-and-historical",
         "requirement": "expected",
         "max_age_hours": 720
       },
       {
-        "source": "us-noaa-storm-events",
+        "source": "us-nifc-fire-history",
         "domain": "seasonal-and-historical",
         "requirement": "expected",
         "max_age_hours": 720
@@ -154,7 +160,13 @@
       }
     ],
     "link_only": [
-      "us-co-road-conditions"
+      "us-avalanche-forecasts",
+      "us-cdc-travel-notices",
+      "us-fhwa-road-conditions",
+      "us-ncei-climate-normals",
+      "us-noaa-storm-events",
+      "us-state-travel-advisories",
+      "who-outbreak-news"
     ]
   }
 }

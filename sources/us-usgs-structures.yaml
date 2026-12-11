@@ -10,5 +10,13 @@ owner:
 tier: 2
 domains: []
 facilities: [station]
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 720
 link_only: false
+licence:
+  terms: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: "Credit: U.S. Geological Survey"

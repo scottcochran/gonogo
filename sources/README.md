@@ -15,8 +15,20 @@ owner:
 tier: 1
 domains: [weather]
 facilities: []
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 1
 link_only: false
+licence:
+  terms: https://www.weather.gov/disclaimer
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: National Weather Service
+  conditions:
+    - Do not claim the information as your own.
+    - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
+    - Do not change its content and then present it as official government material.
 ```
 
 | Field | Holds |
@@ -27,18 +39,76 @@ link_only: false
 | `tier` | Authority, 1 to 4. It says who has standing over the area or hazard, not how good the data is |
 | `domains` | The assessment domains it serves. Empty for a source that only lists facilities |
 | `facilities` | The kinds of facility it lists, for the emergency plan: `hospital`, `shelter`, `station` |
+| `coverage` | Where it speaks: `global`, or one of `countries`, `states` and `world_except`. A source covers a plan only when its coverage contains the whole plan |
 | `max_age_hours` | How old a result may be and still count |
 | `link_only` | True for a source that is listed for the user to check by hand and is never asked |
+| `link_only_because` | Why it is not asked: `no-interface`, `terms` or `no-area` |
+| `licence` | The reading of its terms: the page, the day it was read, whether results may be stored and passed on, the credit, and what else is asked |
+
+## A source that is asked
+
+**It declares its coverage and has its licence read.** The schema refuses an asked source without both, and one whose licence does not allow storing.
+
+**Coverage names outlines by code.** `countries` and `world_except` take ISO 3166-1 codes, and `states` takes ISO 3166-2 codes such as `US-WA`. `US` is the fifty states and the District of Columbia: a territory has a code of its own. The outlines themselves arrive with the code that reads them.
+
+**Coverage is where the tier holds.** The Geological Survey locates earthquakes worldwide, and is the authority only for the United States. Its entry claims the United States.
+
+**A government's advice about abroad says nothing of home.** The United Kingdom's travel advice covers `world_except: [GB]`.
+
+## The licence reading
+
+A person reads the terms. The project owner reviews the reading in the change that records it ([0021](../docs/adr/0021-source-registry.md)).
+
+| Field | Holds |
+| --- | --- |
+| `terms` | The page that was read |
+| `read` | The day, as `"YYYY-MM-DD"`, in quotes. Terms change |
+| `store` | Whether results may be kept: as evidence, and inside a stored briefing |
+| `redistribute` | Whether results may be passed on: a recorded response committed here, or a download pack |
+| `attribution` | The credit the owner asks for |
+| `conditions` | What else the terms ask, one line each |
+
+**Storing and passing on are separate.** Where the terms grant storage and say nothing of passing on, `redistribute` is false. Such a source gets a fixture made by hand, not a recorded response ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)).
+
+**Doubt is written beside the reading.** A comment above `licence` says what the reading rests on when the terms do not say it outright.
+
+**A licence that holds only `terms` has not been read.** Its source cannot be asked. It is link-only because of `terms` until a person reads the page and records the reading.
+
+## A source that is not asked
+
+It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registry.md)).
+
+| `link_only_because` | The source |
+| --- | --- |
+| `no-interface` | Offers nothing that can be asked about a place: a page of links, or bulk files |
+| `terms` | Has terms that do not allow storing, or terms nobody has read yet |
+| `no-area` | Gives records that cannot be placed: prose, with the place only in a title |
 
 ## What is here now
 
-**22 sources, with the ids and values the policy tables were first written against.** They are first drafts.
+**30 sources: 23 asked and 7 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
 
-**No licence has been read yet.** No source here may be asked until its terms are read and recorded in its file ([0021](../docs/adr/0021-source-registry.md)). That reading comes next, with each source's coverage, and it will change ids, tiers and maximum ages, and make some sources link-only. Nothing fetches anything yet.
+| Domain | Asked | Link-only |
+| --- | --- | --- |
+| Advisories | `uk-fcdo-travel-advice`, `ca-travel-advice` | `us-state-travel-advisories` |
+| Weather | `us-nws-alerts`, `us-nws-forecast`, `us-nhc-outlooks` | |
+| Hazards | `us-usgs-earthquakes`, `us-nws-river-gauges`, `us-nifc-wildfires`, `us-airnow`, `gdacs-alerts` | `us-avalanche-forecasts` |
+| Access and traffic | `us-nps-alerts`, `us-mn-work-zones`, `us-wa-work-zones`, `us-wi-work-zones` | `us-fhwa-road-conditions` |
+| Health | `us-cdc-health-alerts` | `us-cdc-travel-notices`, `who-outbreak-news` |
+| Security | `us-dhs-ntas` | `us-state-travel-advisories` |
+| Seasonal and historical | `us-usgs-earthquake-history`, `us-nifc-fire-history`, `us-fema-disaster-declarations` | `us-noaa-storm-events`, `us-ncei-climate-normals` |
+| Facilities | `us-cms-hospitals`, `us-fema-open-shelters`, `us-usgs-structures`, `osm-facilities` | |
+
+**The Department of State's advisories are not asked yet.** Its copyright page refuses automated requests, so its terms are unread.
+
+**Roads are covered in three states.** Minnesota, Washington and Wisconsin publish work zone feeds that need no key and name their licence. There is no national feed of road closures. The Federal Highway Administration's list of state road pages is link-only.
+
+**Storm and flood seasons are a link.** The storm events record is published as bulk files only ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)).
+
+**Nothing fetches anything yet.**
 
 | Field to come | With |
 | --- | --- |
-| `licence`, `coverage` | The licence readings |
 | `access`, `limits`, `mapping` | The adapter that reads the source ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)) |
 
 ## Policy's copy is generated
@@ -50,11 +120,11 @@ uv run --locked --script scripts/build-registry.py --write   # after changing a 
 uv run --locked --script scripts/build-registry.py --check   # what scripts/check.sh runs
 ```
 
-The generated file is part of the policy digest. A change to a tier or a maximum age here is a change to policy, and is reviewed as one.
+The generated file is part of the policy digest. A change to a tier or a maximum age here is a change to policy, and is reviewed as one. A licence reading and a coverage are not in policy's copy: policy cannot do geometry, and the app reports whether each source covers a plan ([0029](../docs/adr/0029-source-requirements-policy.md)).
 
 ## Adding or changing a source
 
-1. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.
+1. Read the source's terms. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.
 2. Run `scripts/build-registry.py --write`.
 3. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
 4. Run `scripts/check.sh`.

@@ -13,7 +13,21 @@
     },
     "sources": [
       {
+        "id": "ca-travel-advice",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
         "id": "gdacs-alerts",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "uk-fcdo-travel-advice",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -34,21 +48,7 @@
         "reported": "nothing"
       },
       {
-        "id": "us-cdc-travel-notices",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "nothing"
-      },
-      {
         "id": "us-dhs-ntas",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "nothing"
-      },
-      {
-        "id": "us-dot-work-zones",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -62,6 +62,13 @@
         "reported": "nothing"
       },
       {
+        "id": "us-mn-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
         "id": "us-nhc-outlooks",
         "covered": true,
         "reached": true,
@@ -69,14 +76,14 @@
         "reported": "nothing"
       },
       {
-        "id": "us-nifc-wildfires",
+        "id": "us-nifc-fire-history",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
         "reported": "nothing"
       },
       {
-        "id": "us-noaa-storm-events",
+        "id": "us-nifc-wildfires",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -97,13 +104,6 @@
         "reported": "nothing"
       },
       {
-        "id": "us-nws-climate-normals",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "nothing"
-      },
-      {
         "id": "us-nws-forecast",
         "covered": true,
         "reached": true,
@@ -111,7 +111,14 @@
         "reported": "nothing"
       },
       {
-        "id": "us-state-travel-advisories",
+        "id": "us-nws-river-gauges",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-usgs-earthquake-history",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",
@@ -125,7 +132,14 @@
         "reported": "nothing"
       },
       {
-        "id": "us-usgs-water",
+        "id": "us-wa-work-zones",
+        "covered": true,
+        "reached": true,
+        "fetched": "2026-07-01T12:00:00Z",
+        "reported": "nothing"
+      },
+      {
+        "id": "us-wi-work-zones",
         "covered": true,
         "reached": true,
         "fetched": "2026-07-01T12:00:00Z",

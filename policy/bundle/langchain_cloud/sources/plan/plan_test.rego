@@ -109,7 +109,7 @@ test_each_domain_is_asked_by_its_own_lead_time if {
 	[line | some line in decision.ask; line.domain == "hazards"] == [
 		{"source": "us-usgs-earthquakes", "domain": "hazards", "requirement": "expected", "max_age_hours": 1},
 		{"source": "us-nifc-wildfires", "domain": "hazards", "requirement": "expected", "max_age_hours": 6},
-		{"source": "us-usgs-water", "domain": "hazards", "requirement": "optional", "max_age_hours": 3},
+		{"source": "us-nws-river-gauges", "domain": "hazards", "requirement": "optional", "max_age_hours": 3},
 		{"source": "gdacs-alerts", "domain": "hazards", "requirement": "optional", "max_age_hours": 3},
 	]
 	[line | some line in decision.ask; line.domain == "weather"] == [
@@ -125,9 +125,17 @@ test_link_only_sources_are_listed_and_never_asked[note] if {
 	some [profile, band] in grid
 	note := sprintf("%s/%s", [profile, band])
 	decision := plan.decision with input as asked(profile, starts[band])
-	decision.link_only == ["us-co-road-conditions"]
+	decision.link_only == [
+		"us-avalanche-forecasts",
+		"us-cdc-travel-notices",
+		"us-fhwa-road-conditions",
+		"us-ncei-climate-normals",
+		"us-noaa-storm-events",
+		"us-state-travel-advisories",
+		"who-outbreak-news",
+	]
 	asked_sources := {line.source | some line in decision.ask}
-	not "us-co-road-conditions" in asked_sources
+	asked_sources & {id | some id in decision.link_only} == set()
 }
 
 test_link_only_sources_are_listed_in_order if {

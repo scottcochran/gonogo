@@ -10,5 +10,16 @@ owner:
 tier: 1
 domains: [security]
 facilities: []
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 24
 link_only: false
+# The Department calls its website a public domain website, and its terms of
+# use hold no grant. Storing rests on that sentence. Redistribution is not
+# claimed.
+licence:
+  terms: https://www.dhs.gov/linking-policy
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: U.S. Department of Homeland Security

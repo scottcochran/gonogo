@@ -10,5 +10,15 @@ owner:
 tier: 4
 domains: []
 facilities: [hospital, shelter, station]
+coverage: global
 max_age_hours: 720
 link_only: false
+licence:
+  terms: https://www.openstreetmap.org/copyright
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: OpenStreetMap and its contributors
+  conditions:
+    - Make clear that the data is available under the Open Database License.
+    - Data altered or built upon may be passed on only under the same licence.

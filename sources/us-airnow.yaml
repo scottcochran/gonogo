@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Air quality in the United States, from the Environmental Protection
-# Agency's AirNow.
+# Agency's AirNow. Needs a key.
 id: us-airnow
 name: AirNow air quality
 link: https://www.airnow.gov/
@@ -10,5 +10,20 @@ owner:
 tier: 1
 domains: [hazards, health]
 facilities: []
+coverage:
+  countries: [US]
 max_age_hours: 3
 link_only: false
+# Storing means the answer to one request, kept as evidence and cached. The
+# owner asks that the web services not be used to build a database.
+licence:
+  terms: https://docs.airnowapi.org/docs/DataUseGuidelines.pdf
+  read: "2026-12-10"
+  store: true
+  redistribute: false
+  attribution: The air quality agency for the area, then the EPA AirNow program
+  conditions:
+    - Show the data as preliminary.
+    - Pass on values, forecasts and advisory statements as received, unaltered.
+    - Tell the air quality agencies and the AirNow program that the app relies on the data.
+    - Cache results. Do not use the web services to keep a database of observations.

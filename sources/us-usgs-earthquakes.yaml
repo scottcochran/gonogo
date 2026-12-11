@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schema/source.schema.json
-# Earthquakes as the U.S. Geological Survey locates them, worldwide.
+# Earthquakes as the U.S. Geological Survey locates them.
 id: us-usgs-earthquakes
 name: USGS earthquakes
 link: https://earthquake.usgs.gov/earthquakes/map/
@@ -9,5 +9,15 @@ owner:
 tier: 1
 domains: [hazards]
 facilities: []
+# The Survey locates earthquakes worldwide. It is the authority, tier 1, for
+# the United States only, so that is the coverage claimed.
+coverage:
+  countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 1
 link_only: false
+licence:
+  terms: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+  read: "2026-12-10"
+  store: true
+  redistribute: true
+  attribution: "Credit: U.S. Geological Survey"

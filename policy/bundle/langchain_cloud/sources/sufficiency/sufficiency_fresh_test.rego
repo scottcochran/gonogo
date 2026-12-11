@@ -7,9 +7,9 @@ import data.langchain_cloud.sources.sufficiency
 # expires (ADR 0020). The builders, and "now", are in sufficiency_test.rego,
 # and the swapped tables in sufficiency_rules_test.rego.
 
-# A trip that starts tomorrow relies on these eight sources (the required
-# and one-of rows typed out in profiles_test.rego). Each was fetched at
-# 12:00, and is good for the hours typed out in registry_test.rego.
+# A trip that starts tomorrow relies on these six sources (the required
+# rows typed out in profiles_test.rego). Each was fetched at 12:00, and is
+# good for the hours typed out in registry_test.rego.
 test_each_source_relied_on_has_the_time_it_goes_stale if {
 	in_an_hour := time.parse_rfc3339_ns("2026-07-01T13:00:00Z")
 	in_six_hours := time.parse_rfc3339_ns("2026-07-01T18:00:00Z")
@@ -20,8 +20,6 @@ test_each_source_relied_on_has_the_time_it_goes_stale if {
 		"us-nws-forecast": in_six_hours,
 		"us-usgs-earthquakes": in_an_hour,
 		"us-nifc-wildfires": in_six_hours,
-		"us-dot-work-zones": in_six_hours,
-		"us-nps-alerts": in_six_hours,
 		"us-cdc-health-alerts": in_a_day,
 		"us-dhs-ntas": in_a_day,
 	}
@@ -32,7 +30,7 @@ test_the_time_runs_from_when_the_result_was_fetched if {
 	older := {"us-nws-forecast": [fetched("us-nws-forecast", "2026-07-01T09:15:00Z")]}
 	times := sufficiency.fresh_until_ns with input as asked("travel", "near", reports(older))
 	times["us-nws-forecast"] == time.parse_rfc3339_ns("2026-07-01T15:15:00Z")
-	count(times) == 8
+	count(times) == 6
 }
 
 # A source that is not relied on has no time: one that is stale, one that
@@ -47,8 +45,6 @@ test_a_source_not_relied_on_has_no_time if {
 		"us-nws-forecast",
 		"us-usgs-earthquakes",
 		"us-nifc-wildfires",
-		"us-dot-work-zones",
-		"us-nps-alerts",
 		"us-cdc-health-alerts",
 	}
 }

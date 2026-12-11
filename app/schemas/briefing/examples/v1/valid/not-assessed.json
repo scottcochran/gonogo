@@ -194,9 +194,9 @@
       }
     },
     {
-      "id": "us-co-road-conditions",
-      "name": "Colorado road conditions",
-      "link": "https://co-road-conditions.example/",
+      "id": "us-fhwa-road-conditions",
+      "name": "Road conditions by state",
+      "link": "https://fhwa-road-conditions.example/",
       "domains": ["access-and-traffic"],
       "status": "link-only"
     }

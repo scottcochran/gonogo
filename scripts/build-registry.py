@@ -96,6 +96,8 @@ def check_schema(schema, vocabulary):
     for pointer, sub in lists_of_names(schema):
         where = f"{relative(SCHEMA)}#{pointer}"
         names = sub["enum"] if "enum" in sub else [sub["const"]]
+        if all(isinstance(name, bool) for name in names):
+            continue  # true and false are not names
         listed, fixed = sub.get("x-vocabulary"), sub.get("x-fixed-by")
         if (listed is None) == (fixed is None):
             problem(where, "a list of names needs x-vocabulary or x-fixed-by, and not both")
