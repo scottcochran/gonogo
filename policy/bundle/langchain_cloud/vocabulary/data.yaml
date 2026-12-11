@@ -87,6 +87,32 @@ suggestible_labels:
   - "instruction-override"
   - "claims-safety"
 
+# What a confirmed label does (ADR 0028). Each row of the labels table has
+# one.
+label_outcomes: ["emergency", "refuse", "count", "withhold-summary"]
+
+# What admission answers (ADR 0026), and why a request is refused, in the
+# order the reasons are reported (ADR 0028, 0034). Each reason has a plain
+# sentence in the text table.
+admission_outcomes: ["admit", "refuse", "emergency"]
+refusals:
+  - "stopped"
+  - "daily-budget"
+  - "request-size"
+  - "audio-length"
+  - "speech-stopped"
+  - "session-briefings-hour"
+  - "session-briefings-day"
+  - "session-runs"
+  - "address-briefings-hour"
+  - "address-briefings-day"
+  - "out-of-scope"
+  - "abusive"
+  - "not-classified"
+  - "run-tokens"
+  - "envelope-area"
+  - "envelope-duration"
+
 # Where a briefing was made: the cloud aliases (ADR 0006) and the seven
 # decision points (ADR 0026).
 clouds: ["aws", "gcp", "azure"]

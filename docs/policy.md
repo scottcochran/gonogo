@@ -22,8 +22,10 @@ Policy is built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. This tab
 | Source requirements for the five profiles, the lead-time horizons, and a registry of sources written by hand | Built. The values are provisional |
 | The verdict, with its schemas and golden cases | Built |
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
-| The other three decision points: admission, prompt, release | To come |
-| Margins, limits, prompts, and the rest of the fixed text | To come |
+| Admission, at its three stages, with its schemas and golden cases | Built |
+| The label table, the quotas and sizes, the margins and envelope limits for the five profiles, and the refusal sentences | Built. The values and the wording are provisional |
+| The other two decision points: prompt, release | To come |
+| Prompts, and the rest of the fixed text | To come |
 | The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
 
 ## The parts
@@ -63,6 +65,8 @@ Three properties matter.
 - **The order is in the code.** The `else` chain tries negative first, then insufficient, then positive.
 - **Nothing falls through to positive.** The positive branch states every one of its own conditions. It does not rely on the branches above it having stayed silent.
 
+Admission writes its fallback differently and to the same effect. Its cautious answer carries sentences and telephone numbers from the tables, and the pinned OPA counts a `default` that reads a table as a line no test ran. So the answer is the last `else` of the chain, with no condition, and its rule id is still `admission.default`.
+
 Levels are compared in one place, [`lib/levels`](../policy/bundle/langchain_cloud/lib/levels/levels.rego). Severity, urgency and certainty are ordinal: a level's rank is its position in a list, lowest first. `Unknown`, a misspelt level and a missing level have no rank. They are never below a threshold and never at or above one, so a finding that cannot be placed can never count as harmless.
 
 ## The seven decision points
@@ -71,7 +75,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 
 | Point | Package | Decides | Answer when no rule gives one |
 | --- | --- | --- | --- |
-| Admission | `langchain_cloud.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse |
+| Admission | `langchain_cloud.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse, with the emergency guidance |
 | Prompt | `langchain_cloud.prompt` | The prompt text for a model role and a profile | No prompt. The step fails |
 | Source plan | `langchain_cloud.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
 | Sufficiency | `langchain_cloud.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
@@ -92,7 +96,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | The completeness check, `cells_test.rego` | A table cell with no test. A table test with no cases passes in OPA |
 | Full coverage | A line of a rule that no test runs |
 | The data schema, applied to the built bundle | A table with no declared shape, or a YAML value that was read as something else |
-| Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other. Where the default has a different shape from a judged answer, the output schema must tell the two apart |
+| Golden cases, checked against each point's schemas | A gap in the rules. The default answer must go with an input the schema rejects, and with no other. Each kind of answer has exactly its own keys, and the output schema must reject one with a key missing or with a key of another kind |
 | Canary tests | A change in OPA's own behaviour when the pinned version moves |
 
 ## The contract with the app
@@ -124,6 +128,53 @@ The app and the policy are two images, built and deployed separately ([0027](adr
 The digest is the SHA-256 of the bundle's source files, with tests left out. [`scripts/build-policy.sh`](../scripts/build-policy.sh) computes it and writes it into the bundle twice: as the manifest's revision, which OPA reports with each decision, and as a data document the app reads. It is not the image digest.
 
 **At start, the app checks both.** If the digest is not the one the chart names, or the contract version is not the one the app was built for, the pod does not become ready. A new policy arrives as a new image and a rollout, never under a running pod, so a run finishes on the policy it started with.
+
+## How admission works
+
+Admission is asked up to three times in a run, and the input names the stage ([0026](adr/0026-policy-engine-opa-sidecar.md), [0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). Each limit is checked at the first stage that knows the number.
+
+| Stage | Checks | Returns when it admits |
+| --- | --- | --- |
+| `request` | The emergency check, the two stops, the daily budget, the size of the text and of the recording, the quotas of the session and of the network address, and the labels admission owns | The labels that were only counted |
+| `plan` | The tokens the run has spent | The margins for the profile and the mode of each leg ([0017](adr/0017-plan-model-and-assessment-envelope.md)), the envelope and run limits, and what the profile's emergency plan must contain |
+| `envelope` | The envelope's area and duration against the profile's limits, and the run's tokens again | Nothing more |
+
+**The order is fixed.**
+
+| Order | Outcome | When |
+| --- | --- | --- |
+| 1 | `emergency` | At the request stage, code matched a fixed phrase, or the classifier's emergency label is at or above its threshold ([0031](adr/0031-emergency-planning-policy.md)) |
+| 2 | `refuse` | A limit is broken, a stop is set, or a label that refuses is confirmed. Every reason that applies is listed, in the vocabulary's order |
+| 3 | `refuse`, reason `not-classified` | Every limit is kept, and a label admission owns has no answer from the classifier |
+| 4 | `admit` | The stage kept every one of its checks. At the request stage, every label admission owns was also answered and either cleared or only counted. The branch states each of these itself |
+
+**An emergency is exempt from every limit.** [0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md) exempts it from the briefing quota, because its first answer is fixed text and costs no model call. For the same reason this policy tests it before every limit and both stops, and does not need a time that parses. When both a phrase and the label say so, both rules are named and the recorded reason is the phrase. It is read at the request stage only; a later stage has no signals.
+
+**The app counts, policy compares.** The quotas that apply before a profile is known are in one table, `limits`; each profile's own `limits` table holds the largest envelope. OPA keeps no state. The api passes the counts: briefings by this session and this address in the last hour and the last day, runs in progress, the cloud's tokens today, the run's tokens. A count is of what has already happened and leaves out the request in hand. A count is used up when it reaches its limit. A size is refused when it is over its limit. The periods, an hour and a day, are in the field names and so in the contract; the numbers are in the limits table.
+
+**A check is kept, broken or neither.** A count that is missing or is not a number is neither. The request is then not refused for that reason and not admitted: the default answers. In Rego a word sorts above every number, so both bounds are tested, and only a number passes.
+
+**There are two stops** ([0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). The app reports each as set or not. The general stop refuses every request. The speech stop refuses only a request that has a recording, and tells the user to type instead.
+
+**Labels come from the classifier** ([0028](adr/0028-prompts-and-guardrails-as-policy.md)). The label table gives each label its owner, a threshold, what happens when it is confirmed, and whether a model role may suggest it. Admission reads the classifier's confidence for the labels it owns. A label is confirmed at or above its threshold.
+
+| What a confirmed label does | Effect |
+| --- | --- |
+| `emergency` | The emergency outcome. Its threshold is low on purpose |
+| `refuse` | A refusal under the label's own name |
+| `count` | The request is taken, and the label is returned in `counted` for the app to record. An attempt to override instructions is treated this way: the text is data, and stays data |
+
+A label admission does not own, and one policy does not know, is ignored. A confidence that is not a number from 0 to 1 is no answer.
+
+**A suggestion changes nothing.** A model role may suggest a label ([0028](adr/0028-prompts-and-guardrails-as-policy.md)). The input schema has a place for suggestions so they can be recorded, and no rule reads it. The decision with suggestions equals the decision without, for every label, role and classifier answer, and a test says so. Only the classifier's answer confirms or clears a label. The phrases that mean an emergency are code's to match; policy is told only that one matched.
+
+**The app may ask before it classifies.** With no labels it learns whether a limit refuses the request, before it spends a model call on the classifier. If none does, the answer is `not-classified`, never `admit`.
+
+**A refusal is never silence** ([0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). Each reason carries a fixed sentence from the text table, the limit where there is one, and for a quota a time to try again. A quota over an hour or a day gives a time one hour or one day from now: by then the count has emptied, though it may empty sooner. The daily budget gives the next midnight, UTC. Every refusal and every emergency answer also carries the emergency numbers for the place's country, or those for an unknown place, and the fixed sentences that go with them.
+
+**The plan stage hands code its numbers.** The margins are the ones the envelope is built with, and the briefing records them beside the envelope ([app/schemas](../app/schemas/README.md)). The run's token limit is returned for the worker to hold between policy calls. The profile's emergency table tells code how far to look for a hospital before the emergency plan is checked. The two responder profiles are held at the verdict, not here: they get margins and limits like the others.
+
+The default, refuse with the rule `admission.default` and the guidance for an unknown place, is the answer when the input cannot be judged: a stage that is not one, a time that does not parse, a count that is missing or is not a number, a profile or a mode the tables do not have. It names no reason and has no time to try again.
 
 ## How the source decisions work
 
@@ -218,10 +269,10 @@ The default, `insufficient-information` with the rule `verdict.default`, is the 
 
 | Step | Asked | With |
 | --- | --- | --- |
-| 1 | Admission, stage `request` | The size of the request, the quota counts, and the guardrail signals |
+| 1 | Admission, stage `request` | The size of the request, the counts for the session, the address and the cloud, the two stops, and the guardrail signals. May be asked once before the classifier runs and once after |
 | 2 | Prompt | The model role and the profile. Asked before each model step |
-| 3 | Admission, stage `plan` | The plan's profile and travel modes. Returns the limits and margins |
-| 4 | Admission, stage `envelope` | The envelope's size |
+| 3 | Admission, stage `plan` | The plan's profile and travel modes, and the run's tokens so far. Returns the margins, the limits, and what the emergency plan must contain |
+| 4 | Admission, stage `envelope` | The envelope's area and duration, and the run's tokens so far |
 | 5 | Source plan | The profile and the time until the plan starts |
 | 6 | Sufficiency | The facts about each source asked: covered, reached, when fetched, what it reported |
 | 7 | Emergency plan | Each way out as open or lost, the facilities found, the country, and the check-in times |

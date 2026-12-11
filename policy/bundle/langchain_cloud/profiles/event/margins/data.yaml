@@ -1,0 +1,23 @@
+# margins for the event profile: how much wider than the plan the
+# assessment looks (ADR 0017). A gathering at one place in a town or city: a narrow area and short slack.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   destination_radius_km   the radius of the area around the destination
+#   slack_before_hours      how long before the plan's window the envelope
+#   slack_after_hours       opens, and how long after it the envelope closes
+#   modes                   for a leg travelled by each mode:
+#     corridor_width_km       the width of the corridor either side of the
+#                             route and its alternates
+#     delay_hours             the allowance for delay on the leg
+#
+# Admission returns these once the plan's profile and modes are known
+# (ADR 0026). Code builds the envelope from them. A wider margin means more
+# source calls and more findings to read: it is a cost setting too.
+destination_radius_km: 5
+slack_before_hours: 3
+slack_after_hours: 6
+modes:
+  "drive": {corridor_width_km: 5, delay_hours: 2}
+  "cycle": {corridor_width_km: 2, delay_hours: 2}
+  "walk": {corridor_width_km: 1, delay_hours: 1}

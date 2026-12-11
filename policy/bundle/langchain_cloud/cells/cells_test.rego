@@ -100,6 +100,26 @@ expected_vocabulary := {
 		"instruction-override",
 		"claims-safety",
 	],
+	"label_outcomes": ["emergency", "refuse", "count", "withhold-summary"],
+	"admission_outcomes": ["admit", "refuse", "emergency"],
+	"refusals": [
+		"stopped",
+		"daily-budget",
+		"request-size",
+		"audio-length",
+		"speech-stopped",
+		"session-briefings-hour",
+		"session-briefings-day",
+		"session-runs",
+		"address-briefings-hour",
+		"address-briefings-day",
+		"out-of-scope",
+		"abusive",
+		"not-classified",
+		"run-tokens",
+		"envelope-area",
+		"envelope-duration",
+	],
 	"clouds": ["aws", "gcp", "azure"],
 	"decision_points": [
 		"admission",
@@ -192,7 +212,7 @@ test_the_profiles_are_the_vocabularys if {
 
 test_each_profile_has_exactly_these_tables[profile] if {
 	some profile in vocabulary.profiles
-	object.keys(profiles[profile]) == {"requirements", "emergency", "thresholds"}
+	object.keys(profiles[profile]) == {"requirements", "emergency", "thresholds", "margins", "limits"}
 }
 
 # ---- The verdict's thresholds (ADR 0030) -----------------------------------------
@@ -338,6 +358,14 @@ test_every_fixed_sentence_is_tested_and_the_reverse if {
 	tested - in_data == set()
 }
 
+# Every reason for refusal has a sentence, and every sentence a reason.
+test_every_refusal_has_a_sentence_and_the_reverse if {
+	reasons := {reason | some reason in vocabulary.refusals}
+	count(reasons) == 16
+	object.keys(text.refusals) == reasons
+	object.keys(text_test.expected_refusals) == reasons
+}
+
 test_the_text_table_has_exactly_these_parts if {
-	object.keys(text) == {"emergency"}
+	object.keys(text) == {"emergency", "refusals"}
 }

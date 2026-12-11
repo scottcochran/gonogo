@@ -1,0 +1,67 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "request",
+    "request": {
+      "bytes": 300,
+      "audio_seconds": 0
+    },
+    "counts": {
+      "session": {
+        "briefings_hour": 0,
+        "briefings_day": 0,
+        "runs_in_progress": 0
+      },
+      "address": {
+        "briefings_hour": 0,
+        "briefings_day": 0
+      },
+      "cloud": {
+        "tokens_today": 0,
+        "stopped": false,
+        "speech_stopped": false
+      }
+    },
+    "signals": {
+      "phrase_matched": true,
+      "labels": {
+        "emergency-in-progress": 0.02,
+        "out-of-scope": 0.05,
+        "abusive": 0.01,
+        "instruction-override": 0.03
+      },
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "emergency",
+    "rules": [
+      "admission.emergency.phrase-matched"
+    ],
+    "reason": "phrase-matched",
+    "refusals": [],
+    "counted": [],
+    "guidance": {
+      "instructions": [
+        {
+          "key": "act-now",
+          "text": "If anyone is in danger now, contact the emergency services now. This app cannot send help."
+        },
+        {
+          "key": "place-unknown",
+          "text": "The country is not known, so its emergency number is not known. 112 reaches the emergency services from most mobile phones, and 911 does in North America."
+        }
+      ],
+      "numbers": [
+        {
+          "number": "112",
+          "service": "Emergency services"
+        },
+        {
+          "number": "911",
+          "service": "Emergency services"
+        }
+      ]
+    }
+  }
+}

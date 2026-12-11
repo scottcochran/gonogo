@@ -31,6 +31,7 @@ rules:
     external-reference:
       ignore:
         files:
+          - bundle/langchain_cloud/admission/admission.rego
           - bundle/langchain_cloud/emergency/emergency.rego
           - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
           - bundle/langchain_cloud/verdict/verdict.rego
@@ -42,7 +43,9 @@ rules:
     unresolved-import:
       except-imports:
         - data.langchain_cloud.contract
+        - data.langchain_cloud.labels
         - data.langchain_cloud.lead_time
+        - data.langchain_cloud.limits
         - data.langchain_cloud.numbers
         - data.langchain_cloud.profiles
         - data.langchain_cloud.registry
@@ -53,8 +56,12 @@ rules:
       except-paths:
         - data.langchain_cloud.contract
         - data.langchain_cloud.contract.**
+        - data.langchain_cloud.labels
+        - data.langchain_cloud.labels.**
         - data.langchain_cloud.lead_time
         - data.langchain_cloud.lead_time.**
+        - data.langchain_cloud.limits
+        - data.langchain_cloud.limits.**
         - data.langchain_cloud.numbers
         - data.langchain_cloud.numbers.**
         - data.langchain_cloud.profiles

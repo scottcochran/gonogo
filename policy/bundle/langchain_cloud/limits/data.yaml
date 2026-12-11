@@ -1,0 +1,37 @@
+# limits: the quotas that apply to every request, whatever its profile
+# (ADR 0034). OPA keeps no state: the api counts and passes the counts in.
+# Each profile also has a limits table of its own, for the envelope's size.
+#
+# PROVISIONAL first values. They are the project owner's to set, with the
+# cost estimate, once a briefing's token use is measured (ADR 0034). They
+# are small because each cloud's budget is 25 dollars a month.
+#
+# A size is refused when it is over its limit. A count of what has already
+# happened is refused when it has reached its limit: the request in hand is
+# not counted.
+#
+#   request.max_bytes             the longest request, as UTF-8 bytes
+#   request.max_audio_seconds     the longest recording
+#   session.briefings_per_hour    briefings one session may start in an hour
+#   session.briefings_per_day     and in 24 hours
+#   session.runs_at_once          runs one session may have in progress
+#   address.briefings_per_hour    briefings one network address may start in
+#   address.briefings_per_day     an hour, and in 24 hours. Generous: many
+#                                 people share an address
+#   cloud.tokens_per_day          model tokens one cloud may spend in a day,
+#                                 by UTC. A hard stop
+#   run.tokens_per_run            model tokens one run may spend
+request:
+  max_bytes: 4000
+  max_audio_seconds: 60
+session:
+  briefings_per_hour: 2
+  briefings_per_day: 4
+  runs_at_once: 1
+address:
+  briefings_per_hour: 10
+  briefings_per_day: 30
+cloud:
+  tokens_per_day: 200000
+run:
+  tokens_per_run: 60000

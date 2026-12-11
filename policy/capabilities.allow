@@ -19,6 +19,7 @@ lte                   # <=
 minus                 # - on numbers and on sets; levels.unranked
 plus                  # + : a time plus a maximum age, for when a verdict expires
 mul                   # * : hours to nanoseconds, for ages and lead times
+rem                   # % : the time since midnight, for when the daily budget starts again
 and                   # & : what two sets share, in the checks on the tables
 or                    # | : the union of two sets
 internal.member_2     # "x in xs"
@@ -26,16 +27,17 @@ internal.member_3     # "k, v in xs"
 
 # Tests.
 internal.test_case    # table tests: test_name[note]
-sprintf               # the note that names a table test's case
+sprintf               # the note that names a table test's case, and a rule's name built from a table's row
 
 # Collections.
 count                 # sizes of sets, in the completeness check and the verdict
 object.keys           # the keys of a data table, in the completeness check
-object.union          # tests: a whole input with one part changed
+object.union          # a refusal with its limit and its time to try again; tests: an input with one part changed
 min                   # the strictest of several maximum ages
 sort                  # lists in a decision come out in one order
 is_array              # the findings are a list: a word in their place has a length too
 is_string             # a finding's id is text, before the verdict cites it
+is_number             # a count is a number: a word in its place sorts above every limit
 
 # Time. Parsing a time that was passed in is not reading the clock: the same
 # text always gives the same number. The clock itself, time.now_ns, is

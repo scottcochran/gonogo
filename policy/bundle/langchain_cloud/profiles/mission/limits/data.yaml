@@ -1,0 +1,15 @@
+# limits for the mission profile: the largest envelope that is assessed
+# (ADR 0017, 0034). An organised task by a trained team. Held: no verdict limits yet (ADR 0030).
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   envelope.max_area_km2         the envelope's area: the destination area
+#                                 and both corridors
+#   envelope.max_duration_hours   from the envelope's opening to its close,
+#                                 slack and delay included
+#
+# A plan too large to assess is refused with the reason, not assessed
+# thinly. Admission checks this once the envelope is built.
+envelope:
+  max_area_km2: 50000
+  max_duration_hours: 336

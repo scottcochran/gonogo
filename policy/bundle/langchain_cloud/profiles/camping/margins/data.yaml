@@ -1,0 +1,23 @@
+# margins for the camping profile: how much wider than the plan the
+# assessment looks (ADR 0017). A stay outdoors, often on foot and away from roads: a wide area and long slack.
+#
+# PROVISIONAL first values. They are the project owner's to set (ADR 0030).
+#
+#   destination_radius_km   the radius of the area around the destination
+#   slack_before_hours      how long before the plan's window the envelope
+#   slack_after_hours       opens, and how long after it the envelope closes
+#   modes                   for a leg travelled by each mode:
+#     corridor_width_km       the width of the corridor either side of the
+#                             route and its alternates
+#     delay_hours             the allowance for delay on the leg
+#
+# Admission returns these once the plan's profile and modes are known
+# (ADR 0026). Code builds the envelope from them. A wider margin means more
+# source calls and more findings to read: it is a cost setting too.
+destination_radius_km: 30
+slack_before_hours: 12
+slack_after_hours: 24
+modes:
+  "drive": {corridor_width_km: 10, delay_hours: 4}
+  "cycle": {corridor_width_km: 5, delay_hours: 6}
+  "walk": {corridor_width_km: 5, delay_hours: 8}

@@ -239,6 +239,20 @@
         },
         "type": "function"
       },
+      "name": "is_number"
+    },
+    {
+      "decl": {
+        "args": [
+          {
+            "type": "any"
+          }
+        ],
+        "result": {
+          "type": "boolean"
+        },
+        "type": "function"
+      },
       "name": "is_string"
     },
     {
@@ -484,6 +498,24 @@
       },
       "infix": "+",
       "name": "plus"
+    },
+    {
+      "decl": {
+        "args": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "result": {
+          "type": "number"
+        },
+        "type": "function"
+      },
+      "infix": "%",
+      "name": "rem"
     },
     {
       "decl": {
