@@ -1,0 +1,45 @@
+langchain-cloud
+Copyright 2026 William Scott Cochran
+
+This repository is dual-licensed by content type. Decision record 0041
+(docs/adr/) gives the reasons.
+
+Source code and configuration -- the OpenTofu configuration
+(bootstrap/, modules/, stacks/), the Helm charts (charts/, platform/),
+the policy with its tests and golden cases (policy/), the application
+with its schemas and their examples (app/), the topic and source specs
+and their schemas (topics/, sources/, schema/), the scripts (scripts/),
+the diagram generator (diagrams/gen-diagrams.py and diagrams/src/), the
+CI workflows (.github/) and the repository's configuration files -- are
+licensed under the Apache License, Version 2.0. See LICENSE.
+
+Documentation -- the Markdown (.md) prose wherever it lies, including
+the plan (PLAN.md) and the decision records (docs/adr/), and the
+rendered diagrams (diagrams/*.svg) -- is licensed under the Creative
+Commons Attribution 4.0 International License (CC BY 4.0). See
+LICENSE-DOCS.
+
+  SPDX-License-Identifier: Apache-2.0      (code)
+  SPDX-License-Identifier: CC-BY-4.0       (documentation)
+
+Material taken from TOPAK -- the drawing library diagrams/src/lib.py,
+a trimmed port of TOPAK's, and the advance widths in
+diagrams/src/metrics.py -- keeps the licence it has there
+(Apache-2.0). The widths are measurements of the Liberation Sans
+fonts. No font is in this repository, and the diagrams embed none.
+
+The registry in sources/ names data sources that belong to others. It
+records this project's reading of each owner's terms and the date of
+the reading. A reading is not legal advice and grants nothing. No data
+from those sources is in this repository, and neither licence covers
+their data.
+
+Third-party software is not part of this repository and is not covered
+by either licence. What the configuration installs, what the
+application imports and what the scripts fetch into .tools/ are each
+under their own licence.
+
+LangChain, LangGraph, Claude, Apache Kafka, AWS, Google Cloud and
+Azure are their owners' names and marks. They are used here to say
+what the project runs on. The project is not affiliated with any of
+their owners, and none of them endorses it.

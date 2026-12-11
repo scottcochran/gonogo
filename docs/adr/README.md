@@ -44,6 +44,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
 | [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Proposed |
 | [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Proposed |
+| [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Proposed |
 
 ## How the decisions fit together
 
@@ -55,6 +56,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
+- **Repository.** 0041: the licences the work is offered under.
 
 A reader new to the application should start with 0016, then 0018, 0030 and 0039.
 

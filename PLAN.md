@@ -68,6 +68,7 @@ Status snapshot, 2026-12-10:
 | Interface standard | WCAG 2.2 AA as the meaning of "ADA compliant"; light and dark themes; responsive from 320 pixels | [0038](docs/adr/0038-accessible-themed-responsive-interface.md) |
 | Privacy | Plans, locations and transcripts stay in the home cloud; shared events carry no user content | [0039](docs/adr/0039-privacy-and-retention.md) |
 | Evaluation | Policy table tests, geometry tests, recorded scenarios, a model suite and interface checks | [0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md) |
+| Licence | Apache-2.0 for code and configuration, CC BY 4.0 for documentation and diagrams; `NOTICE` sorts them | [0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md) |
 
 ## Risks and how to handle them
 
@@ -117,6 +118,7 @@ Phases 7 to 12 build the advisory application. Phases 7 to 9 need nothing deploy
 - Where metrics and traces are stored and viewed ([0014](docs/adr/0014-observability-baseline.md)).
 - Whether event payloads carry full agent outputs or references to object storage ([0008](docs/adr/0008-event-envelope-cloudevents-json.md)).
 - Whether to share code with multi-cloud or keep copying ([0002](docs/adr/0002-follow-the-multi-cloud-structure.md)).
+- The licence, and whether the repository keeps its name if it is made public ([0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md)). Confirm before the repository is made public.
 
 For the advisory application:
 

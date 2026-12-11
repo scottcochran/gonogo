@@ -41,6 +41,10 @@ The inside of one mirror flow, and the rules that keep the mesh from looping, ar
 - [docs/cost-estimate.md](docs/cost-estimate.md): what the clusters cost per hour and per month, and how to tear them down.
 - [CLAUDE.md](CLAUDE.md): conventions for working in this repository.
 
+## Licence
+
+Code and configuration are Apache-2.0 ([LICENSE](LICENSE)). Documentation, including the diagrams, is CC BY 4.0 ([LICENSE-DOCS](LICENSE-DOCS)). [NOTICE](NOTICE) says how the split applies and what neither licence covers. The reasons are in [0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md).
+
 ## Requirements
 
 The same tools as multi-cloud (OpenTofu 1.13, Docker, jq, uv, direnv, and the AWS, Google Cloud and Azure CLIs), plus `kubectl`, `helm` and `kubeconform`. Versions are pinned when phase 1 starts.
