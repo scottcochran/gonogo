@@ -12,7 +12,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from agents.sources.registry import Coverage, Licence, Owner, Reading, Registry, RegistryError, Source, load_registry
+from agents.sources.registry import (
+    Access,
+    Coverage,
+    Licence,
+    Limits,
+    Owner,
+    Rate,
+    Reading,
+    Registry,
+    RegistryError,
+    Source,
+    load_registry,
+)
 
 ASKED = """\
 id: test-alerts
@@ -36,7 +48,21 @@ licence:
   attribution: Test Office
   conditions:
     - Say where it came from.
+access:
+  adapter: geojson
+  addresses:
+    - https://api.alerts.example/alerts/active
+  hosts: [api.alerts.example]
+  area: states
+limits:
+  stated: true
+  requests: 10
+  seconds: 1
+  page: https://alerts.example/limits
 """
+
+ACCESS = ASKED[ASKED.index("access:") : ASKED.index("limits:")]
+LIMITS = ASKED[ASKED.index("limits:") :]
 
 LINK_ONLY = """\
 id: test-notices
@@ -118,6 +144,34 @@ def test_a_link_only_source_says_why_and_lists_no_facility(registry: Registry) -
         assert source.facilities == (), source.id
 
 
+def test_only_a_source_that_is_asked_says_how(registry: Registry) -> None:
+    for source in registry.link_only():
+        assert source.access is None, source.id
+        assert source.limits is None, source.id
+    for source in registry.asked():
+        assert (source.access is None) == (source.limits is None), source.id
+
+
+def test_every_address_is_on_a_host_the_entry_lists(registry: Registry) -> None:
+    """The loader refuses one that is not. This reads the committed files
+    again, by a second route, so a fault in that check does not pass unseen."""
+    for source in registry.asked():
+        if source.access is None:
+            continue
+        for address in source.access.addresses:
+            assert address.startswith("https://"), source.id
+            host = address.removeprefix("https://").split("/", 1)[0]
+            assert host in source.access.hosts, f"{source.id}: {address}"
+
+
+def test_a_source_with_no_access_is_asked_and_is_the_only_kind_left_out(registry: Registry) -> None:
+    without = registry.without_access()
+    assert all(not source.link_only and source.access is None for source in without)
+    assert {source.id for source in registry.asked() if source.access is not None}.isdisjoint(
+        source.id for source in without
+    )
+
+
 # One entry, read whole.
 
 
@@ -145,6 +199,14 @@ def test_an_asked_entry_is_read_whole(tmp_path: Path, source_schema: Path) -> No
                 conditions=("Say where it came from.",),
             ),
         ),
+        access=Access(
+            adapter="geojson",
+            addresses=("https://api.alerts.example/alerts/active",),
+            hosts=("api.alerts.example",),
+            area="states",
+            key=None,
+        ),
+        limits=Limits(rate=Rate(requests=10, seconds=1, page="https://alerts.example/limits")),
     )
 
 
@@ -155,6 +217,8 @@ def test_a_link_only_entry_may_have_no_coverage_and_no_licence(tmp_path: Path, s
     assert source.link_only_because == "no-area"
     assert source.coverage is None
     assert source.licence is None
+    assert source.access is None
+    assert source.limits is None
 
 
 def test_terms_nobody_has_read_have_no_reading(tmp_path: Path, source_schema: Path) -> None:
@@ -184,6 +248,54 @@ def test_a_reading_with_no_conditions_has_none(tmp_path: Path, source_schema: Pa
 def test_each_form_of_coverage_is_read(tmp_path: Path, source_schema: Path, written: str, expected: Coverage) -> None:
     write(tmp_path, ASKED.replace("coverage:\n  countries: [US, PR]\n", written))
     assert load_registry(tmp_path, source_schema)["test-alerts"].coverage == expected
+
+
+# How a source is asked.
+
+
+def test_an_asked_entry_may_have_no_access_yet(tmp_path: Path, source_schema: Path) -> None:
+    """Nobody has found where to ask it. It is read, and named as left out."""
+    write(tmp_path, ASKED.replace(ACCESS, "").replace(LIMITS, ""))
+    registry = load_registry(tmp_path, source_schema)
+    source = registry["test-alerts"]
+    assert source.access is None
+    assert source.limits is None
+    assert registry.without_access() == (source,)
+
+
+def test_an_entry_with_access_is_not_left_out(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, ASKED)
+    assert load_registry(tmp_path, source_schema).without_access() == ()
+
+
+def test_a_limit_nobody_states_has_no_rate(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, ASKED.replace(LIMITS, "limits:\n  stated: false\n"))
+    assert load_registry(tmp_path, source_schema)["test-alerts"].limits == Limits(rate=None)
+
+
+def test_a_key_is_read_as_its_name(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, ASKED.replace("  area: states\n", "  area: states\n  key: TEST_API_KEY\n"))
+    access = load_registry(tmp_path, source_schema)["test-alerts"].access
+    assert access is not None
+    assert access.key == "TEST_API_KEY"
+
+
+def test_layers_are_read_in_the_order_written(tmp_path: Path, source_schema: Path) -> None:
+    """One address for each layer. A host with no address is allowed: a
+    further request the answer needs may go there."""
+    layers = (
+        "  addresses:\n"
+        "    - https://maps.alerts.example/service/2\n"
+        "    - https://maps.alerts.example/service/1\n"
+        "  hosts: [maps.alerts.example, outlines.alerts.example]\n"
+    )
+    old = "  addresses:\n    - https://api.alerts.example/alerts/active\n  hosts: [api.alerts.example]\n"
+    assert old in ASKED
+    write(tmp_path, ASKED.replace(old, layers))
+    access = load_registry(tmp_path, source_schema)["test-alerts"].access
+    assert access is not None
+    assert access.addresses == ("https://maps.alerts.example/service/2", "https://maps.alerts.example/service/1")
+    assert access.hosts == ("maps.alerts.example", "outlines.alerts.example")
 
 
 # The registry as a whole.
@@ -281,6 +393,87 @@ def test_one_fault_refuses_the_registry(tmp_path: Path, source_schema: Path, old
     problems = refused(tmp_path, source_schema)
     assert len(problems) == 1
     assert problems[0].startswith(problem), problems[0]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        pytest.param(
+            "hosts: [api.alerts.example]",
+            "hosts: [alerts.example]",
+            "test-alerts.yaml: /access/addresses: https://api.alerts.example/alerts/active is on "
+            "api.alerts.example, which is not one of the hosts",
+            id="an address on a host that is not listed",
+        ),
+        pytest.param(LIMITS, "", "test-alerts.yaml: /: 'limits' is a dependency of 'access'", id="access, no limits"),
+        pytest.param(ACCESS, "", "test-alerts.yaml: /: 'access' is a dependency of 'limits'", id="limits, no access"),
+        pytest.param(
+            "/alerts/active\n",
+            "/alerts/active?area=CO\n",
+            "test-alerts.yaml: /access/addresses/0: 'https://api.alerts.example/alerts/active?area=CO' does not match",
+            id="an address with a query",
+        ),
+        pytest.param(
+            "- https://api.alerts.example",
+            "- http://api.alerts.example",
+            "test-alerts.yaml: /access/addresses/0: 'http://api.alerts.example/alerts/active' does not match",
+            id="an address without TLS",
+        ),
+        pytest.param(
+            "hosts: [api.alerts.example]",
+            "hosts: [API.alerts.example]",
+            "test-alerts.yaml: /access/hosts/0: 'API.alerts.example' does not match",
+            id="a host not in lower case",
+        ),
+        pytest.param(
+            "adapter: geojson",
+            "adapter: scrape",
+            "test-alerts.yaml: /access/adapter: 'scrape' is not one of",
+            id="an adapter that does not exist",
+        ),
+        pytest.param(
+            "area: states",
+            "area: nearby",
+            "test-alerts.yaml: /access/area: 'nearby' is not one of",
+            id="a way of asking about an area that does not exist",
+        ),
+        pytest.param(
+            "  area: states\n",
+            "  area: states\n  key: s3cr3t-value\n",
+            "test-alerts.yaml: /access/key: 's3cr3t-value' does not match",
+            id="a key where its name belongs",
+        ),
+        pytest.param(
+            "  page: https://alerts.example/limits\n",
+            "",
+            "test-alerts.yaml: /limits: {'stated': True, 'requests': 10, 'seconds': 1} is not valid",
+            id="a stated limit with no page",
+        ),
+        pytest.param(
+            "stated: true",
+            "stated: false",
+            "test-alerts.yaml: /limits: {'stated': False, 'requests': 10,",
+            id="a number nobody states",
+        ),
+    ],
+)
+def test_one_fault_in_how_it_is_asked_refuses_the_registry(
+    tmp_path: Path, source_schema: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in ASKED
+    (tmp_path / "test-alerts.yaml").write_text(ASKED.replace(old, new), encoding="utf-8")
+    problems = refused(tmp_path, source_schema)
+    assert len(problems) == 1, problems
+    assert problems[0].startswith(problem), problems[0]
+
+
+def test_a_link_only_source_cannot_say_how_it_is_asked(tmp_path: Path, source_schema: Path) -> None:
+    """One problem for each of the two. The validator names what it refused
+    and not where, so the two are told apart by what they hold."""
+    write(tmp_path, LINK_ONLY + ACCESS + LIMITS)
+    access, limits = refused(tmp_path, source_schema)
+    assert access.startswith("test-notices.yaml: /: False schema does not allow {'adapter': 'geojson'")
+    assert limits.startswith("test-notices.yaml: /: False schema does not allow {'stated': True")
 
 
 def test_a_misspelt_key_is_refused_twice_over(tmp_path: Path, source_schema: Path) -> None:

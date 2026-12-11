@@ -22,3 +22,7 @@ licence:
   conditions:
     - Make clear that the data is available under the Open Database License.
     - Data altered or built upon may be passed on only under the same licence.
+# No access yet. The public servers that answer a query about an area are
+# run by others, not by the Foundation. Whether the facilities come from the
+# OpenStreetMap extract each cluster holds for routing (ADR 0024) is settled
+# when the facility sources are built.

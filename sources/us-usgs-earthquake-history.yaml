@@ -20,3 +20,11 @@ licence:
   store: true
   redistribute: true
   attribution: "Credit: U.S. Geological Survey"
+access:
+  adapter: geojson
+  addresses:
+    - https://earthquake.usgs.gov/fdsnws/event/1/query
+  hosts: [earthquake.usgs.gov]
+  area: box
+limits:
+  stated: false

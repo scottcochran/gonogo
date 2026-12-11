@@ -13,11 +13,14 @@ somewhere else. A registry with any problem is refused whole, with every
 problem named: an app that started with half its sources would report the
 other half as nothing.
 
-Two checks here go further than the schema can:
+Three checks here go further than the schema can:
 
   - A key written twice in one file is refused. YAML keeps the last one
     without a sound, so a second "tier:" lower down would win unseen.
   - The day a licence was read must be a day on the calendar.
+  - Every address a source is asked at must be on a host the entry lists.
+    The hosts are the only places a request may go (ADR 0022), so an address
+    on any other could never be asked.
 
 Policy reads a copy of a few attributes (ADR 0027). The copy is generated
 from these files, and a test compares it with what this module reads.
@@ -36,6 +39,7 @@ from collections.abc import Hashable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
 from jsonschema import Draft202012Validator
@@ -92,8 +96,56 @@ class Licence:
 
 
 @dataclass(frozen=True, slots=True)
+class Access:
+    """How a source is asked (ADR 0021, 0022).
+
+    The adapter is the access pattern: "arcgis", "geojson", "json" or "xml".
+    Each address is where a first request goes, with no query: one for most
+    sources, one for each layer of a source published in layers. The hosts
+    are every host a request may go to. The area is how the source is asked
+    about one: "box", "point", "states", "countries" or "none". The key is
+    the name the source's key is read under, from the environment, and never
+    the key.
+
+    The parameters of a request arrive with the adapter that sends it.
+    """
+
+    adapter: str
+    addresses: tuple[str, ...]
+    hosts: tuple[str, ...]
+    area: str
+    key: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Rate:
+    """A rate limit as the owner states it: so many requests in so many
+    seconds, and the page that says so."""
+
+    requests: int
+    seconds: int
+    page: str
+
+
+@dataclass(frozen=True, slots=True)
+class Limits:
+    """What a source's owner says of how often it may be asked.
+
+    No rate means no number was found: the owner gives none, or keeps it to
+    itself. It does not mean there is no limit.
+    """
+
+    rate: Rate | None
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
-    """One source, as its file describes it."""
+    """One source, as its file describes it.
+
+    A source that is asked and has no access cannot be asked yet: nobody has
+    found where. Access and limits come together or not at all, and a
+    link-only source has neither; the schema sees to both.
+    """
 
     id: str
     name: str
@@ -107,6 +159,8 @@ class Source:
     link_only_because: str | None
     coverage: Coverage | None
     licence: Licence | None
+    access: Access | None
+    limits: Limits | None
 
 
 class RegistryError(Exception):
@@ -139,6 +193,10 @@ class Registry(Mapping[str, Source]):
     def link_only(self) -> tuple[Source, ...]:
         """The sources listed for the user to check by hand, and never asked."""
         return tuple(source for source in self._sources.values() if source.link_only)
+
+    def without_access(self) -> tuple[Source, ...]:
+        """The sources that are asked and cannot be yet: no entry says where."""
+        return tuple(source for source in self.asked() if source.access is None)
 
 
 class _NoRepeatedKeys(yaml.SafeLoader):
@@ -189,6 +247,34 @@ def _licence(value: Any) -> Licence | None:
     )
 
 
+def _access(value: Any) -> Access | None:
+    if value is None:
+        return None
+    return Access(
+        adapter=value["adapter"],
+        addresses=tuple(value["addresses"]),
+        hosts=tuple(value["hosts"]),
+        area=value["area"],
+        key=value.get("key"),
+    )
+
+
+def _limits(value: Any) -> Limits | None:
+    if value is None:
+        return None
+    if not value["stated"]:
+        return Limits(rate=None)
+    return Limits(rate=Rate(requests=value["requests"], seconds=value["seconds"], page=value["page"]))
+
+
+def _off_the_hosts(access: Access) -> Iterator[str]:
+    """Yield a problem for each address that is on none of the hosts."""
+    for address in access.addresses:
+        host = urlsplit(address).hostname
+        if host not in access.hosts:
+            yield f"/access/addresses: {address} is on {host}, which is not one of the hosts"
+
+
 def _source(entry: Any) -> Source:
     """Build a source from an entry that has passed the schema."""
     return Source(
@@ -204,14 +290,17 @@ def _source(entry: Any) -> Source:
         link_only_because=entry.get("link_only_because"),
         coverage=_coverage(entry.get("coverage")),
         licence=_licence(entry.get("licence")),
+        access=_access(entry.get("access")),
+        limits=_limits(entry.get("limits")),
     )
 
 
 def load_registry(directory: Path, schema: Path) -> Registry:
     """Read every `*.yaml` in `directory` as a source, checked against `schema`.
 
-    Raises RegistryError, naming every problem, if any file is wrong, if two
-    sources share a name or a link, or if there is no source at all.
+    Raises RegistryError, naming every problem, if any file is wrong, if an
+    address is on a host its entry does not list, if two sources share a name
+    or a link, or if there is no source at all.
     """
     try:
         rules = json.loads(schema.read_text(encoding="utf-8"))
@@ -241,9 +330,15 @@ def load_registry(directory: Path, schema: Path) -> Registry:
             problems.append(f"{path.name}: the file of source {entry['id']} is named {entry['id']}.yaml")
             continue
         try:
-            sources.append(_source(entry))
+            source = _source(entry)
         except ValueError as error:
             problems.append(f"{path.name}: /licence/read: {error}")
+            continue
+        strays = list(_off_the_hosts(source.access)) if source.access else []
+        if strays:
+            problems.extend(f"{path.name}: {stray}" for stray in strays)
+            continue
+        sources.append(source)
 
     for what in ("name", "link"):
         first: dict[str, str] = {}

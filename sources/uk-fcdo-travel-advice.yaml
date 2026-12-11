@@ -22,3 +22,16 @@ licence:
   attribution: Contains public sector information licensed under the Open Government Licence v3.0.
   conditions:
     - Do not suggest official status, or that the United Kingdom's government endorses the app.
+# The address lists every country. A country's advice, with its level, is a
+# second request, to the address the list gives for it.
+access:
+  adapter: json
+  addresses:
+    - https://www.gov.uk/api/content/foreign-travel-advice
+  hosts: [www.gov.uk]
+  area: countries
+limits:
+  stated: true
+  requests: 10
+  seconds: 1
+  page: https://content-api.publishing.service.gov.uk/reference.html#rate-limiting

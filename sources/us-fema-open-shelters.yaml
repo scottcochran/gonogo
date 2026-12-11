@@ -24,3 +24,11 @@ licence:
   store: true
   redistribute: false
   attribution: Federal Emergency Management Agency
+access:
+  adapter: arcgis
+  addresses:
+    - https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0
+  hosts: [gis.fema.gov]
+  area: box
+limits:
+  stated: false

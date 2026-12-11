@@ -24,3 +24,9 @@ licence:
     - Show that use of the material implies no endorsement by CDC or the United States Government.
     - Do not change the substantive content.
     - Say that the material is available on the agency's website at no charge.
+# No access yet. On 2026-12-11 the two feeds found for the Health Alert
+# Network were both out of date: one was last built in March 2025 and holds
+# nothing, and the one the alerts page reads holds nothing later than 2018.
+# No other interface was found. Until one is, the source cannot be asked. If
+# there is none it is link-only (ADR 0021), and the health rows of the
+# requirement tables change with it.

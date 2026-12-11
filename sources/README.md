@@ -29,6 +29,17 @@ licence:
     - Do not claim the information as your own.
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
+# An alert names its zones, and often draws no outline. Each zone's outline
+# is a further request, to the same host.
+access:
+  adapter: geojson
+  addresses:
+    - https://api.weather.gov/alerts/active
+  hosts: [api.weather.gov]
+  area: states
+# The Weather Service has a limit and does not publish it.
+limits:
+  stated: false
 ```
 
 | Field | Holds |
@@ -44,6 +55,8 @@ licence:
 | `link_only` | True for a source that is listed for the user to check by hand and is never asked |
 | `link_only_because` | Why it is not asked: `no-interface`, `terms` or `no-area` |
 | `licence` | The reading of its terms: the page, the day it was read, whether results may be stored and passed on, the credit, and what else is asked |
+| `access` | How it is asked: the adapter, each address, the hosts a request may go to, how it is asked about an area, and the name of its key |
+| `limits` | The rate limit its owner states, or that none is stated |
 
 ## A source that is asked
 
@@ -54,6 +67,38 @@ licence:
 **Coverage is where the tier holds.** The Geological Survey locates earthquakes worldwide, and is the authority only for the United States. Its entry claims the United States.
 
 **A government's advice about abroad says nothing of home.** The United Kingdom's travel advice covers `world_except: [GB]`.
+
+## How a source is asked
+
+`access` and `limits` come together, or not at all ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)).
+
+| Field | Holds |
+| --- | --- |
+| `adapter` | The access pattern, and so the adapter that reads the source: `arcgis`, `geojson`, `json` or `xml` |
+| `addresses` | Where the first request goes, with no query. One for most sources. One for each layer, where the owner publishes in layers |
+| `hosts` | Every host a request may go to. A redirect to any other host is not followed |
+| `area` | How it is asked about an area: `box`, `point`, `states`, `countries` or `none` |
+| `key` | The name its key is read under, from the environment. Absent when it needs none |
+
+| `area` | The source is asked |
+| --- | --- |
+| `box` | With the box around the envelope |
+| `point` | About one point at a time |
+| `states` | By the codes of the states the envelope touches |
+| `countries` | By the countries it touches |
+| `none` | Not about an area. The whole feed is fetched, and the records outside the envelope are set aside |
+
+**A person asks each address once before writing it.** An address that was guessed, or copied from a catalogue, may no longer answer. What the answer showed that the adapter must know goes in a comment above `access`.
+
+**Every address is on a listed host.** The app refuses a registry where one is not. A host with no address is allowed: a further request the answer needs, such as the outline of a zone, may go there.
+
+**The key is a name, never the key.** `AIRNOW_API_KEY` is where the app looks. The key itself comes from the secret store in a cluster and from the untracked `.env` on a workstation ([0012](../docs/adr/0012-identity-and-secrets.md)).
+
+**A limit is written as its owner states it.** `stated: true` gives `requests` in `seconds`, and the `page` that says so. `stated: false` means no number was found: the owner gives none, or keeps it to itself. It does not mean there is no limit. The app's own limiter is set below either.
+
+**An asked source with no `access` cannot be asked yet.** Nobody has found where. A comment at the end of its file says what was tried.
+
+**A link-only source has neither field.** It is never asked.
 
 ## The licence reading
 
@@ -88,6 +133,8 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **30 sources: 23 asked and 7 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
 
+**21 of the 23 asked sources say how they are asked.** Each address was asked once on 2026-12-11.
+
 | Domain | Asked | Link-only |
 | --- | --- | --- |
 | Advisories | `uk-fcdo-travel-advice`, `ca-travel-advice` | `us-state-travel-advisories` |
@@ -105,11 +152,23 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **Storm and flood seasons are a link.** The storm events record is published as bulk files only ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)).
 
-**Nothing fetches anything yet.**
+**Two asked sources have no access.**
+
+| Source | Why |
+| --- | --- |
+| `us-cdc-health-alerts` | The two feeds found for the Health Alert Network are out of date: one holds nothing, and the other holds nothing later than 2018. Every profile requires this source for health when a plan is near its date. Such a plan cannot get `proceed` until the source is found, or the requirement tables change |
+| `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation |
+
+**Two sources wait for a key.** `us-airnow` and `us-nps-alerts` answered that a key is missing. Their addresses are known and their answers are not.
+
+**The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
+
+**Nothing fetches anything yet.** The app reads how each source is asked, and no adapter exists to do it.
 
 | Field to come | With |
 | --- | --- |
-| `access`, `limits`, `mapping` | The adapter that reads the source ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)) |
+| The parameters of a request: fixed ones, the names that carry the area and the time, and how a further page is asked for | The adapter that sends it ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)) |
+| `mapping` | The adapter that reads the source, and a recording of it. A test requires every value in every recording to have a row |
 
 ## Policy's copy is generated
 
@@ -124,14 +183,15 @@ The generated file is part of the policy digest. A change to a tier or a maximum
 
 ## The app reads the files themselves
 
-The app reads every field, through [`app/src/agents/sources/registry.py`](../app/src/agents/sources/registry.py). It checks each file against the schema again when it starts, and refuses the whole registry if any file is wrong. It refuses two things the schema cannot see: a key written twice in one file, where YAML would keep the last without a sound, and a `read` day that is on no calendar. A test compares what the app reads with policy's copy.
+The app reads every field, through [`app/src/agents/sources/registry.py`](../app/src/agents/sources/registry.py). It checks each file against the schema again when it starts, and refuses the whole registry if any file is wrong. It refuses three things the schema cannot see: a key written twice in one file, where YAML would keep the last without a sound; a `read` day that is on no calendar; and an address on a host the entry does not list. A test compares what the app reads with policy's copy.
 
 ## Adding or changing a source
 
 1. Read the source's terms. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.
-2. Run `scripts/build-registry.py --write`.
-3. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
-4. Run `scripts/check.sh`.
+2. Ask each address once, by hand, and write `access` and `limits`. Send nothing that names a person.
+3. Run `scripts/build-registry.py --write`.
+4. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
+5. Run `scripts/check.sh`.
 
 A source that no requirement table names fails a policy test, unless it is link-only or only lists facilities. A source cannot be half added.
 

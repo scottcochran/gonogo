@@ -24,3 +24,14 @@ licence:
   store: true
   redistribute: false
   attribution: National Interagency Fire Center
+# Two layers: every incident as a point, and the perimeter of each fire that
+# has one drawn.
+access:
+  adapter: arcgis
+  addresses:
+    - https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0
+    - https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0
+  hosts: [services3.arcgis.com]
+  area: box
+limits:
+  stated: false

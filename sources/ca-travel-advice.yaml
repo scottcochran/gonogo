@@ -22,3 +22,12 @@ licence:
   attribution: Contains information licensed under the Open Government Licence – Canada.
   conditions:
     - Do not suggest official status, or that the Government of Canada endorses the app.
+# One file holds every country, with its level.
+access:
+  adapter: json
+  addresses:
+    - https://data.international.gc.ca/travel-voyage/index-alpha-eng.json
+  hosts: [data.international.gc.ca]
+  area: none
+limits:
+  stated: false
