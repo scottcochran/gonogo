@@ -40,6 +40,7 @@ from typing import Any
 from agents.sources.adapters import common
 from agents.sources.answer import Answer, not_reached
 from agents.sources.fetch import Fetched, Fetcher
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window, box_around
 from agents.sources.reached import NotReached, NotUnderstood
 from agents.sources.registry import Source
@@ -128,7 +129,8 @@ def _reader(source: Source, first: int) -> Callable[[Fetched], common.Page]:
 class ArcGIS:
     """Asks sources of the "arcgis" pattern, through a fetcher."""
 
-    def __init__(self, fetcher: Fetcher) -> None:
+    def __init__(self, fetcher: Fetcher, outlines: Outlines | None = None) -> None:
+        # A feature service draws every record, so the outlines are not used.
         self._fetcher = fetcher
 
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer:

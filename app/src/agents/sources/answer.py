@@ -40,6 +40,9 @@ class Answer:
     unknown: tuple[str, ...]
     # Why the source was not reached, for the log and the briefing's ledger.
     problem: str | None
+    # How many records were about somewhere else. Only a source that is not
+    # asked about an area, and so answers with everything, has any.
+    set_aside: int = 0
 
 
 def not_reached(source: str, problem: str) -> Answer:

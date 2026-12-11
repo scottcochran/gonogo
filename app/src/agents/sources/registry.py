@@ -242,6 +242,8 @@ class FieldMap:
     expires: TimeField | None
     records: str | None
     mapper: str | None
+    # For a record placed by a country: the field that holds its code.
+    code: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -422,6 +424,7 @@ def _mapping(value: Any) -> FieldMap | None:
         expires=_time(value.get("expires")),
         records=value.get("records"),
         mapper=value.get("mapper"),
+        code=value["code"]["field"] if "code" in value else None,
     )
 
 

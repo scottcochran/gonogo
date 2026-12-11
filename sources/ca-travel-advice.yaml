@@ -29,5 +29,51 @@ access:
     - https://data.international.gc.ca/travel-voyage/index-alpha-eng.json
   hosts: [data.international.gc.ca]
   area: none
+  # Nothing is sent with the request: the address is all of it.
+  query: {}
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# The file gives each country one of four levels, as a number, and a flag
+# that says some region of the country has advice of its own. It gives
+# neither the region nor its level. So a country with the flag is put one
+# level above its number: somewhere in it the advice is stronger, and the
+# file cannot say where. On 2026-12-11 that was 63 of the 230 countries.
+#
+# Canada's own words for the four: 0 exercise normal security precautions,
+# 1 exercise a high degree of caution, 2 avoid non-essential travel, 3 avoid
+# all travel.
+#
+# A country is named by its code and drawn nowhere, so its area is the
+# outline kept in sources/shapes. The file holds every country; the ones the
+# envelope does not touch are set aside.
+mapping:
+  nothing: no-records
+  area: country
+  code: {field: code, list: iso-3166-1-alpha-2}
+  records: data
+  mapper: ca-travel-advice
+  name: {field: name}
+  kind: {value: advisory}
+  domain: {value: advisories}
+  category: {value: Safety}
+  severity:
+    field: level
+    table:
+      "0": Minor
+      0-regional: Moderate
+      "1": Moderate
+      1-regional: Severe
+      "2": Severe
+      2-regional: Extreme
+      "3": Extreme
+      3-regional: Extreme
+  # The advice is in force now. It is a government's judgement, not a report
+  # of something seen.
+  urgency: {value: Immediate}
+  certainty: {value: Likely}
+  response: {value: Monitor}
+  headline: {field: headline}
+  link: {field: link}
+  issued: {field: published, time: epoch-ms}

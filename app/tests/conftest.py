@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from agents.sources.outlines import Outlines, load_outlines
 from agents.sources.registry import Registry, load_registry
 from support import Checker
 
@@ -43,6 +44,12 @@ def source_schema(repository: Path) -> Path:
 def registry(repository: Path, source_schema: Path) -> Registry:
     """The registry as committed."""
     return load_registry(repository / "sources", source_schema)
+
+
+@pytest.fixture(scope="session")
+def outlines(repository: Path) -> Outlines:
+    """The outlines of the countries, as committed (ADR 0021)."""
+    return load_outlines(repository / "sources" / "shapes" / "countries.geojson")
 
 
 @pytest.fixture(scope="session")

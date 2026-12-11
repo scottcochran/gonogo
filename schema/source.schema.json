@@ -306,6 +306,9 @@
       }
     },
     "mapping": {
+      "if": { "required": ["area"], "properties": { "area": { "const": "country", "x-fixed-by": "ADR 0021" } } },
+      "then": { "required": ["code"] },
+      "else": { "properties": { "code": false } },
       "description": "How one record of the source becomes a finding (ADR 0019, 0021, 0022). Each part of a finding is filled one of four ways: a fixed value, a field, a field with a table, or a field with bands of numbers. A field is the name of one property of the record, and nothing more. The tables set levels, so they are reviewed like policy. Absent until an adapter reads the source.",
       "type": "object",
       "additionalProperties": false,
@@ -320,9 +323,19 @@
           "x-fixed-by": "ADR 0022"
         },
         "area": {
-          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. A way joins this list with the first source that needs it.",
-          "enum": ["geometry"],
+          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. A way joins this list with the first source that needs it.",
+          "enum": ["geometry", "country"],
           "x-fixed-by": "ADR 0021"
+        },
+        "code": {
+          "description": "For a record placed by a country: the field that holds the country's code, and the code list the source uses (ADR 0021). iso-3166-1-alpha-2: two letters, with the few longer codes sources/shapes/README.md lists. A record whose code has no outline is not placed, and the source is not reached.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "list"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "list": { "enum": ["iso-3166-1-alpha-2"], "x-fixed-by": "ADR 0021" }
+          }
         },
         "records": {
           "description": "The property of the answer that holds the list of records. For the json pattern, and only for it: a feature collection says where its records are.",
@@ -330,7 +343,7 @@
         },
         "mapper": {
           "description": "The named mapper that prepares each record (ADR 0022): one function for this source, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
-          "enum": ["us-nifc-wildfires", "us-nws-river-gauges"],
+          "enum": ["ca-travel-advice", "us-nifc-wildfires", "us-nws-river-gauges"],
           "x-fixed-by": "ADR 0022"
         },
         "name": {

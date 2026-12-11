@@ -25,6 +25,7 @@ from agents.sources.answer import Answer
 from agents.sources.client import Client
 from agents.sources.fetch import Fetcher
 from agents.sources.manners import Manners
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.registry import Access, Source
 from agents.sources.stores import MemoryCache, MemoryEvidence
@@ -76,6 +77,7 @@ def ask(
     *,
     manners: Manners | None = None,
     time: FakeTime | None = None,
+    outlines: Outlines | None = None,
 ) -> Answer:
     """Ask one source about an envelope, through the adapter its entry
     names, with new stores and a clock that starts at START."""
@@ -93,7 +95,7 @@ def ask(
                 clock=time.clock,
                 sleep=time.sleep,
             )
-            return await adapter_for(source, fetcher).ask(source, envelope, window)
+            return await adapter_for(source, fetcher, outlines).ask(source, envelope, window)
 
     return run(work())
 

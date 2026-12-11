@@ -12,8 +12,7 @@
 # "uv lock" in this directory, then scripts/check.sh.
 #
 # A dependency joins in the change that first imports it. defusedxml arrives
-# with the first source in XML, and shapely with the code that places a
-# finding in the envelope (ADR 0017, 0022).
+# with the first source in XML.
 
 [project]
 name = "agents"
@@ -33,6 +32,10 @@ dependencies = [
     # The client that asks the sources (ADR 0022). It can be handed a
     # transport, so a test answers from a recording and never the network.
     "httpx==0.29.0",
+    # Tells whether a record's area touches the envelope, for a source that
+    # is not asked about an area and answers with everything (ADR 0022). The
+    # code that places a finding in the envelope will use it too (ADR 0017).
+    "shapely==2.2.0",
 ]
 
 [dependency-groups]
@@ -40,6 +43,7 @@ dev = [
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.7",
+    "types-shapely==2.2.0.20261204",
     "types-jsonschema==4.26.0.20261006",
     "types-pyyaml==6.0.12.20261206",
 ]

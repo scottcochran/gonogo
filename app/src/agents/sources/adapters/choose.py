@@ -16,6 +16,7 @@ from agents.sources.adapters.geojson import GeoJSON
 from agents.sources.adapters.plainjson import PlainJSON
 from agents.sources.answer import Answer
 from agents.sources.fetch import Fetcher
+from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.registry import Source
 
@@ -24,18 +25,19 @@ class Adapter(Protocol):
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer: ...
 
 
-ADAPTERS: Mapping[str, Callable[[Fetcher], Adapter]] = {
+ADAPTERS: Mapping[str, Callable[[Fetcher, Outlines | None], Adapter]] = {
     "arcgis": ArcGIS,
     "geojson": GeoJSON,
     "json": PlainJSON,
 }
 
 
-def adapter_for(source: Source, fetcher: Fetcher) -> Adapter:
+def adapter_for(source: Source, fetcher: Fetcher, outlines: Outlines | None = None) -> Adapter:
     """The adapter for a source. Raises ValueError for a source that is not
-    asked, or whose pattern has no adapter yet."""
+    asked, or whose pattern has no adapter yet. The outlines are for a
+    source that names a country and draws nothing."""
     if source.access is None:
         raise ValueError(f"{source.id} does not say how it is asked")
     if source.access.adapter not in ADAPTERS:
         raise ValueError(f"{source.id} follows the {source.access.adapter} pattern, which has no adapter yet")
-    return ADAPTERS[source.access.adapter](fetcher)
+    return ADAPTERS[source.access.adapter](fetcher, outlines)

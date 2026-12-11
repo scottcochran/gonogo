@@ -1,6 +1,6 @@
 # scripts
 
-Bash 3.2 compatible, apart from two Python scripts run by uv. Each opens with a comment that explains why it exists. `check.sh`, `set-budget.sh`, the three policy scripts, `check-schemas.py` and `build-registry.py` exist; the rest are planned.
+Bash 3.2 compatible, apart from three Python scripts run by uv. Each opens with a comment that explains why it exists. `check.sh`, `set-budget.sh`, the three policy scripts, `check-schemas.py`, `build-registry.py` and `build-shapes.py` exist; the rest are planned.
 
 | Script | Does | From |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Bash 3.2 compatible, apart from two Python scripts run by uv. Each opens with a 
 | `build-policy.sh <out-dir>` | Build the policy bundle without its tests, compute the policy digest and check the built bundle carries it | New ([0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)) |
 | `check-schemas.py --data <dir>/data.json` | Check the schemas in `app/schemas`: each is strict, its lists of names equal the policy vocabulary, its valid examples pass, every invalid case is rejected by the rule it names, and every required key has a case. A definition inside a schema may have examples of its own, held to the same. Check the decision schemas in `policy/schemas/decisions` the same way, and every golden case in `policy/testdata` against them. Run by uv, with its packages pinned in `check-schemas.py.lock`. `check.sh` calls it | New ([0019](../docs/adr/0019-findings-in-cap-vocabulary.md), [0020](../docs/adr/0020-briefing-contract.md)) |
 | `build-registry.py --write \| --check` | Check every file in `sources/` against `schema/source.schema.json`, check the schema's lists of names and levels against the policy vocabulary and scales, and write or compare the registry the policy bundle reads. Its packages are pinned in `build-registry.py.lock` | New ([0021](../docs/adr/0021-source-registry.md), [0027](../docs/adr/0027-policy-bundle-as-a-second-image.md)) |
+| `build-shapes.py [--from DIR]` | Write `sources/shapes/countries.geojson`, the outline of each country, from two Natural Earth files, each checked against a SHA-256 in the script. Run by hand: it needs the network, so `check.sh` does not call it, and the app's tests check what it wrote ([sources/shapes/](../sources/shapes/README.md)) | New ([0021](../docs/adr/0021-source-registry.md)) |
 | `push-image.sh` | Build the `agents` image once and push it to ECR, Artifact Registry and ACR | Adapted from multi-cloud |
 | `set-secret.sh` | Write a secret value to each cloud's store under the `gonogo` prefix | Adapted from multi-cloud |
 | `render-values.sh <cloud>` | Copy OpenTofu outputs (egress IP, registry, identity ids) into the generated keys of the values files | New ([0013](../docs/adr/0013-delivery-one-image-one-chart-manual-helm.md)) |

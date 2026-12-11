@@ -17,7 +17,7 @@ Nothing here calls a model or policy yet. Nothing in the app asks a source yet e
 
 ## Asking a source
 
-Three sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)): `us-usgs-earthquakes` through the `geojson` adapter, `us-nws-river-gauges` through the `json` adapter, and `us-nifc-wildfires` through the `arcgis` adapter. Each module in `src/agents/sources/` does one thing.
+Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)): `us-usgs-earthquakes` through the `geojson` adapter, `us-nws-river-gauges` and `ca-travel-advice` through the `json` adapter, and `us-nifc-wildfires` through the `arcgis` adapter. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -29,7 +29,9 @@ Three sources are read end to end ([0022](../docs/adr/0022-source-access-cache-a
 | `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
 | `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
-| `resolvers.py` | Places a record. So far by the geometry it carries |
+| `resolvers.py` | Places a record: by the geometry it carries, or by the outline of the country it names |
+| `outlines.py` | Reads the outlines of the countries in [`sources/shapes/`](../sources/shapes/README.md), and refuses a file that is wrong |
+| `touches.py` | Whether an area shares a point with the envelope |
 | `mappers.py` | The named mappers: one function for one source whose records need more than fields. A mapper lays a record out and decides no level |
 | `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, and joins the pages of an answer |
 | `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection |
@@ -44,6 +46,8 @@ Three sources are read end to end ([0022](../docs/adr/0022-source-access-cache-a
 **Reached means the whole answer arrived and was understood.** An error, a page of HTML, a body cut short, a record with no headline or no place: each leaves the source not reached. One bad record fails the whole answer, because the record left out might be the warning.
 
 **Nothing found is said only by the source.** An answer that is whole and holds no record is nothing. No failure is ever reported as nothing.
+
+**A source that answers with everything has the rest set aside.** Canada's file holds every country. The records whose area does not touch the envelope are set aside and counted. Every record is still read first: one that cannot be read fails the answer wherever it is, and a level with no row is counted wherever it is.
 
 **An answer in pages is whole or it is nothing to go on.** If any page of any layer fails, if a layer has more pages than the client reads, or if the time budget ends part way, the source is not reached. No finding is returned from the pages that did arrive.
 
@@ -81,7 +85,7 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
 
 It asks the source once, with the request the adapter would send. So far the command records sources of the `geojson` pattern.
 
-The four recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
+The five recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
 
 ## Working on the code
 

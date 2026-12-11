@@ -45,6 +45,7 @@ MAPPING = FieldMap(
     expires=None,
     records=None,
     mapper=None,
+    code=None,
 )
 
 RECORD: dict[str, Any] = {
