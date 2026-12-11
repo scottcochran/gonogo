@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alerts>
+<alert start="2026/12/01 14:00" end="2027/06/01 14:00" type="Elevated Threat" link="https://www.dhs.gov/ntas/advisory/invented-for-a-test-1">
+<summary><![CDATA[Invented for a test: a bulletin about a heightened threat environment]]></summary>
+<details><![CDATA[<p>Invented for a test. No advisory was in force when the feed was asked.</p>]]></details>
+<locations>
+<location><![CDATA[United States]]></location>
+</locations>
+<sectors>
+<sector><![CDATA[Transportation]]></sector>
+<sector><![CDATA[Commercial Facilities]]></sector>
+</sectors>
+<duration><![CDATA[Invented for a test: until 1 June 2027]]></duration>
+<detail_sections>
+<section title="How you can help"><![CDATA[<p>Invented for a test.</p>]]></section>
+</detail_sections>
+</alert>
+<alert start="2026/12/10 09:30" end="2026/12/24 09:30" type="Imminent Threat" link="https://www.dhs.gov/ntas/advisory/invented-for-a-test-2">
+<summary><![CDATA[Invented for a test: an alert about an impending threat]]></summary>
+<details><![CDATA[<p>Invented for a test.</p>]]></details>
+<locations>
+<location><![CDATA[United States]]></location>
+</locations>
+<sectors>
+</sectors>
+<duration><![CDATA[Invented for a test: two weeks]]></duration>
+<detail_sections>
+</detail_sections>
+</alert>
+</alerts>

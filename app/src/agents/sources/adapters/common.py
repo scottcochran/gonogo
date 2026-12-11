@@ -90,6 +90,36 @@ def named(source: Source, adapter: str, envelope: Mapping[str, Any], window: Win
     return access.addresses[0], parameters
 
 
+def by_country(
+    source: Source, adapter: str, envelope: Mapping[str, Any], window: Window, outlines: Outlines | None
+) -> list[tuple[str, str, dict[str, str]]]:
+    """The requests of a source asked by the countries the envelope
+    touches: for each, the source's name for the country, the address and
+    the parameters. In the order of the names. The name is one more part of
+    the address.
+
+    None, for an envelope that touches no country the source names.
+    """
+    access, query = entry(source, adapter)
+    if access.area != "countries" or query.countries is None:
+        raise ValueError(f"{source.id} is not asked by the countries the envelope touches")
+    if len(access.addresses) != 1:
+        raise ValueError(f"{source.id} has {len(access.addresses)} addresses; the {adapter} adapter asks one")
+    if outlines is None:
+        raise ValueError(f"{source.id} is asked by country, which needs the outlines, and none were given")
+    parameters = dict(query.fixed)
+    if query.window is not None:
+        parameters[query.window.start] = stamp(window.start)
+        parameters[query.window.end] = stamp(window.end)
+    touches = touching(envelope)
+    names = sorted(
+        name
+        for name, codes in outlines.names(query.countries).items()
+        if any(touches(outlines.get(code) or {}) for code in codes)
+    )
+    return [(name, f"{access.addresses[0]}/{name}", dict(parameters)) for name in names]
+
+
 def parsed(fetched: Fetched) -> Any:
     """The body as JSON. A body that is not JSON is not an answer."""
     try:
@@ -135,7 +165,7 @@ def page(
         if mapping.mapper is not None:
             record, geometry = MAPPERS[mapping.mapper](record, geometry)
         mapped = map_record(mapping, record)
-        area: dict[str, Any] = {"geometry": place(mapping, record, geometry, outlines)}
+        area: dict[str, Any] = {"geometry": place(mapping, record, geometry, outlines, source.coverage)}
         if mapped.name is not None:
             area = {"name": mapped.name, **area}
         findings.append(

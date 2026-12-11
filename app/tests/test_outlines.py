@@ -13,7 +13,7 @@ import pytest
 
 from agents.sources.outlines import Outlines, OutlinesError, load_outlines
 from agents.sources.reached import Unresolved
-from agents.sources.registry import Registry
+from agents.sources.registry import Coverage, Registry
 from agents.sources.resolvers import place
 from agents.sources.touches import touching
 from support import box
@@ -129,6 +129,106 @@ def test_a_file_that_is_not_there_or_not_json_is_refused(tmp_path: Path) -> None
         load_outlines(tmp_path / "countries.geojson")
 
 
+# A source's own names for countries.
+
+LIST = "gov-uk-names"
+
+
+def names(tmp_path: Path, text: str) -> Outlines:
+    (tmp_path / "names.yaml").write_text(text, encoding="utf-8")
+    features = (outline(code, shape) for code, shape in (("AA", SQUARE), ("BB", FAR), ("AA-1", SQUARE)))
+    return load_outlines(write(tmp_path, *features), {LIST: tmp_path / "names.yaml"})
+
+
+FAR = {"type": "MultiPolygon", "coordinates": [[[[5, 5], [6, 5], [6, 6], [5, 6], [5, 5]]]]}
+
+
+def test_a_name_gives_the_outline_of_every_code_it_means(tmp_path: Path) -> None:
+    held = names(tmp_path, "# Why this file exists.\n\naland: [AA]\nboth-of-them: [BB, AA-1]\n")
+    assert held.names(LIST) == {"aland": ("AA",), "both-of-them": ("BB", "AA-1")}
+    assert held.named(LIST, "aland") == SQUARE
+    assert held.named(LIST, "both-of-them") == {
+        "type": "MultiPolygon",
+        "coordinates": [*FAR["coordinates"], *SQUARE["coordinates"]],
+    }
+    assert held.named(LIST, "nowhere") is None
+    assert held.named(LIST, "AA") is None, "a code is not a name"
+
+
+def test_a_part_drawn_in_two_outlines_is_kept_once(tmp_path: Path) -> None:
+    held = names(tmp_path, "one-place: [AA, AA-1]\n")
+    assert held.named(LIST, "one-place") == SQUARE
+
+
+def test_the_codes_themselves_are_a_list_that_needs_no_file(tmp_path: Path) -> None:
+    held = load_outlines(write(tmp_path, outline("AA")))
+    assert held.named("iso-3166-1-alpha-2", "AA") == SQUARE
+    assert held.named("iso-3166-1-alpha-2", "ZZ") is None
+
+
+def test_a_list_nobody_read_is_the_callers_fault(tmp_path: Path) -> None:
+    held = load_outlines(write(tmp_path, outline("AA")))
+    with pytest.raises(ValueError, match="no code list named gov-uk-names was read"):
+        held.names(LIST)
+    with pytest.raises(ValueError, match="no code list named gov-uk-names was read"):
+        held.named(LIST, "aland")
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        pytest.param("", "no name", id="empty"),
+        pytest.param("# Only a comment.\n", "no name", id="a comment and no row"),
+        pytest.param("aland: [AA]\naland: [BB]\n", "aland is there twice", id="a name twice"),
+        pytest.param("aland: [AA]\nbland: [AA]\n", "AA is under aland and bland", id="a code under two names"),
+        pytest.param("aland: [AA, AA]\n", "AA is under aland and aland", id="a code twice in one row"),
+        pytest.param("aland: [ZZ]\n", "aland means ZZ, which has no outline", id="a code with no outline"),
+        pytest.param("aland: []\n", "line 1 is not a name and its codes", id="no code"),
+        pytest.param("aland: AA\n", "line 1 is not a name and its codes", id="a code and no list"),
+        pytest.param("Aland: [AA]\n", "line 1 is not a name and its codes", id="a capital"),
+        pytest.param("a/../land: [AA]\n", "line 1 is not a name and its codes", id="a name that is a path"),
+        pytest.param("aland: [AA]\n  bland: [BB]\n", "line 2 is not a name and its codes", id="a row set in"),
+        pytest.param("aland: [AA] # home\n", "line 1 is not a name and its codes", id="a comment after a row"),
+        pytest.param("aland:\n  - AA\n", "line 1 is not a name and its codes", id="YAML of another shape"),
+    ],
+)
+def test_a_code_list_that_is_wrong_is_refused_whole(tmp_path: Path, text: str, problem: str) -> None:
+    with pytest.raises(OutlinesError, match=problem):
+        names(tmp_path, text)
+
+
+def test_a_code_list_that_is_not_there_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(OutlinesError, match=r"missing\.yaml"):
+        load_outlines(write(tmp_path, outline("AA")), {LIST: tmp_path / "missing.yaml"})
+
+
+# The United Kingdom's names, as committed.
+
+
+def test_every_outline_is_under_one_name_or_left_out_of_the_coverage(registry: Registry, outlines: Outlines) -> None:
+    """So no part of what the source covers is a place it is never asked about."""
+    source = registry["uk-fcdo-travel-advice"]
+    assert source.coverage is not None
+    assert source.coverage.kind == "world_except"
+    rows = outlines.names(LIST)
+    named = [code for codes in rows.values() for code in codes]
+    assert len(named) == len(set(named)) == 231
+    assert len(rows) == 226
+    assert set(named) | set(source.coverage.codes) == outlines.codes
+    assert not set(named) & set(source.coverage.codes)
+
+
+def test_a_country_with_a_part_drawn_apart_is_one_outline_with_no_part_twice(outlines: Outlines) -> None:
+    for name, alone in (("portugal", "PT-20"), ("spain", "IC")):
+        joined = outlines.named(LIST, name)
+        assert joined is not None
+        parts = joined["coordinates"]
+        assert all(parts.count(part) == 1 for part in parts), name
+        assert all(part in parts for part in (outlines.get(alone) or {})["coordinates"]), name
+    assert touching(box(-25.9, 37.6, -25.1, 37.95))(outlines.named(LIST, "portugal") or {}), "the Azores"
+    assert touching(box(-9.3, 38.6, -9.0, 38.9))(outlines.named(LIST, "portugal") or {}), "Lisbon"
+
+
 # Placing a record by the country it names.
 
 
@@ -162,6 +262,57 @@ def test_placing_by_country_without_the_outlines_is_the_callers_fault(registry: 
     assert mapping is not None
     with pytest.raises(ValueError, match="needs the outlines"):
         place(mapping, {"code": "AL"}, None, None)
+
+
+# Placing a record by the whole of what its source covers.
+
+
+def test_a_record_is_placed_by_every_country_its_source_covers(registry: Registry, outlines: Outlines) -> None:
+    source = registry["us-dhs-ntas"]
+    assert source.mapping is not None
+    assert source.coverage is not None
+    area = place(source.mapping, {}, None, outlines, source.coverage)
+    assert area["type"] == "MultiPolygon"
+    parts = [part for code in source.coverage.codes for part in (outlines.get(code) or {})["coordinates"]]
+    assert area["coordinates"] == parts
+    assert len(source.coverage.codes) == 6
+
+
+def test_the_whole_of_a_coverage_touches_what_any_of_its_countries_does(registry: Registry, outlines: Outlines) -> None:
+    source = registry["us-dhs-ntas"]
+    assert source.mapping is not None
+    area = place(source.mapping, {}, None, outlines, source.coverage)
+    assert touching(box(-83, 27, -80, 29))(area), "Florida"
+    assert touching(box(144.6, 13.2, 145.0, 13.7))(area), "Guam"
+    assert touching(box(-66.5, 18.0, -66.0, 18.5))(area), "Puerto Rico"
+    assert not touching(box(-40, 30, -39, 31))(area), "the Atlantic"
+    assert not touching(box(-99.3, 19.2, -99.0, 19.6))(area), "Mexico City"
+
+
+@pytest.mark.parametrize(
+    ("coverage", "problem"),
+    [
+        pytest.param(None, "only where it lists countries", id="no coverage"),
+        pytest.param(Coverage(kind="global", codes=()), "only where it lists countries", id="everywhere"),
+        pytest.param(Coverage(kind="world_except", codes=("US",)), "only where it lists countries", id="the rest"),
+        pytest.param(Coverage(kind="states", codes=("US-WA",)), "only where it lists countries", id="states"),
+        pytest.param(Coverage(kind="countries", codes=("US", "ZZ")), "no outline is kept for ZZ", id="no outline"),
+    ],
+)
+def test_a_coverage_that_cannot_be_drawn_is_a_fault_in_the_registry_not_the_source(
+    registry: Registry, outlines: Outlines, coverage: Coverage | None, problem: str
+) -> None:
+    mapping = registry["us-dhs-ntas"].mapping
+    assert mapping is not None
+    with pytest.raises(ValueError, match=problem):
+        place(mapping, {}, None, outlines, coverage)
+
+
+def test_placing_by_coverage_without_the_outlines_is_the_callers_fault(registry: Registry) -> None:
+    source = registry["us-dhs-ntas"]
+    assert source.mapping is not None
+    with pytest.raises(ValueError, match="needs the outlines"):
+        place(source.mapping, {}, None, None, source.coverage)
 
 
 # What touches an envelope.

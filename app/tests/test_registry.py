@@ -230,7 +230,14 @@ def test_a_source_that_is_read_says_what_its_parameters_are_called(registry: Reg
         named = source.access.area == "box" and source.access.adapter != "arcgis"
         assert (source.access.query.box is not None) == named, source.id
         assert (source.access.query.page_size is not None) == (source.access.adapter == "arcgis"), source.id
-        assert (source.mapping.records is not None) == (source.access.adapter == "json"), source.id
+        listed = source.access.adapter in ("json", "xml") and source.mapping.nothing != "never"
+        assert (source.mapping.records is not None) == listed, source.id
+        assert (source.access.query.countries is not None) == (source.access.area == "countries"), source.id
+        assert (source.mapping.code_list is not None) == (source.mapping.area == "country"), source.id
+        assert (source.mapping.root is not None) == (source.access.adapter == "xml"), source.id
+        if source.mapping.area == "coverage":
+            assert source.coverage is not None, source.id
+            assert source.coverage.kind == "countries", source.id
 
 
 def test_every_address_is_on_a_host_the_entry_lists(registry: Registry) -> None:
@@ -649,6 +656,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         box=BoxNames(west="minlon", south="minlat", east="maxlon", north="maxlat"),
         window=WindowNames(start="from", end="to"),
         page_size=None,
+        countries=None,
     )
     assert source.mapping == FieldMap(
         nothing="no-features",
@@ -674,6 +682,8 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         records=None,
         mapper=None,
         code=None,
+        code_list=None,
+        root=None,
     )
 
 
@@ -690,7 +700,11 @@ def test_a_source_asked_about_no_area_names_no_box(tmp_path: Path, source_schema
     access = load_registry(tmp_path, source_schema)["test-alerts"].access
     assert access is not None
     assert access.query == Query(
-        fixed={"format": "geojson"}, box=None, window=WindowNames(start="from", end="to"), page_size=None
+        fixed={"format": "geojson"},
+        box=None,
+        window=WindowNames(start="from", end="to"),
+        page_size=None,
+        countries=None,
     )
 
 
@@ -849,7 +863,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "    field: ends\n    time: epoch-ms\n",
             "    field: ends\n    time: rfc-822\n",
-            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms', 'rfc3339']",
+            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms', 'rfc3339', 'utc-slashes']",
             id="a way of writing a time no adapter reads",
         ),
         pytest.param(
@@ -879,7 +893,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "  area: geometry\n",
             "  area: county-codes\n",
-            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry', 'country']",
+            "test-alerts.yaml: /mapping/area: 'county-codes' is not one of ['geometry', 'country', 'coverage']",
             id="a resolver that does not exist",
         ),
         pytest.param(
@@ -929,13 +943,59 @@ OWN_SHAPE = (
 COUNTRIES = OWN_SHAPE.replace(
     "  area: geometry\n", "  area: country\n  code:\n    field: iso\n    list: iso-3166-1-alpha-2\n"
 )
+BY_COUNTRY = (
+    COUNTRIES.replace(
+        "  area: box\n" + QUERY, "  area: countries\n  query:\n    countries:\n      list: gov-uk-names\n"
+    )
+    .replace("  nothing: no-records\n", "  nothing: never\n")
+    .replace("  records: alerts\n", "")
+    .replace("    list: iso-3166-1-alpha-2\n", "    list: gov-uk-names\n")
+)
+
+
+def test_a_source_asked_by_country_names_the_list_of_its_names_for_them(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, BY_COUNTRY)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.area == "countries"
+    assert source.access.query == Query(fixed={}, box=None, window=None, page_size=None, countries="gov-uk-names")
+    assert source.mapping is not None
+    assert (source.mapping.nothing, source.mapping.records) == ("never", None)
+    assert (source.mapping.code, source.mapping.code_list) == ("iso", "gov-uk-names")
+
+
+FEED = (
+    OWN_SHAPE.replace("  adapter: json\n", "  adapter: xml\n")
+    .replace("  area: geometry\n  records: alerts\n", "  area: coverage\n  root: alerts\n  records: alert\n")
+    .replace("    field: ends\n    time: epoch-ms\n", "    field: ends\n    time: utc-slashes\n")
+)
+
+
+def test_a_feed_names_its_outermost_element_and_its_record(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, FEED)
+    mapping = load_registry(tmp_path, source_schema)["test-alerts"].mapping
+    assert mapping is not None
+    assert (mapping.root, mapping.records, mapping.nothing) == ("alerts", "alert", "no-records")
+    assert mapping.expires == TimeField(field="ends", format="utc-slashes")
+
+
+def test_a_record_may_be_placed_by_the_whole_of_a_coverage_that_lists_countries(
+    tmp_path: Path, source_schema: Path
+) -> None:
+    write(tmp_path, FEED)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.mapping is not None
+    assert source.mapping.area == "coverage"
+    assert source.coverage == Coverage(kind="countries", codes=("US", "PR"))
 
 
 def test_a_feature_service_gives_a_page_size_and_names_no_box(tmp_path: Path, source_schema: Path) -> None:
     write(tmp_path, SERVICE)
     source = load_registry(tmp_path, source_schema)["test-alerts"]
     assert source.access is not None
-    assert source.access.query == Query(fixed={"format": "geojson"}, box=None, window=None, page_size=200)
+    assert source.access.query == Query(
+        fixed={"format": "geojson"}, box=None, window=None, page_size=200, countries=None
+    )
     assert source.mapping is not None
     assert (source.mapping.mapper, source.mapping.records) == ("us-nifc-wildfires", None)
 
@@ -966,7 +1026,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
     write(tmp_path, READ.replace("  area: box\n" + QUERY, "  area: none\n  query: {}\n"))
     access = load_registry(tmp_path, source_schema)["test-alerts"].access
     assert access is not None
-    assert access.query == Query(fixed={}, box=None, window=None, page_size=None)
+    assert access.query == Query(fixed={}, box=None, window=None, page_size=None, countries=None)
 
 
 @pytest.mark.parametrize(
@@ -1004,7 +1064,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             OWN_SHAPE,
             "  nothing: no-records\n",
             "  nothing: no-features\n",
-            ["/mapping/nothing: 'no-records' was expected"],
+            ["/mapping/nothing: 'no-features' is not one of ['no-records', 'never']"],
             id="json that says nothing as a feature collection does",
         ),
         pytest.param(
@@ -1018,7 +1078,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             COUNTRIES,
             "    list: iso-3166-1-alpha-2\n",
             "    list: fips-10-4\n",
-            ["/mapping/code/list: 'fips-10-4' is not one of ['iso-3166-1-alpha-2']"],
+            ["/mapping/code/list: 'fips-10-4' is not one of ['iso-3166-1-alpha-2', 'gov-uk-names']"],
             id="a code list with no outlines",
         ),
         pytest.param(
@@ -1034,6 +1094,83 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             "  records: data.alerts\n",
             ["/mapping/records: 'data.alerts' does not match"],
             id="a list of records inside another property",
+        ),
+        pytest.param(
+            BY_COUNTRY,
+            "  query:\n    countries:\n      list: gov-uk-names\n",
+            "  query: {}\n",
+            ["/access/query: 'countries' is a required property"],
+            id="asked by country, and no list of names",
+        ),
+        pytest.param(
+            BY_COUNTRY,
+            "      list: gov-uk-names\n",
+            "      list: fips-10-4\n",
+            ["/access/query/countries/list: 'fips-10-4' is not one of ['gov-uk-names']"],
+            id="asked by country, by a list nobody keeps",
+        ),
+        pytest.param(
+            OWN_SHAPE,
+            "    window:\n",
+            "    countries:\n      list: gov-uk-names\n    window:\n",
+            ["/access/query: False schema does not allow {'list': 'gov-uk-names'}"],
+            id="a list of names for a source asked by a box",
+        ),
+        pytest.param(
+            BY_COUNTRY,
+            "  nothing: never\n",
+            "  nothing: never\n  records: alerts\n",
+            ["/mapping: False schema does not allow 'alerts'"],
+            id="a list of records in an answer that is one record",
+        ),
+        pytest.param(
+            READ,
+            "  nothing: no-features\n",
+            "  nothing: never\n",
+            ["/mapping/nothing: 'no-features' was expected"],
+            id="a feature collection that never says nothing",
+        ),
+        pytest.param(
+            FEED,
+            "  root: alerts\n",
+            "",
+            ["/mapping: 'root' is a required property"],
+            id="a feed with no name for its outermost element",
+        ),
+        pytest.param(
+            FEED,
+            "  records: alert\n",
+            "",
+            ["/mapping: 'records' is a required property"],
+            id="a feed with no name for a record",
+        ),
+        pytest.param(
+            OWN_SHAPE,
+            "  records: alerts\n",
+            "  records: alerts\n  root: answer\n",
+            ["/mapping: False schema does not allow 'answer'"],
+            id="an outermost element for a pattern that has none",
+        ),
+        pytest.param(
+            FEED,
+            "  root: alerts\n",
+            "  root: ntas:alerts\n",
+            ["/mapping/root: 'ntas:alerts' does not match"],
+            id="an outermost element with a prefix",
+        ),
+        pytest.param(
+            FEED,
+            "coverage:\n  countries: [US, PR]\n",
+            "coverage: global\n",
+            ["/coverage: 'global' is not of type 'object'"],
+            id="placed by a coverage that is everywhere",
+        ),
+        pytest.param(
+            FEED,
+            "coverage:\n  countries: [US, PR]\n",
+            "coverage:\n  world_except: [US]\n",
+            ["/coverage: 'countries' is a required property"],
+            id="placed by a coverage that is the rest of the world",
         ),
     ],
 )

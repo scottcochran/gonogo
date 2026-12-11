@@ -2,10 +2,11 @@
 
 Responses written by hand, for a source whose licence does not allow a recording of it to be committed ([0021](../../../docs/adr/0021-source-registry.md), [0022](../../../docs/adr/0022-source-access-cache-and-evidence.md)).
 
-Each is the same two files as a recording in [`../recordings/`](../../README.md#recordings): `<name>.body` and `<name>.meta.json`. The request in the meta file is the one the adapter sends. The body has the shape of a real answer, seen by asking the source once, and holds the source's own field names. The records in it are invented: no fire here is a real fire.
+Each is the same two files as a recording in [`../recordings/`](../../README.md#recordings): `<name>.body` and `<name>.meta.json`. The request in the meta file is the one the adapter sends. The body has the shape of a real answer, seen by asking the source once, and holds the source's own field names. The records in it are invented: no fire here is a real fire, and no advisory a real advisory.
 
 | Source | Cases |
 | --- | --- |
 | `us-nifc-wildfires` | Two pages of incidents and one of perimeters, for a box over Colorado; both layers empty, for a box over Florida |
+| `us-dhs-ntas` | One file with an elevated threat and an imminent threat. No advisory was in force when the feed was asked, so the shape of one is from the Department's description of the feed, and nobody has seen one arrive |
 
 A fixture is tested like a recording: every value in it must have a row in the entry's mapping.

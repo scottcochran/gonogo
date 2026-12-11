@@ -2,13 +2,15 @@
 
 Every record gets an area before it is a finding. A statement that cannot be
 placed cannot be said to concern a plan, or not to. The entry names the way.
-One way exists so far:
+Three ways exist so far:
 
   geometry   the record's own geometry: the source draws the area
+  country    the outline kept in this repository for the country the
+             record names, by a code or by the source's own name for it
+  coverage   the whole of the source's coverage: every outline it lists
 
-The others join with the first source that needs each: the source's own
-geometry service, an outline kept in this repository, the source's whole
-coverage.
+The other joins with the first source that needs it: the source's own
+geometry service.
 
 A record whose area cannot be resolved is not dropped. The answer would look
 whole, and the record dropped might be the warning. Unresolved is raised, and
@@ -26,9 +28,9 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
-from agents.sources.outlines import Outlines
+from agents.sources.outlines import ISO, Outlines
 from agents.sources.reached import Unresolved
-from agents.sources.registry import FieldMap
+from agents.sources.registry import Coverage, FieldMap
 
 # How deep the lists of each type nest before a position is reached.
 _DEPTH = {"Point": 0, "LineString": 1, "Polygon": 2, "MultiPolygon": 3}
@@ -41,14 +43,24 @@ def resolve(way: str, feature: Mapping[str, Any]) -> dict[str, Any]:
     raise ValueError(f"no resolver is named {way}")
 
 
-def place(mapping: FieldMap, fields: Mapping[str, Any], geometry: Any, outlines: Outlines | None) -> Mapping[str, Any]:
+def place(
+    mapping: FieldMap,
+    fields: Mapping[str, Any],
+    geometry: Any,
+    outlines: Outlines | None,
+    coverage: Coverage | None = None,
+) -> Mapping[str, Any]:
     """The area of one record, the way its entry names: its own geometry,
-    or the outline kept for the country its code names.
+    the outline kept for the country its code names, or the whole of the
+    source's coverage.
 
     Raises Unresolved if the record cannot be placed. Raises ValueError if
-    the entry asks for outlines and the caller gave none: a fault in the
-    caller, not in the source.
+    the entry asks for outlines and the caller gave none, or for a coverage
+    that cannot be drawn: a fault in the caller or the registry, not in the
+    source.
     """
+    if mapping.area == "coverage":
+        return _whole(coverage, outlines)
     if mapping.area != "country":
         return resolve(mapping.area, {"geometry": geometry})
     if mapping.code is None:
@@ -58,10 +70,27 @@ def place(mapping: FieldMap, fields: Mapping[str, Any], geometry: Any, outlines:
     code = fields.get(mapping.code)
     if not isinstance(code, str) or not code:
         raise Unresolved("the record names no country")
-    outline = outlines.get(code)
+    outline = outlines.named(mapping.code_list or ISO, code)
     if outline is None:
         raise Unresolved(f"no outline is kept for {code}")
     return outline
+
+
+def _whole(coverage: Coverage | None, outlines: Outlines | None) -> Mapping[str, Any]:
+    """Every country a source covers, as one area. So far for a coverage
+    that lists its countries: the rest of the world, or a list of states,
+    is drawn when a source first needs it."""
+    if outlines is None:
+        raise ValueError("a record placed by the source's coverage needs the outlines, and none were given")
+    if coverage is None or coverage.kind != "countries":
+        raise ValueError("a record can be placed by the source's coverage only where it lists countries")
+    parts: list[Any] = []
+    for code in coverage.codes:
+        outline = outlines.get(code)
+        if outline is None:
+            raise ValueError(f"no outline is kept for {code}, which the source covers")
+        parts.extend(outline["coordinates"])
+    return {"type": "MultiPolygon", "coordinates": parts}
 
 
 def _own(geometry: Any) -> dict[str, Any]:

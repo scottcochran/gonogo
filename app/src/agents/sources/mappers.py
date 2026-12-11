@@ -169,8 +169,50 @@ def ca_travel_advice(record: Mapping[str, Any], geometry: Any) -> Prepared:
     return fields, geometry
 
 
+def uk_travel_advice(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One place's advice from the United Kingdom's Foreign, Commonwealth
+    and Development Office.
+
+    The place's name is inside two other fields, and the page is given as a
+    path. The level is a list: no warning, or one or more of four, against
+    all travel or all but essential travel, to the whole country or to parts
+    of it. The list is written as one value, its warnings in the order of
+    the alphabet with a plus sign between them, or "none". The entry's table
+    decides what each means.
+    """
+    details = record.get("details")
+    details = details if isinstance(details, Mapping) else {}
+    country = details.get("country")
+    country = country if isinstance(country, Mapping) else {}
+    name = country.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise NotUnderstood("the advice names no country")
+    path = record.get("base_path")
+    start = "/foreign-travel-advice/"
+    if (
+        not isinstance(path, str)
+        or not path.startswith(start)
+        or not all(part.isascii() and part.isalnum() for part in path.removeprefix(start).split("-"))
+    ):
+        raise NotUnderstood(f"the advice for {name} has no page")
+    warnings = details.get("alert_status")
+    level = None
+    if isinstance(warnings, list) and all(isinstance(one, str) and one.strip() for one in warnings):
+        level = "+".join(sorted(set(warnings))) or "none"
+    fields = {
+        "slug": country.get("slug"),
+        "name": name,
+        "level": level,
+        "headline": record.get("title"),
+        "link": f"https://www.gov.uk{path}",
+        "updated": record.get("public_updated_at"),
+    }
+    return fields, geometry
+
+
 MAPPERS: Mapping[str, Mapper] = {
     "ca-travel-advice": ca_travel_advice,
+    "uk-fcdo-travel-advice": uk_travel_advice,
     "us-nifc-wildfires": wildfires,
     "us-nws-river-gauges": river_gauges,
 }

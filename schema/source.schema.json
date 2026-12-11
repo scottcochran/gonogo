@@ -219,6 +219,15 @@
                 "north": { "$ref": "#/$defs/parameter" }
               }
             },
+            "countries": {
+              "description": "For a source asked by the countries the envelope touches (ADR 0022). Each country is one request: the address, and then the source's own name for the country as one more part of it. list: the code list that holds those names, kept in sources/shapes (ADR 0021). An envelope that touches no country in the list is not asked about, and the source is not reached. A code carried in a parameter joins with the first source asked that way.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["list"],
+              "properties": {
+                "list": { "enum": ["gov-uk-names"], "x-fixed-by": "ADR 0021" }
+              }
+            },
             "page": {
               "description": "How many records are asked for in one request, by a source that answers in pages (ADR 0022). The adapter asks until the source says there are no more. An answer whose last page was not reached is not an answer.",
               "type": "object",
@@ -253,6 +262,15 @@
           },
           "then": { "properties": { "query": { "required": ["box"] } } },
           "else": { "properties": { "query": { "properties": { "box": false } } } }
+        },
+        {
+          "description": "A source asked by the countries the envelope touches says which list names them. No other source has one.",
+          "if": {
+            "required": ["area"],
+            "properties": { "area": { "const": "countries", "x-fixed-by": "ADR 0022" } }
+          },
+          "then": { "properties": { "query": { "required": ["countries"] } } },
+          "else": { "properties": { "query": { "properties": { "countries": false } } } }
         },
         {
           "description": "A feature service answers in pages, so its entry gives the size of one. No other pattern pages yet.",
@@ -318,32 +336,36 @@
       ],
       "properties": {
         "nothing": {
-          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty. no-records: the list the mapping names as the records is there, and empty.",
-          "enum": ["no-features", "no-records"],
+          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty. no-records: the list the mapping names as the records is there, and empty. never: each answer is one record, the whole of it, and the source has one for every place it is asked about, so it never reports nothing.",
+          "enum": ["no-features", "no-records", "never"],
           "x-fixed-by": "ADR 0022"
         },
         "area": {
-          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. A way joins this list with the first source that needs it.",
-          "enum": ["geometry", "country"],
+          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. coverage: the whole of the source's coverage, for a statement that is about all of it. A way joins this list with the first source that needs it.",
+          "enum": ["geometry", "country", "coverage"],
           "x-fixed-by": "ADR 0021"
         },
         "code": {
-          "description": "For a record placed by a country: the field that holds the country's code, and the code list the source uses (ADR 0021). iso-3166-1-alpha-2: two letters, with the few longer codes sources/shapes/README.md lists. A record whose code has no outline is not placed, and the source is not reached.",
+          "description": "For a record placed by a country: the field that holds the country's code, and the code list the source uses (ADR 0021). iso-3166-1-alpha-2: two letters, with the few longer codes sources/shapes/README.md lists. gov-uk-names: the United Kingdom's own names for the places it advises on, in sources/shapes/gov-uk-names.yaml. A record whose code has no outline is not placed, and the source is not reached.",
           "type": "object",
           "additionalProperties": false,
           "required": ["field", "list"],
           "properties": {
             "field": { "$ref": "#/$defs/field" },
-            "list": { "enum": ["iso-3166-1-alpha-2"], "x-fixed-by": "ADR 0021" }
+            "list": { "enum": ["iso-3166-1-alpha-2", "gov-uk-names"], "x-fixed-by": "ADR 0021" }
           }
         },
         "records": {
-          "description": "The property of the answer that holds the list of records. For the json pattern, and only for it: a feature collection says where its records are.",
+          "description": "Where the records are in an answer. For the json pattern: the property that holds them. For the xml pattern: the name of the element that is one record. A feature collection says where its records are, so the other patterns have none. Nor has a source whose every answer is one record.",
+          "$ref": "#/$defs/field"
+        },
+        "root": {
+          "description": "For the xml pattern, and only for it: the name of the answer's outermost element. The records are its children. An answer whose outermost element has another name, such as a page of HTML, is not understood.",
           "$ref": "#/$defs/field"
         },
         "mapper": {
           "description": "The named mapper that prepares each record (ADR 0022): one function for this source, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
-          "enum": ["ca-travel-advice", "us-nifc-wildfires", "us-nws-river-gauges"],
+          "enum": ["ca-travel-advice", "uk-fcdo-travel-advice", "us-nifc-wildfires", "us-nws-river-gauges"],
           "x-fixed-by": "ADR 0022"
         },
         "name": {
@@ -466,21 +488,23 @@
       }
     },
     {
-      "description": "The json pattern does not say where an answer's records are, so the mapping does, and nothing is an empty list there. Every other pattern answers with a feature collection.",
+      "description": "The json and xml patterns do not say where an answer's records are, so the mapping does, and nothing is no record there. An answer that is one record has no list to name, and is never nothing. Every other pattern answers with a feature collection.",
       "if": {
         "required": ["mapping", "access"],
         "properties": {
           "access": {
             "required": ["adapter"],
-            "properties": { "adapter": { "const": "json", "x-fixed-by": "ADR 0022" } }
+            "properties": { "adapter": { "enum": ["json", "xml"], "x-fixed-by": "ADR 0022" } }
           }
         }
       },
       "then": {
         "properties": {
           "mapping": {
-            "required": ["records"],
-            "properties": { "nothing": { "const": "no-records", "x-fixed-by": "ADR 0022" } }
+            "properties": { "nothing": { "enum": ["no-records", "never"], "x-fixed-by": "ADR 0022" } },
+            "if": { "required": ["nothing"], "properties": { "nothing": { "const": "never", "x-fixed-by": "ADR 0022" } } },
+            "then": { "properties": { "records": false } },
+            "else": { "required": ["records"] }
           }
         }
       },
@@ -491,6 +515,34 @@
           }
         }
       }
+    },
+    {
+      "description": "An answer in XML is understood only by its outermost element, so the mapping names it. No other pattern has one.",
+      "if": {
+        "required": ["mapping", "access"],
+        "properties": {
+          "access": {
+            "required": ["adapter"],
+            "properties": { "adapter": { "const": "xml", "x-fixed-by": "ADR 0022" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mapping": { "required": ["root"], "properties": { "nothing": { "const": "no-records", "x-fixed-by": "ADR 0022" } } }
+        }
+      },
+      "else": { "properties": { "mapping": { "properties": { "root": false } } } }
+    },
+    {
+      "description": "A record placed by the source's whole coverage needs a coverage that can be drawn: a list of countries, each with an outline kept in sources/shapes.",
+      "if": {
+        "required": ["mapping"],
+        "properties": {
+          "mapping": { "required": ["area"], "properties": { "area": { "const": "coverage", "x-fixed-by": "ADR 0021" } } }
+        }
+      },
+      "then": { "properties": { "coverage": { "type": "object", "required": ["countries"] } } }
     },
     {
       "description": "A source with a mapping has an adapter that reads it, so it has the parameters of its requests too.",
@@ -527,13 +579,13 @@
       "properties": { "field": { "$ref": "#/$defs/field" } }
     },
     "time_from_field": {
-      "description": "A time of a finding, read from a field in one of a fixed list of formats (ADR 0022). epoch-ms: a number of milliseconds since 1970 in UTC. rfc3339: text such as 2026-12-11T14:30:00Z, with its offset from UTC. A record with nothing there has no such time. A format joins the list with the first source that needs it.",
+      "description": "A time of a finding, read from a field in one of a fixed list of formats (ADR 0022). epoch-ms: a number of milliseconds since 1970 in UTC. rfc3339: text such as 2026-12-11T14:30:00Z, with its offset from UTC. utc-slashes: text such as 2026/12/11 14:30, which its source says is in UTC. A record with nothing there has no such time. A format joins the list with the first source that needs it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["field", "time"],
       "properties": {
         "field": { "$ref": "#/$defs/field" },
-        "time": { "enum": ["epoch-ms", "rfc3339"], "x-fixed-by": "ADR 0022" }
+        "time": { "enum": ["epoch-ms", "rfc3339", "utc-slashes"], "x-fixed-by": "ADR 0022" }
       }
     },
     "level": {

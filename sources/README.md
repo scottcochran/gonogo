@@ -129,10 +129,13 @@ limits:
 | `box` | The names of the four parameters that carry the box around the envelope, in degrees |
 | `window` | The names of the two parameters that carry the start and the end of the time asked about |
 | `page` | For a source that answers in pages: `size`, the number of records one request asks for |
+| `countries` | For a source asked by country: `list`, the code list in [`shapes/`](shapes/README.md) that holds the source's own names for countries |
 
 **A source asked by box names the box, unless its pattern does.** The schema refuses `area: box` without `box`, and `box` under any other `area`. A feature service (`arcgis`) takes the box in a parameter the protocol names, so its entry has no `box`.
 
 **A feature service answers in pages.** Its entry gives the page size and fixes `where`, `outFields` and `orderByFields`: pages are only stable in a fixed order. The adapter asks each layer until the service says there is no more. An answer whose last page was not reached is not an answer.
+
+**A source asked by country is asked once for each country the envelope touches.** The request is the address, and then the source's name for the country as one more part of it. Every page asked for must arrive, or the source is not reached. An envelope that touches no country in the list is not asked about, and that is not reached either: nothing was said. The schema refuses `area: countries` without `countries`, and `countries` under any other `area`.
 
 **A fixed parameter narrows what is asked for, and so what can be found.** `minmagnitude` leaves out the smaller earthquakes. A comment above it says why.
 
@@ -179,16 +182,17 @@ A part is filled in one of four ways.
 
 | Field | Holds |
 | --- | --- |
-| `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` pattern: the list of records is there, and empty |
-| `area` | How a record is placed. `geometry`: by the outline or the point the record carries. `country`: by the outline kept in [`shapes/`](shapes/README.md) for the country the record names |
-| `code` | For `area: country`: the field that holds the country's code, and the code list the source uses |
-| `records` | For the `json` pattern only: the property of the answer that holds the list of records |
+| `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` and `xml` patterns: the records are looked for where the mapping says, and there are none. `never`, for the `json` pattern: each answer is one record, and the source has one for every place it is asked about |
+| `area` | How a record is placed. `geometry`: by the outline or the point the record carries. `country`: by the outline kept in [`shapes/`](shapes/README.md) for the country the record names. `coverage`: by the whole of the source's coverage, which must list countries |
+| `code` | For `area: country`: the field that holds the country's code, and the code list the source uses. `iso-3166-1-alpha-2`, or `gov-uk-names`: the United Kingdom's own names |
+| `records` | For the `json` pattern: the property of the answer that holds the list of records. For the `xml` pattern: the name of the element that is one record. Left out where `nothing` is `never` |
+| `root` | For the `xml` pattern only: the name of the answer's outermost element. The records are its children |
 | `mapper` | The named mapper that prepares each record first. Optional |
 | `name` | The field that names the place. Optional |
 | `kind`, `domain`, `category`, `response` | A fixed value from the vocabulary |
 | `severity`, `urgency`, `certainty` | A fixed level, or a field with a table or with bands |
 | `headline`, `link` | The fields that hold them. A record without either is not a finding, and the answer is refused. `link` is left out for a source whose records have no page of their own: each finding then links to the source's `link` |
-| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. `rfc3339`: text with its offset, such as `2026-12-11T14:30:00Z`. Each is optional |
+| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. `rfc3339`: text with its offset, such as `2026-12-11T14:30:00Z`. `utc-slashes`: text such as `2026/12/11 14:30`, which the source says is in UTC. Each is optional |
 
 **A field is the name of one property of the record.** It is not a path or a pattern.
 
@@ -198,8 +202,14 @@ A part is filled in one of four ways.
 | --- | --- |
 | `us-nifc-wildfires` | Its two layers name the same facts differently, and neither gives a fire words or a page of its own |
 | `us-nws-river-gauges` | The flood category is inside other fields, and the position is two numbers |
+| `ca-travel-advice` | The words, the page and the time are inside other fields, and the level is a number and a flag |
+| `uk-fcdo-travel-advice` | The place's name is inside other fields, the page is a path, and the level is a list of warnings |
 
 **A record that names a country is placed by its outline.** The outlines are in [`shapes/`](shapes/README.md), from Natural Earth. A record whose code has no outline cannot be placed, and the source is not reached. So a test requires every code in a recording to have one.
+
+**A record of XML has plain fields too.** Each attribute of the record's element is a field, and so is the text of each child that holds text and no element. A child that holds elements, such as a list of locations, is no field. The document is read by a parser that refuses entities and anything outside the document ([0023](../docs/adr/0023-fetched-text-is-untrusted-data.md)). An answer whose outermost element has another name, such as a page of HTML, is not understood.
+
+**A statement about the whole country is placed by the source's coverage.** With `area: coverage`, each record's area is every outline the coverage lists, as one. The schema refuses it for a coverage that does not list countries.
 
 **A source that answers with everything has the rest set aside.** A source with `area: none` is sent no area. The adapter keeps the records whose area shares a point with the envelope, and counts the others. An answer that is whole and has none left is the source saying there is nothing there.
 
@@ -276,7 +286,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**Four sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
+**Six sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
 
 | Source | Adapter | Tested on |
 | --- | --- | --- |
@@ -284,8 +294,16 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | `us-nws-river-gauges` | `json` | A recording |
 | `us-nifc-wildfires` | `arcgis`, two layers, in pages | A response written by hand: its licence does not allow a recording |
 | `ca-travel-advice` | `json`, every country in one file, each placed by its outline | A recording |
+| `uk-fcdo-travel-advice` | `json`, one page for each country the envelope touches | Three recordings: no warning, a warning about parts, a warning about the whole country |
+| `us-dhs-ntas` | `xml`, every advisory in one file, each placed by the whole coverage | A response written by hand: its licence does not allow a recording, and no advisory was in force |
 
 **Canada's file flags a region with advice of its own, and says no more.** It gives neither the region nor its level. A country with the flag is put one level above its number. That was 63 of 230 countries on 2026-12-11.
+
+**The United Kingdom warns about parts of a country, and does not say which.** A page lists its warnings: against all travel or all but essential travel, to the whole country or to parts. A warning about parts is put one level below the same warning for the whole country. The entry has a row for each list of warnings expected; another list is `Unknown`.
+
+**The United Kingdom's advice covers fewer places than the outlines.** It has 226 pages. Nineteen outlines have no page of their own: home, the Crown Dependencies, and places such as Puerto Rico, Greenland and Svalbard that the advice for another country may speak of. Nobody has read each page to see, so the entry leaves them out of its coverage.
+
+**Nobody has seen a terrorism advisory arrive.** The feed held none on 2026-12-11, as it usually does. The entry's mapping is from the Department's description of the feed. The Department publishes two types, and a type that is neither is `Unknown`.
 
 **Most river gauges say nothing about flooding.** Of the 19 gauges recorded around Minneapolis, 10 have no flood stage defined and 2 had no current reading. Each is a finding of `Unknown` severity, which leaves a plan near it unsettled.
 
@@ -293,14 +311,13 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hurricane source waits for a storm.** `us-nhc-outlooks` held no storm when it was asked, so no record of one has been seen.
 
-**The other 17 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+**The other 15 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
 
 | To come | With |
 | --- | --- |
-| The `xml` adapter | The first feed source |
-| The parameters that carry a point, or the codes of states and countries | The first source asked that way |
-| Ways to place a record other than its own geometry or its country: a forecast zone, a state, the source's whole coverage | The first source that needs each |
-| A code list other than ISO 3166-1 alpha-2, such as the United Kingdom's own names for countries | The first source that uses one |
+| The parameters that carry a point, or the codes of states, or a country's code in a parameter | The first source asked that way |
+| Ways to place a record other than its own geometry, its country or the source's coverage: a forecast zone, a state | The first source that needs each. The weather alerts need the first: most name forecast zones and draw nothing |
+| Names with a namespace in XML, and records deeper than the outermost element | The first feed that has them |
 | Pages for a pattern other than `arcgis`, and a span of time for `arcgis` | The first source that needs one |
 | A river gauge's forecast category | A change to its mapper |
 

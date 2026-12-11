@@ -46,6 +46,8 @@ MAPPING = FieldMap(
     records=None,
     mapper=None,
     code=None,
+    code_list=None,
+    root=None,
 )
 
 RECORD: dict[str, Any] = {
@@ -251,3 +253,41 @@ def test_a_time_with_no_offset_or_not_in_that_form_is_not_understood(written: An
 
 def test_a_written_time_the_record_does_not_give_is_left_out() -> None:
     assert "effective" not in mapped(WRITTEN, time=None).parts
+
+
+SLASHES = dataclasses.replace(MAPPING, effective=TimeField(field="time", format="utc-slashes"))
+
+
+@pytest.mark.parametrize(
+    ("written", "effective"),
+    [
+        ("2026/12/11 14:30", "2026-12-11T14:30:00Z"),
+        (" 2026/12/11 14:30\n", "2026-12-11T14:30:00Z"),
+        ("2027/01/01 00:00", "2027-01-01T00:00:00Z"),
+    ],
+)
+def test_a_time_written_with_slashes_is_already_in_utc(written: str, effective: str) -> None:
+    """The source says so. Nothing in the text does."""
+    assert mapped(SLASHES, time=written).parts["effective"] == effective
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "2026-12-11T14:30:00Z",
+        "2026/12/11",
+        "2026/13/01 00:00",
+        "2026/12/11 24:00",
+        "11/12/2026 14:30",
+        "",
+        20261211,
+        True,
+    ],
+)
+def test_a_time_not_written_with_slashes_is_not_understood(written: Any) -> None:
+    with pytest.raises(NotUnderstood, match="a record's time is not a time"):
+        mapped(SLASHES, time=written)
+
+
+def test_a_time_with_slashes_the_record_does_not_give_is_left_out() -> None:
+    assert "effective" not in mapped(SLASHES, time=None).parts

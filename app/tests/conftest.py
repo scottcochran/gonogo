@@ -48,8 +48,10 @@ def registry(repository: Path, source_schema: Path) -> Registry:
 
 @pytest.fixture(scope="session")
 def outlines(repository: Path) -> Outlines:
-    """The outlines of the countries, as committed (ADR 0021)."""
-    return load_outlines(repository / "sources" / "shapes" / "countries.geojson")
+    """The outlines of the countries, and the code lists that name them,
+    as committed (ADR 0021)."""
+    shapes = repository / "sources" / "shapes"
+    return load_outlines(shapes / "countries.geojson", {"gov-uk-names": shapes / "gov-uk-names.yaml"})
 
 
 @pytest.fixture(scope="session")

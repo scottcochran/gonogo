@@ -10,8 +10,13 @@ owner:
 tier: 2
 domains: [advisories]
 facilities: []
+# The United Kingdom's advice is about abroad. It has no page for home, for
+# the Crown Dependencies, or for a place that is part of another country and
+# drawn apart here, such as Puerto Rico, Greenland and Svalbard. The advice
+# for the country may speak of such a place. Nobody has read each page to
+# see, so each is left out: a plan there is not covered by this source.
 coverage:
-  world_except: [GB]
+  world_except: [GB, GG, IM, JE, AS, AX, CC, CX, FO, GL, GU, HM, MP, NF, PR, SJ, TF, VA, VI]
 max_age_hours: 24
 link_only: false
 licence:
@@ -22,16 +27,60 @@ licence:
   attribution: Contains public sector information licensed under the Open Government Licence v3.0.
   conditions:
     - Do not suggest official status, or that the United Kingdom's government endorses the app.
-# The address lists every country. A country's advice, with its level, is a
-# second request, to the address the list gives for it.
+# Each place has a page of its own: the address, then the United Kingdom's
+# name for the place, such as .../foreign-travel-advice/mexico. The names
+# are in sources/shapes/gov-uk-names.yaml. The address alone lists every
+# page, and gives no level, so it is not asked.
 access:
   adapter: json
   addresses:
     - https://www.gov.uk/api/content/foreign-travel-advice
   hosts: [www.gov.uk]
   area: countries
+  query:
+    countries: {list: gov-uk-names}
 limits:
   stated: true
   requests: 10
   seconds: 1
   page: https://content-api.publishing.service.gov.uk/reference.html#rate-limiting
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# A page gives a list of warnings: none, or one or more of four. The Office
+# advises against all travel, or against all but essential travel, and to
+# the whole country or to parts of it. The mapper writes the list as one
+# value. A list not seen before has no row, and is Unknown.
+#
+# A warning about parts of a country does not say which parts, as Canada's
+# flag does not. So it is put one level below the same warning for the whole
+# country: somewhere in it the advice is that strong.
+#
+# A page is one record, the whole answer, and every place has one. So this
+# source never reports nothing.
+mapping:
+  nothing: never
+  area: country
+  code: {field: slug, list: gov-uk-names}
+  mapper: uk-fcdo-travel-advice
+  name: {field: name}
+  kind: {value: advisory}
+  domain: {value: advisories}
+  category: {value: Safety}
+  severity:
+    field: level
+    table:
+      "none": Minor
+      avoid_all_but_essential_travel_to_parts: Moderate
+      avoid_all_travel_to_parts: Severe
+      avoid_all_but_essential_travel_to_parts+avoid_all_travel_to_parts: Severe
+      avoid_all_but_essential_travel_to_whole_country: Severe
+      avoid_all_but_essential_travel_to_whole_country+avoid_all_travel_to_parts: Extreme
+      avoid_all_travel_to_whole_country: Extreme
+  # The advice is in force now. It is a government's judgement, not a report
+  # of something seen.
+  urgency: {value: Immediate}
+  certainty: {value: Likely}
+  response: {value: Monitor}
+  headline: {field: headline}
+  link: {field: link}
+  issued: {field: updated, time: rfc3339}

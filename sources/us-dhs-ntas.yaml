@@ -23,12 +23,52 @@ licence:
   store: true
   redistribute: false
   attribution: U.S. Department of Homeland Security
-# One file holds every advisory in force.
+# One file holds every advisory in force, whole. The Department publishes
+# two files: this one, and one that only points to a further file for each
+# advisory. Both were asked on 2026-12-11 and both held no advisory, as they
+# usually do. So no advisory has been seen: what one looks like is from the
+# Department's description of the feed, at
+# https://www.dhs.gov/ntas-api-documentation.
 access:
   adapter: xml
   addresses:
-    - https://www.dhs.gov/ntas/1.1/alerts.xml
+    - https://www.dhs.gov/ntas/1.1/feed.xml
   hosts: [www.dhs.gov]
   area: none
+  # Nothing is sent with the request: the address is all of it.
+  query: {}
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# The Department's two types: an elevated threat is a credible threat, and
+# an imminent threat is credible, specific and impending. A type that is
+# neither has no row, and is Unknown.
+#
+# An advisory is about the whole country, so its area is the source's whole
+# coverage. It lists locations in words, and they are not read.
+mapping:
+  nothing: no-records
+  area: coverage
+  root: alerts
+  records: alert
+  kind: {value: advisory}
+  domain: {value: security}
+  category: {value: Security}
+  severity:
+    field: type
+    table:
+      Elevated Threat: Severe
+      Imminent Threat: Extreme
+  urgency:
+    field: type
+    table:
+      Elevated Threat: Expected
+      Imminent Threat: Immediate
+  certainty: {value: Likely}
+  response: {value: Monitor}
+  headline: {field: summary}
+  # The Department's own account of the advisory, as a document.
+  link: {field: link}
+  effective: {field: start, time: utc-slashes}
+  expires: {field: end, time: utc-slashes}
