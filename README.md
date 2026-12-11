@@ -42,6 +42,7 @@ The inside of one mirror flow, and the rules that keep the mesh from looping, ar
 - [docs/credentials.md](docs/credentials.md): how people, kubectl, CI and workloads sign in to each cloud, and where credentials live.
 - [docs/cost-estimate.md](docs/cost-estimate.md): what the clusters cost per hour and per month, and how to tear them down.
 - [CLAUDE.md](CLAUDE.md): conventions for working in this repository.
+- [SECURITY.md](SECURITY.md): how to report a security or safety problem in private.
 
 ## Licence
 
