@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:finding:v1",
+  "$id": "urn:gonogo:schema:finding:v1",
   "title": "Finding",
   "description": "One thing a source said, in one shape, with levels from the Common Alerting Protocol (ADR 0019). Policy compares findings; it can only compare what is written the same way. A finding outside the envelope is dropped and counted, so it never takes this shape (ADR 0017). The schema sets no limit on the length of a source's own words: a finding must not be lost because its headline is long.",
   "type": "object",
@@ -12,7 +12,7 @@
   "properties": {
     "id": {
       "description": "Names the finding within one briefing, so a condition or a sentence of the summary can cite it.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/id"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/id"
     },
     "source": {
       "description": "Who said it.",
@@ -20,7 +20,7 @@
       "additionalProperties": false,
       "required": ["id", "tier"],
       "properties": {
-        "id": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/source_id" },
+        "id": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
         "tier": {
           "description": "The source's authority, 1 the highest (ADR 0021).",
           "enum": [1, 2, 3, 4],
@@ -71,33 +71,33 @@
       "additionalProperties": false,
       "required": ["geometry"],
       "properties": {
-        "name": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text" },
-        "geometry": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/geometry" }
+        "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
+        "geometry": { "$ref": "urn:gonogo:schema:common:v1#/$defs/geometry" }
       }
     },
     "issued": {
       "description": "When the source issued it, if it says.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "effective": {
       "description": "When it takes effect, if the source says.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "expires": {
       "description": "When it ends, if the source says. A finding with no expiry is current.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "fetched": {
       "description": "When this cloud retrieved it. A cached result keeps its first time (ADR 0022).",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/time"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "headline": {
       "description": "The source's own words.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
     },
     "link": {
       "description": "The source's page for it.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/link"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/link"
     },
     "evidence": {
       "description": "The raw response this was read from (ADR 0022).",
@@ -105,7 +105,7 @@
       "additionalProperties": false,
       "required": ["sha256", "location"],
       "properties": {
-        "sha256": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/sha256" },
+        "sha256": { "$ref": "urn:gonogo:schema:common:v1#/$defs/sha256" },
         "location": {
           "description": "Where the raw response is kept, in this cloud's evidence store.",
           "type": "string",
@@ -120,7 +120,7 @@
     },
     "quote": {
       "description": "The exact source text an extracted finding relies on.",
-      "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/text"
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
     },
     "relation": {
       "description": "on-plan: its area and period meet the plan itself. in-margin: they meet only the widened envelope (ADR 0017).",
@@ -184,7 +184,7 @@
         "properties": { "method": { "const": "extracted", "x-vocabulary": "vocabulary.methods" } }
       },
       "then": { "required": ["quote"] },
-      "else": { "properties": { "quote": { "$ref": "urn:langchain-cloud:schema:common:v1#/$defs/absent" } } }
+      "else": { "properties": { "quote": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } } }
     },
     "baseline_rule": {
       "description": "A baseline says what happened in past years, not what is happening now. Its certainty is Possible at most (ADR 0025). Unknown is refused with the rest: it has no place in the order, so it is not at most anything (ADR 0019).",

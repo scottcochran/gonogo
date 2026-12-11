@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:langchain-cloud:schema:source",
+  "$id": "urn:gonogo:schema:source",
   "title": "Source",
   "description": "One source in the registry: one file in sources/ (ADR 0021). scripts/build-registry.py checks every file against this schema and writes the policy bundle's copy from them. A source that is asked has its licence read and its coverage declared. A field arrives here in the change that first uses it: access, limits and mapping join with the adapters (ADR 0022).",
   "type": "object",

@@ -25,7 +25,7 @@ Copy the structure. Do not copy the workload spec.
 | Layers | `bootstrap/<cloud>`, `modules/<cloud>`, `stacks/<cloud>`, one root and one state per cloud |
 | State | S3 with `use_lockfile = true`; GCS; `azurerm` with `storage_use_azuread = true`. The state store has `prevent_destroy`. Bucket names come from a gitignored `backend.hcl`, with a committed `backend.hcl.example` |
 | Accounts and Regions | The same AWS project, GCP project and Azure subscription as multi-cloud. AWS `us-east-2`, GCP `us-east5`, Azure the location of its resource group |
-| Naming | Every resource prefixed `langchain-cloud`, so it cannot collide with multi-cloud's `multi-cloud` prefix. Tags or labels `project`, `managed-by = "opentofu"`, `layer` |
+| Naming | Every resource prefixed `gonogo`, so it cannot collide with multi-cloud's `multi-cloud` prefix. Tags or labels `project`, `managed-by = "opentofu"`, `layer` |
 | CI | `check.yml` (format, validate, test, schema, shellcheck) and `plan.yml` (matrix over the three clouds, OIDC into read-only identities). No apply from CI |
 | Human access | Browser SSO only. Credentials selected through `.env`, loaded by direnv |
 | Scripts | `scripts/check.sh` as the one entry point for checks. Bash 3.2 compatible |

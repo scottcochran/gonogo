@@ -95,12 +95,12 @@ GCP's limit on 2026-12-09 was capacity, not quota: us-east5 had no E2 or N2 mach
 
 ## Budgets
 
-Each cloud has a `langchain-cloud-monthly` budget, created by `scripts/set-budget.sh <cloud> <usd>`. They live outside OpenTofu, like the Azure resource group, so they survive teardown and keep counting across rebuilds. multi-cloud shares the accounts and has its own budgets, so each one counts only this project's spend, as far as the cloud allows:
+Each cloud has a `gonogo-monthly` budget, created by `scripts/set-budget.sh <cloud> <usd>`. They live outside OpenTofu, like the Azure resource group, so they survive teardown and keep counting across rebuilds. multi-cloud shares the accounts and has its own budgets, so each one counts only this project's spend, as far as the cloud allows:
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
 | Lives on | The account (the Budgets API answers only in us-east-1) | The billing account | The subscription |
-| Counts | Services `Amazon Elastic Container Service for Kubernetes`, `Amazon Elastic Compute Cloud - Compute`, `EC2 - Other` (NAT gateway, EBS) and `Amazon Elastic Load Balancing`. The first three were checked against Cost Explorer on 2026-12-10; check the last once phase 3 creates a load balancer | This project, label `project=langchain-cloud` | Resource groups `langchain-cloud-sandbox` and `langchain-cloud-sandbox-aks-nodes` |
+| Counts | Services `Amazon Elastic Container Service for Kubernetes`, `Amazon Elastic Compute Cloud - Compute`, `EC2 - Other` (NAT gateway, EBS) and `Amazon Elastic Load Balancing`. The first three were checked against Cost Explorer on 2026-12-10; check the last once phase 3 creates a load balancer | This project, label `project=gonogo` | Resource groups `gonogo-sandbox` and `gonogo-sandbox-aks-nodes` |
 | Misses | Public IPv4 addresses and ECR, which bill under services multi-cloud also uses | Costs with no label, such as Cloud NAT | Nothing this project creates |
 | Why not a tag filter | The account is linked to an AWS-managed payer and cannot activate cost allocation tags | Labels need no activation | AKS does not tag what Kubernetes creates for it |
 | Credits | Excluded, so the Free Plan's credits do not hide spend | Excluded | None |
@@ -116,9 +116,9 @@ multi-cloud's own budgets, `multi-cloud-monthly` on AWS and Azure and `multi-clo
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
-| Command | `tofu destroy` | `tofu destroy` | `az group delete -n langchain-cloud-sandbox` |
+| Command | `tofu destroy` | `tofu destroy` | `az group delete -n gonogo-sandbox` |
 | Blocks it | `prevent_destroy` on the state bucket and the Elastic IP | `prevent_destroy` on the state bucket and the reserved address | Nothing; deleting the group removes everything, including the AKS node group |
-| Comes back after | Nothing | The WIF pool ID `langchain-cloud-github` stays reserved for 30 days; a rebuild within that time fails | Key Vault stays soft-deleted for 7 days; the provider recovers it on the next apply |
+| Comes back after | Nothing | The WIF pool ID `gonogo-github` stays reserved for 30 days; a rebuild within that time fails | Key Vault stays soft-deleted for 7 days; the provider recovers it on the next apply |
 
 For a short trial:
 

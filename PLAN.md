@@ -18,8 +18,8 @@ Status snapshot, 2026-12-10:
 
 - Phase 0 is done: the ADRs and the repository skeleton.
 - Phase 1 is done: the three `bootstrap/<cloud>` layers were applied and verified, then torn down.
-- Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)).
-- ADRs 0001 to 0007 and 0015 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
+- Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)). They carry the project's old name, `langchain-cloud`, and are removed by hand ([0042](docs/adr/0042-the-project-is-named-gonogo.md)).
+- ADRs 0001 to 0007, 0015 and 0042 are Accepted; 0008 to 0014 are Proposed and are to be confirmed before their phase.
 - ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7, and 0021, 0022, 0023 and 0025 for phase 8, after each candidate source had been asked once. The rest are Proposed, and are to be confirmed before their phase.
 - Phase 7 is done: the contracts and the policy exist, offline, and `scripts/check.sh` tests them with no cloud credentials. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). All seven decision points exist ([policy/](policy/README.md), [docs/policy.md](docs/policy.md)): admission, the prompt, the source plan, sufficiency, the emergency plan check, the verdict and release, each with its schemas, golden cases and tables. Every cell of every table has a test, and a completeness check fails when one does not. The values in the tables, the wording of the fixed text and the wording of the prompts are provisional. The two responder profiles are held.
 - Phase 8 is under way. The four source ADRs are accepted. `sources/` holds the registry, one file per source, and the policy bundle's copy is generated from it ([sources](sources/README.md)). The first catalogue is set: 30 sources, 23 asked and 7 link-only, each asked source with its coverage and a licence reading dated 2026-12-10. The requirement tables name them. The app's Python project exists ([app](app/README.md)), checked by the App step of `scripts/check.sh`: a formatter, a linter, a type checker in strict mode and the tests. It follows the Python 3.13 and uv of [0009](docs/adr/0009-langgraph-app-shape.md), which is still Proposed. Its first module reads the registry and refuses one with any fault. The finding schema has the finding that is not yet placed, and holds a baseline to `Possible` at most. Nothing is fetched yet, and no graph or web code exists.
@@ -29,7 +29,7 @@ Status snapshot, 2026-12-10:
 | Decision | Choice | ADR |
 | --- | --- | --- |
 | Decision records | ADRs in `docs/adr/`, superseded rather than edited | [0001](docs/adr/0001-record-architecture-decisions.md) |
-| Structure | multi-cloud's OpenTofu layers, state, CI and naming, prefix `langchain-cloud` | [0002](docs/adr/0002-follow-the-multi-cloud-structure.md) |
+| Structure | multi-cloud's OpenTofu layers, state, CI and naming, prefix `gonogo` | [0002](docs/adr/0002-follow-the-multi-cloud-structure.md) |
 | Runtime | EKS, GKE Standard and AKS; supersedes multi-cloud's runtime decision for this project | [0003](docs/adr/0003-run-on-managed-kubernetes-in-each-cloud.md) |
 | GCP Region | `us-east1`, after GKE stockouts in `us-east5`; Vertex AI stays on the `global` endpoint | [0015](docs/adr/0015-gcp-in-us-east1.md) |
 | Kafka | Strimzi in KRaft mode in each cluster, 3 dual-role nodes, mTLS, no auto-created topics | [0004](docs/adr/0004-kafka-per-cloud-with-strimzi-kraft.md) |
@@ -69,6 +69,7 @@ Status snapshot, 2026-12-10:
 | Privacy | Plans, locations and transcripts stay in the home cloud; shared events carry no user content | [0039](docs/adr/0039-privacy-and-retention.md) |
 | Evaluation | Policy table tests, geometry tests, recorded scenarios, a model suite and interface checks | [0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md) |
 | Licence | Apache-2.0 for code and configuration, CC BY 4.0 for documentation and diagrams; `NOTICE` sorts them | [0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md) |
+| Name | `gonogo`, one spelling: the resource prefix, the schema identifiers and the policy root. It was `langchain-cloud` | [0042](docs/adr/0042-the-project-is-named-gonogo.md) |
 
 ## Risks and how to handle them
 
@@ -80,7 +81,7 @@ Status snapshot, 2026-12-10:
 | **A mirror loop or a multi-hop chain.** | Topic class prefixes enforced by schema, and a fixed full-match filter. A phase 3 test checks that no `<alias>.<alias>.shared.*` topic ever appears. |
 | **Duplicate events.** | At-least-once is assumed everywhere; consumers deduplicate by event id ([0008](docs/adr/0008-event-envelope-cloudevents-json.md)). |
 | **AWS single-Region rule.** The AWS project is limited to `us-east-2`. | Everything on AWS is in `us-east-2`. Bedrock cross-Region inference profiles are an open question ([0011](docs/adr/0011-model-access-claude-per-cloud.md)). |
-| **Shared accounts with multi-cloud.** | Every resource carries the `langchain-cloud` prefix and `project` tag or label; inventory and teardown filter on it. |
+| **Shared accounts with multi-cloud.** | Every resource carries the `gonogo` prefix and `project` tag or label; inventory and teardown filter on it. |
 | **Three Kubernetes upgrade schedules.** | Pin versions; upgrade one cloud at a time, AWS first. |
 | **Advice that touches safety.** A wrong "go" can cost a life. | Policy decides the verdict, not the model. The default is "insufficient information". The app never says "safe" ([0016](docs/adr/0016-the-application-plan-risk-briefings.md), [0030](docs/adr/0030-verdict-thresholds.md)). Every change is held to recorded scenarios ([0040](docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). |
 | **Public, anonymous use spends the budget.** | Quotas in policy and a daily model-token stop per cloud ([0034](docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). |
@@ -118,7 +119,8 @@ Phases 7 to 12 build the advisory application. Phases 7 to 9 need nothing deploy
 - Where metrics and traces are stored and viewed ([0014](docs/adr/0014-observability-baseline.md)).
 - Whether event payloads carry full agent outputs or references to object storage ([0008](docs/adr/0008-event-envelope-cloudevents-json.md)).
 - Whether to share code with multi-cloud or keep copying ([0002](docs/adr/0002-follow-the-multi-cloud-structure.md)).
-- The licence, and whether the repository keeps its name if it is made public ([0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md)). Confirm before the repository is made public.
+- The licence ([0041](docs/adr/0041-licence-apache-2-and-cc-by-4.md)). Confirm before the repository is made public.
+- The name, `gonogo`, is decided ([0042](docs/adr/0042-the-project-is-named-gonogo.md)). Still to do by hand: rename the GitHub repository and the local directory, remove the three old budgets and the old Workload Identity pool, and run `scripts/set-budget.sh` again in each cloud. A search of the trademark registers is open, with how the name is written for a person.
 
 For the advisory application:
 

@@ -11,7 +11,7 @@
 #   1. Copy policy/bundle to a staging directory, without *_test.rego.
 #   2. Hash it: one line per file, "<sha256 of the bytes>  <path>", paths in
 #      byte order; the digest is the SHA-256 of those lines.
-#   3. Write the digest into the staged data, at data.langchain_cloud.build.
+#   3. Write the digest into the staged data, at data.gonogo.build.
 #   4. opa build, with the allowed built-ins only and the digest as the
 #      bundle's revision.
 #   5. Read the bundle back: no test file inside, and the revision and the
@@ -75,8 +75,8 @@ if [ "$digest" != "$again" ]; then
   exit 1
 fi
 
-mkdir -p "$work/stage/langchain_cloud/build"
-printf '{"digest": "sha256:%s"}\n' "$digest" >"$work/stage/langchain_cloud/build/data.json"
+mkdir -p "$work/stage/gonogo/build"
+printf '{"digest": "sha256:%s"}\n' "$digest" >"$work/stage/gonogo/build/data.json"
 
 "$opa" build --bundle "$work/stage" \
   --capabilities policy/capabilities.json \
@@ -107,12 +107,12 @@ data = json.loads(data_bytes)
 problems = []
 if manifest.get("revision") != want:
     problems.append(f"manifest revision is {manifest.get('revision')}, not {want}")
-if manifest.get("roots") != ["langchain_cloud"]:
+if manifest.get("roots") != ["gonogo"]:
     problems.append(f"manifest roots are {manifest.get('roots')}")
 if manifest.get("rego_version") != 1:
     problems.append(f"manifest rego_version is {manifest.get('rego_version')}")
-if data.get("langchain_cloud", {}).get("build", {}).get("digest") != want:
-    problems.append("data.langchain_cloud.build.digest does not match")
+if data.get("gonogo", {}).get("build", {}).get("digest") != want:
+    problems.append("data.gonogo.build.digest does not match")
 if problems:
     sys.exit("built bundle: " + "; ".join(problems))
 

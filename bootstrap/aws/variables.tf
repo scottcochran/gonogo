@@ -7,7 +7,7 @@ variable "region" {
 variable "name" {
   description = "Prefix for resource names. Shares the account with multi-cloud, whose prefix is multi-cloud."
   type        = string
-  default     = "langchain-cloud"
+  default     = "gonogo"
 }
 
 variable "vpc_cidr" {

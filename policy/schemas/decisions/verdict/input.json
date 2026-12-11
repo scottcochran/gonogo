@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Verdict: input",
-  "description": "What the app sends to data.langchain_cloud.verdict.decision (ADR 0030). The verdict reads the sufficiency and emergency decisions inside policy, so this is every fact those two are sent, and the findings. Facts only: no earlier decision is passed in.",
+  "description": "What the app sends to data.gonogo.verdict.decision (ADR 0030). The verdict reads the sufficiency and emergency decisions inside policy, so this is every fact those two are sent, and the findings. Facts only: no earlier decision is passed in.",
   "type": "object",
   "additionalProperties": false,
   "required": [

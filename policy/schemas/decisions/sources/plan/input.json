@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Source plan: input",
-  "description": "What the app sends to data.langchain_cloud.sources.plan.decision (ADR 0029). Facts only. The app sends each decision point the facts its schema declares, and nothing else: a rule that reads any other field does not compile.",
+  "description": "What the app sends to data.gonogo.sources.plan.decision (ADR 0029). Facts only. The app sends each decision point the facts its schema declares, and nothing else: a rule that reads any other field does not compile.",
   "type": "object",
   "additionalProperties": false,
   "required": ["now", "profile", "envelope"],

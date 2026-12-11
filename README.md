@@ -1,6 +1,8 @@
-# langchain-cloud
+# gonogo
 
-One LangGraph multi-agent application, deployed the same way to AWS, Google Cloud and Azure. Each cloud has its own Kafka cluster. A three-way MirrorMaker 2 mesh copies the shared topics between them, so every cloud sees what the agents in every cloud did.
+A go/no-go planning aid: it takes a plan, asks government and NGO sources about the destination and the way in and out, and returns a risk briefing with a verdict set by policy ([0016](docs/adr/0016-the-application-plan-risk-briefings.md)). The name is that call ([0042](docs/adr/0042-the-project-is-named-gonogo.md)).
+
+It is one LangGraph multi-agent application, deployed the same way to AWS, Google Cloud and Azure. Each cloud has its own Kafka cluster. A three-way MirrorMaker 2 mesh copies the shared topics between them, so every cloud sees what the agents in every cloud did.
 
 It follows the structure of the sibling project `../multi-cloud` (OpenTofu per cloud, plan-only CI, manual applies), and replaces its serverless runtime with Kubernetes so that Kafka and the agents can run the same way everywhere.
 

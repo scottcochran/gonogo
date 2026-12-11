@@ -184,7 +184,7 @@ resource "aws_eks_node_group" "this" {
   }
 
   labels = {
-    "langchain-cloud/pool" = startswith(each.key, "kafka") ? "kafka" : each.key
+    "gonogo/pool" = startswith(each.key, "kafka") ? "kafka" : each.key
   }
 
   dynamic "taint" {

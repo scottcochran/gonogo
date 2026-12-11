@@ -90,7 +90,7 @@ resource "google_artifact_registry_repository" "this" {
   repository_id = var.name
   location      = var.region
   format        = "DOCKER"
-  description   = "Container images for langchain-cloud"
+  description   = "Container images for gonogo"
 
   docker_config {
     immutable_tags = true

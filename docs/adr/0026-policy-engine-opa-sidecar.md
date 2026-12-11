@@ -19,17 +19,17 @@ Three facts about OPA shape the design:
 
 **OPA runs as a sidecar in every `api` and `worker` pod,** listening on localhost only. The image is the upstream `openpolicyagent/opa`, pinned in `platform/versions.yaml` ([0013](0013-delivery-one-image-one-chart-manual-helm.md)). It loads one bundle from disk ([0027](0027-policy-bundle-as-a-second-image.md)). The same file pins the OPA and Regal command-line versions that `scripts/check.sh` and CI use, so policy is tested on the version that serves it.
 
-**The app asks at seven fixed points.** Each is one Rego package with one documented input and one output document, with a JSON Schema in `policy/schemas/`. The app queries one rule in each: `data.langchain_cloud.<package>.decision`. Each package names its input schema, so `opa check` rejects a rule that reads a field the schema does not have.
+**The app asks at seven fixed points.** Each is one Rego package with one documented input and one output document, with a JSON Schema in `policy/schemas/`. The app queries one rule in each: `data.gonogo.<package>.decision`. Each package names its input schema, so `opa check` rejects a rule that reads a field the schema does not have.
 
 | Point | Package | Decides |
 | --- | --- | --- |
-| Admission | `langchain_cloud.admission` | Whether a request is taken: quotas, scope, size, the emergency check. Returns the profile's limits and margins ([0017](0017-plan-model-and-assessment-envelope.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)) |
-| Prompt | `langchain_cloud.prompt` | The prompt for a role and profile ([0028](0028-prompts-and-guardrails-as-policy.md)) |
-| Source plan | `langchain_cloud.sources.plan` | Which sources to ask, and how each is required ([0029](0029-source-requirements-policy.md)) |
-| Sufficiency | `langchain_cloud.sources.sufficiency` | Whether each domain has enough |
-| Emergency plan | `langchain_cloud.emergency` | What the plan must contain, whether it does, and whether every way out is lost ([0031](0031-emergency-planning-policy.md)) |
-| Verdict | `langchain_cloud.verdict` | The class, the conditions and the time the verdict expires ([0030](0030-verdict-thresholds.md)) |
-| Release | `langchain_cloud.release` | Whether a briefing may be shown ([0028](0028-prompts-and-guardrails-as-policy.md)) |
+| Admission | `gonogo.admission` | Whether a request is taken: quotas, scope, size, the emergency check. Returns the profile's limits and margins ([0017](0017-plan-model-and-assessment-envelope.md), [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)) |
+| Prompt | `gonogo.prompt` | The prompt for a role and profile ([0028](0028-prompts-and-guardrails-as-policy.md)) |
+| Source plan | `gonogo.sources.plan` | Which sources to ask, and how each is required ([0029](0029-source-requirements-policy.md)) |
+| Sufficiency | `gonogo.sources.sufficiency` | Whether each domain has enough |
+| Emergency plan | `gonogo.emergency` | What the plan must contain, whether it does, and whether every way out is lost ([0031](0031-emergency-planning-policy.md)) |
+| Verdict | `gonogo.verdict` | The class, the conditions and the time the verdict expires ([0030](0030-verdict-thresholds.md)) |
+| Release | `gonogo.release` | Whether a briefing may be shown ([0028](0028-prompts-and-guardrails-as-policy.md)) |
 
 **Admission is asked up to three times in a run,** because it first runs before the plan exists. It is one package with one input schema, and the input says which stage is being asked.
 

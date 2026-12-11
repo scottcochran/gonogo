@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Verdict: decision",
-  "description": "The answer of data.langchain_cloud.verdict.decision (ADR 0030). The class, the rules that produced it, and all the evidence whatever the class: what blocks, what is short and every condition. The app copies these into the briefing's verdict, valid_until beside it, and the notices into the briefing (ADR 0020).",
+  "description": "The answer of data.gonogo.verdict.decision (ADR 0030). The class, the rules that produced it, and all the evidence whatever the class: what blocks, what is short and every condition. The app copies these into the briefing's verdict, valid_until beside it, and the notices into the briefing (ADR 0020).",
   "type": "object",
   "additionalProperties": false,
   "required": ["class", "rules", "blockers", "shortfalls", "conditions"],

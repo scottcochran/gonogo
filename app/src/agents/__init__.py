@@ -1,4 +1,4 @@
-"""agents: the langchain-cloud application.
+"""agents: the gonogo application.
 
 It turns a plan into a risk briefing (ADR 0016). One image, built from app/,
 runs it as the api or as the worker (ADR 0009).

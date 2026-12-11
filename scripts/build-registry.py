@@ -45,8 +45,8 @@ from jsonschema import Draft202012Validator
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema" / "source.schema.json"
 SOURCES = ROOT / "sources"
-VOCABULARY = ROOT / "policy" / "bundle" / "langchain_cloud" / "vocabulary" / "data.yaml"
-REGISTRY = ROOT / "policy" / "bundle" / "langchain_cloud" / "registry" / "data.yaml"
+VOCABULARY = ROOT / "policy" / "bundle" / "gonogo" / "vocabulary" / "data.yaml"
+REGISTRY = ROOT / "policy" / "bundle" / "gonogo" / "registry" / "data.yaml"
 
 HEADER = """\
 # registry: the attributes of each source that policy reads (ADR 0027).

@@ -31,51 +31,51 @@ rules:
     external-reference:
       ignore:
         files:
-          - bundle/langchain_cloud/admission/admission.rego
-          - bundle/langchain_cloud/emergency/emergency.rego
-          - bundle/langchain_cloud/release/release.rego
-          - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
-          - bundle/langchain_cloud/verdict/verdict.rego
+          - bundle/gonogo/admission/admission.rego
+          - bundle/gonogo/emergency/emergency.rego
+          - bundle/gonogo/release/release.rego
+          - bundle/gonogo/sources/sufficiency/sufficiency.rego
+          - bundle/gonogo/verdict/verdict.rego
   imports:
     # Regal resolves references against Rego files. The policy's tables are
     # data.yaml files, which it does not read, so each data root is named
-    # here. A new data directory under bundle/langchain_cloud adds a line to
+    # here. A new data directory under bundle/gonogo adds a line to
     # both lists. The fixtures are a second bundle, policy/testdata.
     unresolved-import:
       except-imports:
-        - data.langchain_cloud.contract
-        - data.langchain_cloud.labels
-        - data.langchain_cloud.lead_time
-        - data.langchain_cloud.limits
-        - data.langchain_cloud.numbers
-        - data.langchain_cloud.profiles
-        - data.langchain_cloud.prompts
-        - data.langchain_cloud.registry
-        - data.langchain_cloud.scales
-        - data.langchain_cloud.text
-        - data.langchain_cloud.vocabulary
+        - data.gonogo.contract
+        - data.gonogo.labels
+        - data.gonogo.lead_time
+        - data.gonogo.limits
+        - data.gonogo.numbers
+        - data.gonogo.profiles
+        - data.gonogo.prompts
+        - data.gonogo.registry
+        - data.gonogo.scales
+        - data.gonogo.text
+        - data.gonogo.vocabulary
     unresolved-reference:
       except-paths:
-        - data.langchain_cloud.contract
-        - data.langchain_cloud.contract.**
-        - data.langchain_cloud.labels
-        - data.langchain_cloud.labels.**
-        - data.langchain_cloud.lead_time
-        - data.langchain_cloud.lead_time.**
-        - data.langchain_cloud.limits
-        - data.langchain_cloud.limits.**
-        - data.langchain_cloud.numbers
-        - data.langchain_cloud.numbers.**
-        - data.langchain_cloud.profiles
-        - data.langchain_cloud.profiles.**
-        - data.langchain_cloud.prompts
-        - data.langchain_cloud.prompts.**
-        - data.langchain_cloud.registry
-        - data.langchain_cloud.registry.**
-        - data.langchain_cloud.scales
-        - data.langchain_cloud.scales.**
-        - data.langchain_cloud.text
-        - data.langchain_cloud.text.**
-        - data.langchain_cloud.vocabulary
-        - data.langchain_cloud.vocabulary.**
+        - data.gonogo.contract
+        - data.gonogo.contract.**
+        - data.gonogo.labels
+        - data.gonogo.labels.**
+        - data.gonogo.lead_time
+        - data.gonogo.lead_time.**
+        - data.gonogo.limits
+        - data.gonogo.limits.**
+        - data.gonogo.numbers
+        - data.gonogo.numbers.**
+        - data.gonogo.profiles
+        - data.gonogo.profiles.**
+        - data.gonogo.prompts
+        - data.gonogo.prompts.**
+        - data.gonogo.registry
+        - data.gonogo.registry.**
+        - data.gonogo.scales
+        - data.gonogo.scales.**
+        - data.gonogo.text
+        - data.gonogo.text.**
+        - data.gonogo.vocabulary
+        - data.gonogo.vocabulary.**
         - data.fixtures.**

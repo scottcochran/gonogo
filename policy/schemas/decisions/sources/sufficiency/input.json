@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Sufficiency: input",
-  "description": "What the app sends to data.langchain_cloud.sources.sufficiency.decision (ADR 0029): the source plan's input, and the facts about each source asked. A source the plan named and this list leaves out counts as unreachable.",
+  "description": "What the app sends to data.gonogo.sources.sufficiency.decision (ADR 0029): the source plan's input, and the facts about each source asked. A source the plan named and this list leaves out counts as unreachable.",
   "type": "object",
   "additionalProperties": false,
   "required": ["now", "profile", "envelope", "sources"],

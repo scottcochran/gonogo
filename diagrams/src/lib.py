@@ -1,4 +1,4 @@
-"""Shared drawing library for the langchain-cloud diagrams.
+"""Shared drawing library for the gonogo diagrams.
 
 A trimmed port of the TOPAK family's library (../TOPAK/diagrams/topak/src/lib.py): the same theme tokens, text
 measurement, wrapping, cards, regions, arrows, tables and overlap check, without TOPAK's link registry and source
@@ -235,7 +235,7 @@ class Canvas:
     def _header(self):
         p = self.pad
         self.add(f'<text x="{p}" y="{p + 8}" font-family="{SANS}" font-size="13" letter-spacing="1.5" '
-                 f'font-weight="bold" {fill("faint")}>LANGCHAIN-CLOUD · {escape(self.ident)}</text>')
+                 f'font-weight="bold" {fill("faint")}>GONOGO · {escape(self.ident)}</text>')
         y = p + 44
         for ln in wrap(self.title, self.W - 2 * p, 30, bold=True):
             self.add(self._line(p, y, ln, 30, "ink", bold=True))
@@ -545,7 +545,7 @@ class Canvas:
         plain = lambda s: escape(re.sub(r"[*`]|\[\[[a-z]+\||\]\]", "", s))  # noqa: E731
         head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.W}" height="{H}" '
                 f'viewBox="0 0 {self.W} {H}" aria-labelledby="t d">\n'
-                f'<title id="t">langchain-cloud {escape(self.ident)}: {plain(self.title)}</title>\n'
+                f'<title id="t">gonogo {escape(self.ident)}: {plain(self.title)}</title>\n'
                 f'<desc id="d">{plain(self.subtitle)}</desc>\n'
                 f'<style>\n{_css()}\n</style>\n<defs>{markers}</defs>\n'
                 f'<rect width="{self.W}" height="{H}" {fill("page")}/>\n')

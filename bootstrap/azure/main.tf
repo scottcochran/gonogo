@@ -26,7 +26,7 @@ locals {
 
   # Storage accounts, registries and key vaults need globally unique names,
   # some with no hyphens. The suffix is stable for a subscription; the
-  # shortened prefix (langchainc) differs from multi-cloud's (multicloud).
+  # shortened prefix (gonogo) differs from multi-cloud's (multicloud).
   suffix = substr(sha1(data.azurerm_client_config.current.subscription_id), 0, 10)
   short  = substr(replace(var.name, "-", ""), 0, 10)
 }

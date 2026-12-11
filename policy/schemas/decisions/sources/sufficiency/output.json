@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Sufficiency: decision",
-  "description": "The answer of data.langchain_cloud.sources.sufficiency.decision (ADR 0029). The verdict reads it inside policy; the app reads it for the source ledger.",
+  "description": "The answer of data.gonogo.sources.sufficiency.decision (ADR 0029). The verdict reads it inside policy; the app reads it for the source ledger.",
   "type": "object",
   "additionalProperties": false,
   "required": ["sufficient", "rules", "domains", "sources", "relied_on"],

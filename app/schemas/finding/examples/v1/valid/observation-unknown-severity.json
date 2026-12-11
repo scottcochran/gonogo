@@ -23,7 +23,7 @@
   "link": "https://quakes.example/events/co2026abcd",
   "evidence": {
     "sha256": "9dd732461ab48a3e70b2572d75be41753a2207da5942f4fa0da4d713e6a341a1",
-    "location": "s3://langchain-cloud-evidence-aws/us-usgs-earthquakes/9dd732461ab48a3e70b2572d75be41753a2207da5942f4fa0da4d713e6a341a1.json"
+    "location": "s3://gonogo-evidence-aws/us-usgs-earthquakes/9dd732461ab48a3e70b2572d75be41753a2207da5942f4fa0da4d713e6a341a1.json"
   },
   "method": "mapped",
   "relation": "in-margin",

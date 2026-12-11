@@ -17,7 +17,7 @@ A schema registry (Confluent Schema Registry, Apicurio) is the usual way to mana
 | --- | --- |
 | `specversion` | `"1.0"` |
 | `id` | A UUIDv7, set by the producer. The deduplication key |
-| `source` | `"langchain-cloud/<cloud>/<service>"`, for example `langchain-cloud/aws/worker` |
+| `source` | `"gonogo/<cloud>/<service>"`, for example `gonogo/aws/worker` |
 | `type` | `"<domain>.<entity>.<event>.v<N>"`, for example `agent.run.completed.v1` |
 | `time` | RFC 3339, UTC |
 | `subject` | The thread id ([0010](0010-agent-state-per-cloud-checkpointer.md)) |

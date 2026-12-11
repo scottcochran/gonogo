@@ -34,7 +34,7 @@
   "link": "https://weather.example/alerts/flood-watch-0718",
   "evidence": {
     "sha256": "43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4",
-    "location": "s3://langchain-cloud-evidence-aws/us-nws-alerts/43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4.json"
+    "location": "s3://gonogo-evidence-aws/us-nws-alerts/43c8bf1091900a4f8fb89db36d92deadb79435f918f124d751e7bae5315cfac4.json"
   },
   "method": "mapped",
   "relation": "in-margin",

@@ -4,9 +4,9 @@
   "description": "The whole data document of the built policy bundle, as OPA merged it (ADR 0027). scripts/check.sh validates the built data against this, not the YAML files, so what is checked is what OPA will read. No extra keys are allowed at any level here: a new table must add its shape in the same change.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["langchain_cloud"],
+  "required": ["gonogo"],
   "properties": {
-    "langchain_cloud": {
+    "gonogo": {
       "type": "object",
       "additionalProperties": false,
       "required": [

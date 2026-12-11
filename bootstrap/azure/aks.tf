@@ -86,7 +86,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     temporary_name_for_rotation  = "systemtmp"
 
     node_labels = {
-      "langchain-cloud/pool" = "system"
+      "gonogo/pool" = "system"
     }
 
     upgrade_settings {
@@ -159,7 +159,7 @@ resource "azurerm_kubernetes_cluster_node_pool" "this" {
   node_taints           = each.value.taints
 
   node_labels = {
-    "langchain-cloud/pool" = startswith(each.key, "kafka") ? "kafka" : each.key
+    "gonogo/pool" = startswith(each.key, "kafka") ? "kafka" : each.key
   }
 
   upgrade_settings {
