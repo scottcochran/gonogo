@@ -247,35 +247,6 @@ def test_an_answer_with_no_features_is_the_source_saying_there_is_nothing(quakes
     )
 
 
-def test_every_value_in_every_recording_has_a_row(registry: Registry, recordings: Path) -> None:
-    """ADR 0022 requires it. A value with no row would be Unknown in a
-    briefing, and here it fails, naming the value."""
-    held = recorder.load_all(recordings)
-    assert held, "there is no recording"
-    for recording in held:
-        source = registry[recording.source]
-        assert source.mapping is not None, f"{source.id} has a recording and no mapping"
-        answer = ask(source, recorder.replay([recording]), *question_of(recording))
-        assert answer.reached, f"{recording.source}/{recording.name}: {answer.problem}"
-        assert answer.unknown == (), f"{recording.source}/{recording.name}"
-
-
-def question_of(recording: recorder.Recording) -> tuple[dict[str, Any], Window]:
-    """The envelope and the window a recording of the earthquakes was asked
-    with, read back from its parameters."""
-    asked = recording.parameters
-    west, south = float(asked["minlongitude"]), float(asked["minlatitude"])
-    east, north = float(asked["maxlongitude"]), float(asked["maxlatitude"])
-    ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
-
-    def time(text: str) -> datetime.datetime:
-        return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.UTC)
-
-    return {"type": "Polygon", "coordinates": [ring]}, Window(
-        start=time(asked["starttime"]), end=time(asked["endtime"])
-    )
-
-
 # What is not an answer. Each case is the recorded answer, or one feature of
 # it, with one thing wrong.
 

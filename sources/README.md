@@ -128,8 +128,11 @@ limits:
 | `fixed` | Parameters sent on every request, as text. A number is written in quotes |
 | `box` | The names of the four parameters that carry the box around the envelope, in degrees |
 | `window` | The names of the two parameters that carry the start and the end of the time asked about |
+| `page` | For a source that answers in pages: `size`, the number of records one request asks for |
 
-**A source asked by box names the box.** The schema refuses `area: box` without `box`, and `box` under any other `area`.
+**A source asked by box names the box, unless its pattern does.** The schema refuses `area: box` without `box`, and `box` under any other `area`. A feature service (`arcgis`) takes the box in a parameter the protocol names, so its entry has no `box`.
+
+**A feature service answers in pages.** Its entry gives the page size and fixes `where`, `outFields` and `orderByFields`: pages are only stable in a fixed order. The adapter asks each layer until the service says there is no more. An answer whose last page was not reached is not an answer.
 
 **A fixed parameter narrows what is asked for, and so what can be found.** `minmagnitude` leaves out the smaller earthquakes. A comment above it says why.
 
@@ -176,15 +179,26 @@ A part is filled in one of four ways.
 
 | Field | Holds |
 | --- | --- |
-| `nothing` | How the source says it has nothing. `no-features`: an answer that is whole and holds no record |
+| `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` pattern: the list of records is there, and empty |
 | `area` | How a record is placed. `geometry`: by the outline or the point the record carries |
+| `records` | For the `json` pattern only: the property of the answer that holds the list of records |
+| `mapper` | The named mapper that prepares each record first. Optional |
 | `name` | The field that names the place. Optional |
 | `kind`, `domain`, `category`, `response` | A fixed value from the vocabulary |
 | `severity`, `urgency`, `certainty` | A fixed level, or a field with a table or with bands |
-| `headline`, `link` | The fields that hold them. A record without either is not a finding, and the answer is refused |
-| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. Each is optional |
+| `headline`, `link` | The fields that hold them. A record without either is not a finding, and the answer is refused. `link` is left out for a source whose records have no page of their own: each finding then links to the source's `link` |
+| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. `rfc3339`: text with its offset, such as `2026-12-11T14:30:00Z`. Each is optional |
 
-**A field is the name of one property of the record.** It is not a path or a pattern. A source whose records need more gets a named mapper, one function, when one first does.
+**A field is the name of one property of the record.** It is not a path or a pattern.
+
+**A source whose records need more names a mapper.** A mapper is one function for one source, in [`app/src/agents/sources/mappers.py`](../app/src/agents/sources/mappers.py). It lays a record out as plain fields, and gives it a geometry where the record holds a position as two numbers. The rest of the mapping then names those fields. A mapper decides no level and leaves no record out: the tables and the bands stay here, where they are reviewed like policy.
+
+| Mapper | Why the source needs one |
+| --- | --- |
+| `us-nifc-wildfires` | Its two layers name the same facts differently, and neither gives a fire words or a page of its own |
+| `us-nws-river-gauges` | The flood category is inside other fields, and the position is two numbers |
+
+**A row may give `Unknown`.** A value the source uses to say it has nothing to say, such as a gauge with no flood stage, is written as a row to `Unknown`. That is the entry saying so, and is not counted as a value with no row.
 
 **A band holds every number below its bound that no earlier band took.** The bounds must rise. The last band may have no bound, and then takes every number left. A number in no band is `Unknown`.
 
@@ -257,17 +271,29 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**One source is read.** `us-usgs-earthquakes` has its parameters and its mapping, and the `geojson` adapter turns a recording of it into findings ([app](../app/README.md)). Its levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
+**Three sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app does not call a source outside the recorder: nothing in it asks one yet.
 
-**The other 20 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+| Source | Adapter | Tested on |
+| --- | --- | --- |
+| `us-usgs-earthquakes` | `geojson` | A recording |
+| `us-nws-river-gauges` | `json` | A recording |
+| `us-nifc-wildfires` | `arcgis`, two layers, in pages | A response written by hand: its licence does not allow a recording |
+
+**Most river gauges say nothing about flooding.** Of the 19 gauges recorded around Minneapolis, 10 have no flood stage defined and 2 had no current reading. Each is a finding of `Unknown` severity, which leaves a plan near it unsettled.
+
+**A third of wildfire incidents report no size.** On 2026-12-11 that was 186 of 538. Severity is by size, so each is `Unknown`. Two thirds of the incidents were prescribed fires.
+
+**The hurricane source waits for a storm.** `us-nhc-outlooks` held no storm when it was asked, so no record of one has been seen.
+
+**The other 18 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
 
 | To come | With |
 | --- | --- |
-| How a further page is asked for | The first source that answers in pages |
+| The `xml` adapter | The first feed source |
 | The parameters that carry a point, or the codes of states and countries | The first source asked that way |
 | Ways to place a record other than its own geometry: zone codes, a place name | The first source whose records carry no outline |
-| Ways to write a time other than `epoch-ms` | The first source that writes one |
-| A level filled from more than one field | A named mapper, with the first source that needs one |
+| Pages for a pattern other than `arcgis`, and a span of time for `arcgis` | The first source that needs one |
+| A river gauge's forecast category | A change to its mapper |
 
 ## Policy's copy is generated
 
@@ -288,7 +314,7 @@ The app reads every field, through [`app/src/agents/sources/registry.py`](../app
 
 1. Read the source's terms. Write or edit `sources/<id>.yaml`. Open it with a comment that says what the source is.
 2. Ask each address once, by hand, and write `access` and `limits`. Send nothing that names a person.
-3. When an adapter is to read it, write `query` and `mapping`, and record one answer that has records and one that has none ([app](../app/README.md#recordings)). Record only a source whose licence allows passing its results on.
+3. When an adapter is to read it, write `query` and `mapping`, and record one answer that has records and one that has none ([app](../app/README.md#recordings)). Record only a source whose licence allows passing its results on. For any other, write the two responses by hand in the same shape.
 4. Run `scripts/build-registry.py --write`.
 5. If the id, the tier, a domain, a facility, the maximum age or `link_only` changed, the policy tests will say what else must change: the second copy of the registry in `registry_test.rego`, and the requirement tables that name the source ([policy/](../policy/README.md)).
 6. Run `scripts/check.sh`.

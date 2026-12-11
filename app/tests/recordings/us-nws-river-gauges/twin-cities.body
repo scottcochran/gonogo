@@ -1,0 +1,764 @@
+{
+  "gauges": [
+    {
+      "lid": "AKAM5",
+      "name": "Mississippi River at Hwy 169 at Champlin",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.1916,
+      "longitude": -93.3944,
+      "pedts": {
+        "observed": "HGIRA",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 4.66,
+          "primaryUnit": "ft",
+          "secondary": 6.16,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T14:30:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "ANKM5",
+      "name": "Mississippi River at Hwy 610 in Brooklyn Park",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.1288,
+      "longitude": -93.2993,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 3.26,
+          "primaryUnit": "ft",
+          "secondary": 6.43,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T14:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "CHPM5",
+      "name": "Elm Creek (MN) at Champlin",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.1633,
+      "longitude": -93.4366,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFE"
+      },
+      "status": {
+        "observed": {
+          "primary": 3.62,
+          "primaryUnit": "ft",
+          "secondary": 0.0084,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "FSNM5",
+      "name": "Minnesota River at Fort Snelling State Park",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.87025801019855,
+      "longitude": -93.1924353426939,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": 687.89,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:15:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "GBDM5",
+      "name": "Minnehaha Creek below Gray's Bay Dam",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.9533,
+      "longitude": -93.4872,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": 925.9,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "HSTM5",
+      "name": "Mississippi River Below Lock and Dam 2 - Hastings",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.756944444444,
+      "longitude": -92.866111111111,
+      "pedts": {
+        "observed": "HTIRG",
+        "forecast": "HTIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 5.4,
+          "primaryUnit": "ft",
+          "secondary": 14.3,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T14:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "MHAM5",
+      "name": "Minnehaha Creek at Minneapolis / Hiawatha Ave.",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.915555555556,
+      "longitude": -93.2125,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFE"
+      },
+      "status": {
+        "observed": {
+          "primary": 12.08,
+          "primaryUnit": "ft",
+          "secondary": 0.0073,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "MSPM5",
+      "name": "Mississippi River at Fridley abv 37th Ave NE",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.0433,
+      "longitude": -93.2794,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 5.52,
+          "primaryUnit": "ft",
+          "secondary": 8.09,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T15:15:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "MTKM5",
+      "name": "Lake Minnetonka above Gray's Dam",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.9536,
+      "longitude": -93.488,
+      "pedts": {
+        "observed": "HPIRP",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": 928.28,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "PREW3",
+      "name": "Mississippi River at Prescott - Pool 3",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "WI",
+        "name": "Wisconsin"
+      },
+      "latitude": 44.745833333333,
+      "longitude": -92.8,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": "HGIFE"
+      },
+      "status": {
+        "observed": {
+          "primary": 25.76,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T14:15:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "PSCW3",
+      "name": "St. Croix River near Prescott",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "WI",
+        "name": "Wisconsin"
+      },
+      "latitude": 44.749166666667,
+      "longitude": -92.804444444444,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFE"
+      },
+      "status": {
+        "observed": {
+          "primary": 25.8,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T14:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "RCUM5",
+      "name": "Rice Creek below Old Hwy 8 in Mounds View",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.093333333333,
+      "longitude": -93.195,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": 6.16,
+          "primaryUnit": "ft",
+          "secondary": 0.0199,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T14:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "SAVM5",
+      "name": "Minnesota River at Savage",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.788,
+      "longitude": -93.3294,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 688.56,
+          "primaryUnit": "ft",
+          "secondary": 3.93,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "SGCM5",
+      "name": "Shingle Creek at Queen Ave N",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.05,
+      "longitude": -93.31,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "obs_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "SPAM5",
+      "name": "Mississippi River at St. Paul Ford Plant",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.915,
+      "longitude": -93.199444444444,
+      "pedts": {
+        "observed": "HPIRZ",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": 725.98,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T14:15:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "SSPM5",
+      "name": "Mississippi River at South St. Paul - Pool 2",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.8955,
+      "longitude": -93.0296,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": "HGIFE"
+      },
+      "status": {
+        "observed": {
+          "primary": 687.7,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "not_defined",
+          "validTime": "2026-12-11T15:30:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "STLM5",
+      "name": "St. Croix River at Stillwater",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 45.0561,
+      "longitude": -92.8041,
+      "pedts": {
+        "observed": "HGIRP",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 76.11,
+          "primaryUnit": "ft",
+          "secondary": -999,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T14:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "STPM5",
+      "name": "Mississippi River at St. Paul",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.9444,
+      "longitude": -93.0881,
+      "pedts": {
+        "observed": "HGIRG",
+        "forecast": "HGIFF"
+      },
+      "status": {
+        "observed": {
+          "primary": 3.84,
+          "primaryUnit": "ft",
+          "secondary": 14.8,
+          "secondaryUnit": "kcfs",
+          "floodCategory": "no_flooding",
+          "validTime": "2026-12-11T15:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "lid": "USAM5",
+      "name": "Mississippi River at Upper St. Anthony Falls",
+      "rfc": {
+        "abbreviation": "NCRFC",
+        "name": "North Central River Forecast Center"
+      },
+      "wfo": {
+        "abbreviation": "MPX",
+        "name": "Chanhassen"
+      },
+      "state": {
+        "abbreviation": "MN",
+        "name": "Minnesota"
+      },
+      "latitude": 44.980833333333,
+      "longitude": -93.257222222222,
+      "pedts": {
+        "observed": "HPIRG",
+        "forecast": ""
+      },
+      "status": {
+        "observed": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "obs_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        },
+        "forecast": {
+          "primary": -999,
+          "primaryUnit": "",
+          "secondary": -999,
+          "secondaryUnit": "",
+          "floodCategory": "fcst_not_current",
+          "validTime": "0001-01-01T00:00:00Z"
+        }
+      }
+    }
+  ]
+}

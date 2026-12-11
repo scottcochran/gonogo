@@ -131,6 +131,8 @@ class Query:
     fixed: Mapping[str, str]
     box: BoxNames | None
     window: WindowNames | None
+    # How many records one request asks for, of a source that answers in pages.
+    page_size: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,7 +216,13 @@ class FieldMap:
     how a record gets its area. The kind, domain, category and response are
     the same for every record. The three levels come from a value, a table or
     bands. The headline, the link and the area's name are fields of the
-    record, as they stand; the times are fields in a named format.
+    record, as they stand; the times are fields in a named format. A source
+    whose records have no page of their own has no link field, and each of
+    its findings links to the source's own link.
+
+    "records" names the property of an answer that holds its records, for the
+    json pattern. "mapper" names the function that prepares each record
+    first, for a source whose records need more than fields (mappers.py).
     """
 
     nothing: str
@@ -228,10 +236,12 @@ class FieldMap:
     certainty: Level
     response: str
     headline: str
-    link: str
+    link: str | None
     issued: TimeField | None
     effective: TimeField | None
     expires: TimeField | None
+    records: str | None
+    mapper: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -352,11 +362,12 @@ def _licence(value: Any) -> Licence | None:
 def _query(value: Any) -> Query | None:
     if value is None:
         return None
-    box, window = value.get("box"), value.get("window")
+    box, window, page = value.get("box"), value.get("window"), value.get("page")
     return Query(
         fixed=MappingProxyType(dict(value.get("fixed", {}))),
         box=BoxNames(west=box["west"], south=box["south"], east=box["east"], north=box["north"]) if box else None,
         window=WindowNames(start=window["start"], end=window["end"]) if window else None,
+        page_size=page["size"] if page else None,
     )
 
 
@@ -392,7 +403,7 @@ def _time(value: Any) -> TimeField | None:
 def _mapping(value: Any) -> FieldMap | None:
     if value is None:
         return None
-    name = value.get("name")
+    name, link = value.get("name"), value.get("link")
     return FieldMap(
         nothing=value["nothing"],
         area=value["area"],
@@ -405,10 +416,12 @@ def _mapping(value: Any) -> FieldMap | None:
         certainty=_level(value["certainty"]),
         response=value["response"]["value"],
         headline=value["headline"]["field"],
-        link=value["link"]["field"],
+        link=link["field"] if link else None,
         issued=_time(value.get("issued")),
         effective=_time(value.get("effective")),
         expires=_time(value.get("expires")),
+        records=value.get("records"),
+        mapper=value.get("mapper"),
     )
 
 

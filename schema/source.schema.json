@@ -208,7 +208,7 @@
               "additionalProperties": { "type": "string", "pattern": "^\\S+$", "maxLength": 120 }
             },
             "box": {
-              "description": "The names of the parameters that carry the box around the envelope, in degrees. Present when the source is asked by a box, and only then.",
+              "description": "The names of the parameters that carry the box around the envelope, in degrees. Present when the source is asked by a box and its pattern does not name the parameters itself. The arcgis pattern does.",
               "type": "object",
               "additionalProperties": false,
               "required": ["west", "south", "east", "north"],
@@ -217,6 +217,15 @@
                 "south": { "$ref": "#/$defs/parameter" },
                 "east": { "$ref": "#/$defs/parameter" },
                 "north": { "$ref": "#/$defs/parameter" }
+              }
+            },
+            "page": {
+              "description": "How many records are asked for in one request, by a source that answers in pages (ADR 0022). The adapter asks until the source says there are no more. An answer whose last page was not reached is not an answer.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["size"],
+              "properties": {
+                "size": { "type": "integer", "minimum": 1, "maximum": 2000 }
               }
             },
             "window": {
@@ -232,12 +241,29 @@
           }
         }
       },
-      "if": {
-        "required": ["area"],
-        "properties": { "area": { "const": "box", "x-fixed-by": "ADR 0022" } }
-      },
-      "then": { "properties": { "query": { "required": ["box"] } } },
-      "else": { "properties": { "query": { "properties": { "box": false } } } }
+      "allOf": [
+        {
+          "description": "A source asked by a box names the parameters that carry it, unless its pattern names them itself.",
+          "if": {
+            "required": ["area", "adapter"],
+            "properties": {
+              "area": { "const": "box", "x-fixed-by": "ADR 0022" },
+              "adapter": { "enum": ["geojson", "json", "xml"], "x-fixed-by": "ADR 0022" }
+            }
+          },
+          "then": { "properties": { "query": { "required": ["box"] } } },
+          "else": { "properties": { "query": { "properties": { "box": false } } } }
+        },
+        {
+          "description": "A feature service answers in pages, so its entry gives the size of one. No other pattern pages yet.",
+          "if": {
+            "required": ["adapter"],
+            "properties": { "adapter": { "const": "arcgis", "x-fixed-by": "ADR 0022" } }
+          },
+          "then": { "properties": { "query": { "required": ["page"] } } },
+          "else": { "properties": { "query": { "properties": { "page": false } } } }
+        }
+      ]
     },
     "limits": {
       "description": "The rate limit the source's owner states (ADR 0021). The app's own limiter for the source is set below it (ADR 0022).",
@@ -285,18 +311,27 @@
       "additionalProperties": false,
       "required": [
         "nothing", "area", "kind", "domain", "category", "severity", "urgency", "certainty", "response",
-        "headline", "link"
+        "headline"
       ],
       "properties": {
         "nothing": {
-          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty.",
-          "enum": ["no-features"],
+          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty. no-records: the list the mapping names as the records is there, and empty.",
+          "enum": ["no-features", "no-records"],
           "x-fixed-by": "ADR 0022"
         },
         "area": {
           "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. A way joins this list with the first source that needs it.",
           "enum": ["geometry"],
           "x-fixed-by": "ADR 0021"
+        },
+        "records": {
+          "description": "The property of the answer that holds the list of records. For the json pattern, and only for it: a feature collection says where its records are.",
+          "$ref": "#/$defs/field"
+        },
+        "mapper": {
+          "description": "The named mapper that prepares each record (ADR 0022): one function for this source, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
+          "enum": ["us-nifc-wildfires", "us-nws-river-gauges"],
+          "x-fixed-by": "ADR 0022"
         },
         "name": {
           "description": "The field that names the area, if one does. A record with nothing there has an area with no name.",
@@ -376,7 +411,7 @@
           "$ref": "#/$defs/from_field"
         },
         "link": {
-          "description": "The field that holds the source's page for the record. A record with nothing there is not understood.",
+          "description": "The field that holds the source's page for the record. A record with nothing there is not understood. Absent for a source whose records have no page of their own: each finding then links to the source's own link.",
           "$ref": "#/$defs/from_field"
         },
         "issued": { "$ref": "#/$defs/time_from_field" },
@@ -418,6 +453,33 @@
       }
     },
     {
+      "description": "The json pattern does not say where an answer's records are, so the mapping does, and nothing is an empty list there. Every other pattern answers with a feature collection.",
+      "if": {
+        "required": ["mapping", "access"],
+        "properties": {
+          "access": {
+            "required": ["adapter"],
+            "properties": { "adapter": { "const": "json", "x-fixed-by": "ADR 0022" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mapping": {
+            "required": ["records"],
+            "properties": { "nothing": { "const": "no-records", "x-fixed-by": "ADR 0022" } }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "mapping": {
+            "properties": { "records": false, "nothing": { "const": "no-features", "x-fixed-by": "ADR 0022" } }
+          }
+        }
+      }
+    },
+    {
       "description": "A source with a mapping has an adapter that reads it, so it has the parameters of its requests too.",
       "if": { "required": ["mapping"] },
       "then": { "properties": { "access": { "required": ["query"] } } }
@@ -452,13 +514,13 @@
       "properties": { "field": { "$ref": "#/$defs/field" } }
     },
     "time_from_field": {
-      "description": "A time of a finding, read from a field in one of a fixed list of formats (ADR 0022). epoch-ms: a number of milliseconds since 1970 in UTC. A record with nothing there has no such time. A format joins the list with the first source that needs it.",
+      "description": "A time of a finding, read from a field in one of a fixed list of formats (ADR 0022). epoch-ms: a number of milliseconds since 1970 in UTC. rfc3339: text such as 2026-12-11T14:30:00Z, with its offset from UTC. A record with nothing there has no such time. A format joins the list with the first source that needs it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["field", "time"],
       "properties": {
         "field": { "$ref": "#/$defs/field" },
-        "time": { "enum": ["epoch-ms"], "x-fixed-by": "ADR 0022" }
+        "time": { "enum": ["epoch-ms", "rfc3339"], "x-fixed-by": "ADR 0022" }
       }
     },
     "level": {

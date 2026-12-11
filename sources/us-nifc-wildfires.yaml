@@ -33,5 +33,53 @@ access:
     - https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0
   hosts: [services3.arcgis.com]
   area: box
+  # Every record that is current, with every field. A perimeter is an outline
+  # of tens of thousands of points, so the service is asked to simplify it to
+  # about a hundred metres: three perimeters as drawn were 2.5 MB, and all 45
+  # simplified were 0.2 MB. PROVISIONAL, like the bands below.
+  query:
+    fixed:
+      where: 1=1
+      outFields: "*"
+      orderByFields: OBJECTID
+      maxAllowableOffset: "0.001"
+      geometryPrecision: "4"
+    page:
+      size: 200
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# The two layers name the same facts differently, so a named mapper gives
+# both the same fields. A fire with a perimeter is in both layers, and is two
+# findings: one at a point and one with its outline.
+#
+# Severity is by size alone. On 2026-12-11, 186 of the 538 incidents reported
+# no size, and each is Unknown. 355 of the 538 were prescribed fires, which
+# are banded like any other. Every fire here is treated as burning now: the
+# layers hold what is current, and gave no fire as out or contained by date.
+# Neither layer gives a fire a page of its own, so a finding links to the
+# source's link.
+mapping:
+  nothing: no-features
+  area: geometry
+  mapper: us-nifc-wildfires
+  name: {field: place}
+  kind: {value: incident}
+  domain: {value: hazards}
+  category: {value: Fire}
+  severity:
+    field: acres
+    bands:
+      - {below: 100, is: Minor}
+      - {below: 1000, is: Moderate}
+      - {below: 10000, is: Severe}
+      - {is: Extreme}
+  urgency: {value: Immediate}
+  certainty: {value: Observed}
+  response: {value: Monitor}
+  headline: {field: headline}
+  # modified: when the record was last changed. discovered: when the fire was
+  # found.
+  issued: {field: modified, time: epoch-ms}
+  effective: {field: discovered, time: epoch-ms}

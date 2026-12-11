@@ -2,15 +2,28 @@
 
 The tests read the repository's own files: the registry in sources/, its
 schema, the schemas in app/schemas, the recordings beside the tests. These
-fixtures say where they are, so no test builds a path of its own.
+fixtures say where they are, so no test builds a path of its own. One more
+fixture, used by every test without asking, refuses any connection.
 """
 
+import socket
 from pathlib import Path
 
 import pytest
 
 from agents.sources.registry import Registry, load_registry
 from support import Checker
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test calls a source (ADR 0022). A test that opens a connection
+    fails, and says where to."""
+
+    def refuse(self: socket.socket, address: object) -> None:
+        raise AssertionError(f"a test opened a connection to {address!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
 
 
 @pytest.fixture(scope="session")
@@ -36,6 +49,13 @@ def registry(repository: Path, source_schema: Path) -> Registry:
 def recordings(repository: Path) -> Path:
     """Where the recorded responses are (ADR 0022)."""
     return repository / "app" / "tests" / "recordings"
+
+
+@pytest.fixture(scope="session")
+def fixtures(repository: Path) -> Path:
+    """Where the responses written by hand are: the same two files as a
+    recording, for a source whose licence does not allow one (ADR 0022)."""
+    return repository / "app" / "tests" / "fixtures"
 
 
 @pytest.fixture(scope="session")

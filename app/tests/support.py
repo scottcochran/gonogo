@@ -5,6 +5,8 @@ run         run one coroutine to its end.
 transport   a transport that answers every request with one function.
 access      a way of asking, for tests that need no registry.
 Checker     checks a document against one of the app's schemas.
+ask         ask one source through its adapter, with a transport for a source.
+box         a rectangle as the polygon an envelope would be.
 """
 
 import asyncio
@@ -18,7 +20,14 @@ import httpx
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-from agents.sources.registry import Access
+from agents.sources.adapters.choose import adapter_for
+from agents.sources.answer import Answer
+from agents.sources.client import Client
+from agents.sources.fetch import Fetcher
+from agents.sources.manners import Manners
+from agents.sources.question import Window
+from agents.sources.registry import Access, Source
+from agents.sources.stores import MemoryCache, MemoryEvidence
 
 START = datetime.datetime(2026, 12, 11, 12, 0, 0, tzinfo=datetime.UTC)
 
@@ -47,6 +56,46 @@ def run[T](work: Coroutine[Any, Any, T]) -> T:
 
 def transport(answer: Callable[[httpx.Request], httpx.Response]) -> httpx.MockTransport:
     return httpx.MockTransport(answer)
+
+
+def box(west: float, south: float, east: float, north: float) -> dict[str, Any]:
+    ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+    return {"type": "Polygon", "coordinates": [ring]}
+
+
+WEEK = Window(
+    start=datetime.datetime(2026, 12, 4, tzinfo=datetime.UTC), end=datetime.datetime(2026, 12, 11, tzinfo=datetime.UTC)
+)
+
+
+def ask(
+    source: Source,
+    answers: httpx.AsyncBaseTransport,
+    envelope: dict[str, Any],
+    window: Window = WEEK,
+    *,
+    manners: Manners | None = None,
+    time: FakeTime | None = None,
+) -> Answer:
+    """Ask one source about an envelope, through the adapter its entry
+    names, with new stores and a clock that starts at START."""
+    time = time or FakeTime()
+
+    async def work() -> Answer:
+        async with Client(
+            "ops@gonogo.example", transport=answers, manners=manners, clock=time.clock, sleep=time.sleep
+        ) as client:
+            fetcher = Fetcher(
+                client,
+                MemoryCache(),
+                MemoryEvidence("s3://gonogo-evidence-test"),
+                manners=manners,
+                clock=time.clock,
+                sleep=time.sleep,
+            )
+            return await adapter_for(source, fetcher).ask(source, envelope, window)
+
+    return run(work())
 
 
 def access(*hosts: str, key: str | None = None) -> Access:

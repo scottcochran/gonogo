@@ -3,6 +3,8 @@
 Every test answers from a function. Nothing here reaches the network.
 """
 
+import socket
+
 import httpx
 import pytest
 
@@ -193,3 +195,9 @@ def test_a_source_that_needs_a_key_is_not_asked_yet() -> None:
     counter = Counter(ok())
     assert refused(counter, key="TEST_API_KEY") == "waiting for a key: TEST_API_KEY"
     assert counter.asked == []
+
+
+def test_a_test_that_opens_a_real_connection_fails() -> None:
+    """The guard in conftest.py. The address is one that routes nowhere."""
+    with socket.socket() as plain, pytest.raises(AssertionError, match="a test opened a connection to"):
+        plain.connect(("192.0.2.1", 443))

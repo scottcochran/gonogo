@@ -31,5 +31,59 @@ access:
     - https://api.water.noaa.gov/nwps/v1/gauges
   hosts: [api.water.noaa.gov]
   area: box
+  query:
+    fixed:
+      srid: EPSG_4326
+    box:
+      west: bbox.xmin
+      south: bbox.ymin
+      east: bbox.xmax
+      north: bbox.ymax
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# A gauge's flood category is inside other fields and its position is two
+# numbers, so a named mapper lays them out. Only what is observed is read:
+# the forecast category is not, yet.
+#
+# The Weather Service's own words for a category: action is the stage at
+# which to prepare, minor is little or no damage, moderate is some flooding
+# of buildings and roads, major is extensive flooding. Each is put one level
+# below the next.
+#
+# Three categories say the gauge has nothing to say, and each is written
+# here as Unknown so that it is a row and not a guess. Of the 19 gauges
+# recorded around Minneapolis on 2026-12-11, 10 had no flood stage defined
+# and 2 had no current reading. Unknown leaves a plan near any of them
+# unsettled (PLAN.md, open decisions).
+#
+# Seen in an answer: no_flooding, not_defined, obs_not_current. The other
+# rows are the service's documented categories, and no answer has shown them
+# yet.
+mapping:
+  nothing: no-records
+  area: geometry
+  records: gauges
+  mapper: us-nws-river-gauges
+  name: {field: name}
+  kind: {value: observation}
+  domain: {value: hazards}
+  category: {value: Met}
+  severity:
+    field: category
+    table:
+      no_flooding: Minor
+      action: Minor
+      minor: Moderate
+      moderate: Severe
+      major: Extreme
+      not_defined: Unknown
+      obs_not_current: Unknown
+      out_of_service: Unknown
+  urgency: {value: Immediate}
+  certainty: {value: Observed}
+  response: {value: Monitor}
+  headline: {field: headline}
+  link: {field: link}
+  effective: {field: observed, time: rfc3339}

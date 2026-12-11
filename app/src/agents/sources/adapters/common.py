@@ -1,0 +1,174 @@
+"""common.py: what every adapter does the same way.
+
+An adapter knows one protocol: how its pattern is asked, and where the
+records are in an answer. The rest is here, once: how the entry's named
+parameters are filled, how a body is parsed, how one record becomes a
+candidate finding, and how the pages of an answer become the answer.
+
+One record becomes one candidate, in four steps: the named mapper prepares
+it, if the entry names one (mappers.py); the field map fills the parts
+(fieldmap.py); the resolver gives it an area (resolvers.py); and the source,
+the time and the evidence are written on it.
+
+Every record becomes a candidate or the whole answer fails. A record is
+never left out: the one left out might be the warning (ADR 0022).
+"""
+
+import datetime
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from agents.sources.answer import Answer
+from agents.sources.clock import stamp
+from agents.sources.fetch import Fetched
+from agents.sources.fieldmap import map_record
+from agents.sources.mappers import MAPPERS
+from agents.sources.question import Window, box_around
+from agents.sources.reached import NotUnderstood
+from agents.sources.registry import Access, FieldMap, Query, Source
+from agents.sources.resolvers import resolve
+
+
+@dataclass(frozen=True, slots=True)
+class Page:
+    """What one response gave: its candidates, each level a record could not
+    give, and whether the source says there is more to ask for."""
+
+    fetched: datetime.datetime
+    findings: tuple[Mapping[str, Any], ...]
+    unknown: tuple[str, ...]
+    more: bool
+
+
+def degrees(value: float) -> str:
+    """A number of degrees as a parameter: six decimal places at most, about
+    a tenth of a metre, and no exponent."""
+    text = f"{value:.6f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def entry(source: Source, adapter: str) -> tuple[Access, Query]:
+    """How a source of this pattern is asked. Raises ValueError if the entry
+    is not one the adapter reads: a fault in the registry or the caller, not
+    a failure of the source."""
+    access = source.access
+    if access is None or access.query is None or access.adapter != adapter:
+        raise ValueError(f"{source.id} is not a source the {adapter} adapter reads")
+    return access, access.query
+
+
+def mapping_of(source: Source) -> FieldMap:
+    if source.mapping is None:
+        raise ValueError(f"{source.id} has no mapping")
+    return source.mapping
+
+
+def named(source: Source, adapter: str, envelope: Mapping[str, Any], window: Window) -> tuple[str, dict[str, str]]:
+    """The one address and the parameters of a request whose box and span of
+    time go in parameters the entry names."""
+    access, query = entry(source, adapter)
+    if len(access.addresses) != 1:
+        raise ValueError(f"{source.id} has {len(access.addresses)} addresses; the {adapter} adapter asks one")
+    parameters = dict(query.fixed)
+    if access.area == "box":
+        if query.box is None:
+            raise ValueError(f"{source.id} is asked by a box and names no parameters for one")
+        box = box_around(envelope)
+        parameters[query.box.west] = degrees(box.west)
+        parameters[query.box.south] = degrees(box.south)
+        parameters[query.box.east] = degrees(box.east)
+        parameters[query.box.north] = degrees(box.north)
+    elif access.area != "none":
+        raise ValueError(f"{source.id} is asked by {access.area}; the {adapter} adapter cannot yet")
+    if query.window is not None:
+        parameters[query.window.start] = stamp(window.start)
+        parameters[query.window.end] = stamp(window.end)
+    return access.addresses[0], parameters
+
+
+def parsed(fetched: Fetched) -> Any:
+    """The body as JSON. A body that is not JSON is not an answer."""
+    try:
+        return json.loads(fetched.response.body)
+    except ValueError as error:
+        raise NotUnderstood(f"the body is not JSON: {error}") from error
+
+
+def features(body: Any) -> list[Any]:
+    """The features of a GeoJSON feature collection (RFC 7946)."""
+    if not isinstance(body, Mapping) or body.get("type") != "FeatureCollection":
+        raise NotUnderstood("the body is not a FeatureCollection")
+    listed = body.get("features")
+    if not isinstance(listed, list):
+        raise NotUnderstood("the FeatureCollection has no list of features")
+    return listed
+
+
+def of_features(listed: Iterable[Any], first: int = 1) -> Iterable[tuple[Mapping[str, Any], Any]]:
+    """Each feature as a record and its geometry."""
+    for number, feature in enumerate(listed, first):
+        if not isinstance(feature, Mapping) or not isinstance(feature.get("properties"), Mapping):
+            raise NotUnderstood(f"record {number} is not a feature with properties")
+        yield feature["properties"], feature.get("geometry")
+
+
+def page(
+    source: Source,
+    records: Iterable[tuple[Mapping[str, Any], Any]],
+    fetched: Fetched,
+    *,
+    first: int = 1,
+    more: bool = False,
+) -> Page:
+    """One response's records as candidates. `first` is the number of its
+    first record within the whole answer: it names each finding."""
+    mapping = mapping_of(source)
+    findings: list[Mapping[str, Any]] = []
+    unknown: list[str] = []
+    for number, (record, geometry) in enumerate(records, first):
+        if mapping.mapper is not None:
+            record, geometry = MAPPERS[mapping.mapper](record, geometry)
+        mapped = map_record(mapping, record)
+        area: dict[str, Any] = {"geometry": resolve(mapping.area, {"geometry": geometry})}
+        if mapped.name is not None:
+            area = {"name": mapped.name, **area}
+        findings.append(
+            {
+                # Names the finding within one briefing. A source's id is its
+                # own, so no two sources give the same.
+                "id": f"{source.id}-{number}",
+                "source": {"id": source.id, "tier": source.tier},
+                # A source whose records have no page of their own links to
+                # its own page.
+                "link": source.link,
+                **mapped.parts,
+                "area": area,
+                "fetched": stamp(fetched.response.fetched),
+                "evidence": {"sha256": fetched.evidence.sha256, "location": fetched.evidence.location},
+                "method": "mapped",
+            }
+        )
+        unknown.extend(mapped.unknown)
+    return Page(fetched=fetched.response.fetched, findings=tuple(findings), unknown=tuple(unknown), more=more)
+
+
+def answer(source: Source, pages: Sequence[Page]) -> Answer:
+    """Every page of an answer, as the answer. Its time is the oldest
+    page's: no part of it is newer than that."""
+    findings = tuple(finding for one in pages for finding in one.findings)
+    return Answer(
+        source=source.id,
+        reached=True,
+        fetched=min(one.fetched for one in pages),
+        findings=findings,
+        nothing=not findings,
+        unknown=tuple(missed for one in pages for missed in one.unknown),
+        problem=None,
+    )
+
+
+def problem(error: Exception) -> str:
+    """Why a source was not reached, for the log and the ledger."""
+    return f"{type(error).__name__}: {error}"

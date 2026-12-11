@@ -226,7 +226,11 @@ def test_a_source_that_is_read_says_what_its_parameters_are_called(registry: Reg
         assert source.access.query is not None, source.id
         assert source.mapping is not None, source.id
         assert source.mapping.domain in source.domains, source.id
-        assert (source.access.query.box is not None) == (source.access.area == "box"), source.id
+        # A feature service names the parameter for a box itself, and answers in pages.
+        named = source.access.area == "box" and source.access.adapter != "arcgis"
+        assert (source.access.query.box is not None) == named, source.id
+        assert (source.access.query.page_size is not None) == (source.access.adapter == "arcgis"), source.id
+        assert (source.mapping.records is not None) == (source.access.adapter == "json"), source.id
 
 
 def test_every_address_is_on_a_host_the_entry_lists(registry: Registry) -> None:
@@ -644,6 +648,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         fixed={"format": "geojson"},
         box=BoxNames(west="minlon", south="minlat", east="maxlon", north="maxlat"),
         window=WindowNames(start="from", end="to"),
+        page_size=None,
     )
     assert source.mapping == FieldMap(
         nothing="no-features",
@@ -666,6 +671,8 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         issued=TimeField(field="sent", format="epoch-ms"),
         effective=None,
         expires=TimeField(field="ends", format="epoch-ms"),
+        records=None,
+        mapper=None,
     )
 
 
@@ -681,7 +688,9 @@ def test_a_source_asked_about_no_area_names_no_box(tmp_path: Path, source_schema
     write(tmp_path, READ.replace("  area: box\n", "  area: none\n").replace(box, ""))
     access = load_registry(tmp_path, source_schema)["test-alerts"].access
     assert access is not None
-    assert access.query == Query(fixed={"format": "geojson"}, box=None, window=WindowNames(start="from", end="to"))
+    assert access.query == Query(
+        fixed={"format": "geojson"}, box=None, window=WindowNames(start="from", end="to"), page_size=None
+    )
 
 
 def test_the_parts_that_may_be_left_out_are_read_as_none(tmp_path: Path, source_schema: Path) -> None:
@@ -839,14 +848,32 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "    field: ends\n    time: epoch-ms\n",
             "    field: ends\n    time: rfc-822\n",
-            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms']",
+            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms', 'rfc3339']",
             id="a way of writing a time no adapter reads",
         ),
         pytest.param(
             "  nothing: no-features\n",
-            "  nothing: empty-body\n",
-            "test-alerts.yaml: /mapping/nothing: 'empty-body' is not one of ['no-features']",
-            id="a way of saying nothing that no adapter reads",
+            "  nothing: no-records\n",
+            "test-alerts.yaml: /mapping/nothing: 'no-features' was expected",
+            id="a way of saying nothing that is another pattern's",
+        ),
+        pytest.param(
+            "  area: geometry\n",
+            "  area: geometry\n  records: alerts\n",
+            "test-alerts.yaml: /mapping: False schema does not allow 'alerts'",
+            id="a list of records named for a feature collection",
+        ),
+        pytest.param(
+            "  area: geometry\n",
+            "  area: geometry\n  mapper: us-made-up\n",
+            "test-alerts.yaml: /mapping/mapper: 'us-made-up' is not one of",
+            id="a mapper that does not exist",
+        ),
+        pytest.param(
+            "    window:\n",
+            "    page:\n      size: 100\n    window:\n",
+            "test-alerts.yaml: /access/query: False schema does not allow {'size': 100}",
+            id="a page size for a pattern that does not page",
         ),
         pytest.param(
             "  area: geometry\n",
@@ -882,3 +909,101 @@ def test_a_link_only_source_cannot_be_read(tmp_path: Path, source_schema: Path) 
     needs_access, forbidden = refused(tmp_path, source_schema)
     assert needs_access == "test-notices.yaml: /: 'access' is a dependency of 'mapping'"
     assert forbidden.startswith("test-notices.yaml: /: False schema does not allow {'nothing': 'no-features'")
+
+
+# The other two patterns: a feature service, and JSON of the source's own shape.
+
+SERVICE = (
+    READ.replace("  adapter: geojson\n", "  adapter: arcgis\n")
+    .replace(QUERY[QUERY.index("    box:") :], "    page:\n      size: 200\n")
+    .replace("  link:\n    field: url\n", "")
+    .replace("  area: geometry\n", "  area: geometry\n  mapper: us-nifc-wildfires\n")
+)
+OWN_SHAPE = (
+    READ.replace("  adapter: geojson\n", "  adapter: json\n")
+    .replace("  nothing: no-features\n", "  nothing: no-records\n")
+    .replace("  area: geometry\n", "  area: geometry\n  records: alerts\n")
+    .replace("    time: epoch-ms\n  expires:", "    time: rfc3339\n  expires:")
+)
+
+
+def test_a_feature_service_gives_a_page_size_and_names_no_box(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, SERVICE)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.query == Query(fixed={"format": "geojson"}, box=None, window=None, page_size=200)
+    assert source.mapping is not None
+    assert (source.mapping.mapper, source.mapping.records) == ("us-nifc-wildfires", None)
+
+
+def test_a_mapping_with_no_field_for_the_link_has_none(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, SERVICE)
+    mapping = load_registry(tmp_path, source_schema)["test-alerts"].mapping
+    assert mapping is not None
+    assert mapping.link is None
+
+
+def test_json_of_the_sources_own_shape_names_its_list_of_records(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, OWN_SHAPE)
+    mapping = load_registry(tmp_path, source_schema)["test-alerts"].mapping
+    assert mapping is not None
+    assert (mapping.records, mapping.nothing, mapping.mapper) == ("alerts", "no-records", None)
+    assert mapping.issued == TimeField(field="sent", format="rfc3339")
+
+
+@pytest.mark.parametrize(
+    ("text", "old", "new", "problems"),
+    [
+        pytest.param(
+            SERVICE,
+            "    page:\n      size: 200\n",
+            "",
+            ["/access/query: 'page' is a required property"],
+            id="a feature service with no page size",
+        ),
+        pytest.param(
+            SERVICE,
+            "      size: 200\n",
+            "      size: 0\n",
+            ["/access/query/page/size: 0 is less than the minimum of 1"],
+            id="a page of no records",
+        ),
+        pytest.param(
+            SERVICE,
+            "    page:\n",
+            QUERY[QUERY.index("    box:") : QUERY.index("    window:")] + "    page:\n",
+            ["/access/query: False schema does not allow {'west': 'minlon'"],
+            id="a feature service with names for a box",
+        ),
+        pytest.param(
+            OWN_SHAPE,
+            "  records: alerts\n",
+            "",
+            ["/mapping: 'records' is a required property"],
+            id="json with no name for its list of records",
+        ),
+        pytest.param(
+            OWN_SHAPE,
+            "  nothing: no-records\n",
+            "  nothing: no-features\n",
+            ["/mapping/nothing: 'no-records' was expected"],
+            id="json that says nothing as a feature collection does",
+        ),
+        pytest.param(
+            OWN_SHAPE,
+            "  records: alerts\n",
+            "  records: data.alerts\n",
+            ["/mapping/records: 'data.alerts' does not match"],
+            id="a list of records inside another property",
+        ),
+    ],
+)
+def test_one_fault_in_another_pattern_refuses_the_registry(
+    tmp_path: Path, source_schema: Path, text: str, old: str, new: str, problems: list[str]
+) -> None:
+    assert text.count(old) == 1
+    (tmp_path / "test-alerts.yaml").write_text(text.replace(old, new), encoding="utf-8")
+    found = refused(tmp_path, source_schema)
+    assert len(found) == len(problems), found
+    for one, problem in zip(found, problems, strict=True):
+        assert one.startswith(f"test-alerts.yaml: {problem}"), one

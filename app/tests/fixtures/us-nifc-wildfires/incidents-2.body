@@ -1,0 +1,36 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1003,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -105.1,
+          38.05
+        ]
+      },
+      "properties": {
+        "OBJECTID": 1003,
+        "IncidentName": "Invented Ridge",
+        "IncidentTypeCategory": "WF",
+        "IncidentSize": 120500,
+        "DiscoveryAcres": 0.1,
+        "PercentContained": 96,
+        "IncidentShortDescription": "20 Miles SW from Nowhere, CO",
+        "FireDiscoveryDateTime": 1796774400000,
+        "ModifiedOnDateTime_dt": 1796947200000,
+        "POOState": "US-CO",
+        "FireOutDateTime": null,
+        "ContainmentDateTime": null
+      }
+    }
+  ]
+}

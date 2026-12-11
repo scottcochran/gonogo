@@ -75,6 +75,16 @@ class Fetcher:
         self._limiters: dict[str, Limiter] = {}
         self._breakers: dict[str, Breaker] = {}
 
+    @property
+    def manners(self) -> Manners:
+        """The numbers this fetcher keeps to, for an adapter that asks more
+        than once for one answer."""
+        return self._manners
+
+    @property
+    def clock(self) -> Clock:
+        return self._clock
+
     def _breaker(self, source: Source) -> Breaker:
         return self._breakers.setdefault(source.id, Breaker(self._manners, self._clock))
 

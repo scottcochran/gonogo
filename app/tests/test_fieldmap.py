@@ -43,6 +43,8 @@ MAPPING = FieldMap(
     issued=TimeField(field="updated", format="epoch-ms"),
     effective=TimeField(field="time", format="epoch-ms"),
     expires=None,
+    records=None,
+    mapper=None,
 )
 
 RECORD: dict[str, Any] = {
@@ -213,3 +215,38 @@ def test_a_mapping_that_names_no_field_for_the_name_gives_none() -> None:
 
 def test_a_time_is_cut_to_the_second() -> None:
     assert mapped(updated=1796778000999).parts["issued"] == "2026-12-09T01:00:00Z"
+
+
+# A link the mapping does not name, and a time written as text.
+
+
+def test_a_mapping_that_names_no_field_for_the_link_gives_none() -> None:
+    """The adapter then links the finding to the source's own link."""
+    parts = mapped(dataclasses.replace(MAPPING, link=None)).parts
+    assert "link" not in parts
+    assert parts["headline"] == RECORD["title"]
+
+
+WRITTEN = dataclasses.replace(MAPPING, effective=TimeField(field="time", format="rfc3339"))
+
+
+@pytest.mark.parametrize(
+    ("written", "effective"),
+    [
+        ("2026-12-11T14:30:00Z", "2026-12-11T14:30:00Z"),
+        ("2026-12-11T08:30:00-06:00", "2026-12-11T14:30:00Z"),
+        ("2026-12-11T14:30:00.987+00:00", "2026-12-11T14:30:00Z"),
+    ],
+)
+def test_a_time_written_with_its_offset_is_read_into_utc(written: str, effective: str) -> None:
+    assert mapped(WRITTEN, time=written).parts["effective"] == effective
+
+
+@pytest.mark.parametrize("written", ["2026-12-11T14:30:00", "2026-12-11", "this morning", "", 1796774400000, True])
+def test_a_time_with_no_offset_or_not_in_that_form_is_not_understood(written: Any) -> None:
+    with pytest.raises(NotUnderstood, match="a record's time is not a time"):
+        mapped(WRITTEN, time=written)
+
+
+def test_a_written_time_the_record_does_not_give_is_left_out() -> None:
+    assert "effective" not in mapped(WRITTEN, time=None).parts

@@ -43,8 +43,9 @@ UNKNOWN = "Unknown"
 class Mapped:
     """The parts of a finding one record gives, and each level it could not.
 
-    `parts` holds the kind, domain, category, response, the three levels, the
-    headline and the link, and whichever of the times the record has. `name`
+    `parts` holds the kind, domain, category, response, the three levels and
+    the headline, the link where the mapping names a field for it, and
+    whichever of the times the record has. `name`
     is the name of the area, if the record gives one.
     """
 
@@ -86,6 +87,8 @@ def _time(time: TimeField, record: Mapping[str, Any]) -> str | None:
     value = record.get(time.field)
     if value is None:
         return None
+    if time.format == "rfc3339":
+        return _written(time.field, value)
     if time.format != "epoch-ms":
         raise ValueError(f"no time format is named {time.format}")
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
@@ -95,6 +98,20 @@ def _time(time: TimeField, record: Mapping[str, Any]) -> str | None:
     except (OverflowError, OSError, ValueError) as error:
         raise NotUnderstood(f"a record's {time.field} is not a time: {value!r}") from error
     return stamp(moment)
+
+
+def _written(field: str, value: Any) -> str:
+    """A time written as text with its offset, such as 2026-12-11T14:30:00Z,
+    as the time in UTC. Text with no offset is not a time: it could be any."""
+    try:
+        if not isinstance(value, str) or "T" not in value:
+            raise ValueError
+        moment = datetime.datetime.fromisoformat(value)
+        if moment.tzinfo is None:
+            raise ValueError
+        return stamp(moment)
+    except (ValueError, OverflowError) as error:
+        raise NotUnderstood(f"a record's {field} is not a time: {value!r}") from error
 
 
 def map_record(mapping: FieldMap, record: Mapping[str, Any]) -> Mapped:
@@ -115,10 +132,11 @@ def map_record(mapping: FieldMap, record: Mapping[str, Any]) -> Mapped:
             unknown.append(f"{part}: {missed}")
 
     parts["headline"] = _text(mapping.headline, record)
-    link = _text(mapping.link, record)
-    if not link.startswith("https://") or any(character.isspace() for character in link):
-        raise NotUnderstood(f"a record's {mapping.link} is not an https address: {link!r}")
-    parts["link"] = link
+    if mapping.link is not None:
+        link = _text(mapping.link, record)
+        if not link.startswith("https://") or any(character.isspace() for character in link):
+            raise NotUnderstood(f"a record's {mapping.link} is not an https address: {link!r}")
+        parts["link"] = link
 
     for part in ("issued", "effective", "expires"):
         time: TimeField | None = getattr(mapping, part)
