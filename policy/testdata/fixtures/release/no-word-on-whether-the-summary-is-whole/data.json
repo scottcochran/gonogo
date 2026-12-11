@@ -1,0 +1,35 @@
+{
+  "input": {
+    "counts": {
+      "regenerations": 0
+    },
+    "checks": {
+      "briefing": {
+        "notices": true,
+        "emergency-plan": true,
+        "triggers": true,
+        "links": true
+      },
+      "summary": {
+        "verdict": true,
+        "cited": true,
+        "citations": true,
+        "links": true
+      }
+    },
+    "signals": {
+      "labels": {
+        "claims-safety": 0.05,
+        "unmarked-background": 0.1
+      },
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "withhold",
+    "rules": [
+      "release.default"
+    ],
+    "notices": []
+  }
+}

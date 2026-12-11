@@ -106,7 +106,7 @@ test_every_limit_is_tested_and_the_reverse if {
 }
 
 test_the_limits_table_has_exactly_these_parts if {
-	object.keys(limits) == {"request", "session", "address", "cloud", "run"}
+	object.keys(limits) == {"request", "session", "address", "cloud", "run", "summary"}
 }
 
 # ---- The labels (ADR 0028) ------------------------------------------------------------

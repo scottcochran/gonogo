@@ -1,0 +1,13 @@
+{
+  "input": {
+    "role": "narrate",
+    "profile": "holiday"
+  },
+  "decision": {
+    "ok": false,
+    "rules": [
+      "prompt.default"
+    ],
+    "parts": []
+  }
+}

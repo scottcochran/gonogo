@@ -1,0 +1,10 @@
+{
+  "input": {},
+  "decision": {
+    "ok": false,
+    "rules": [
+      "prompt.default"
+    ],
+    "parts": []
+  }
+}

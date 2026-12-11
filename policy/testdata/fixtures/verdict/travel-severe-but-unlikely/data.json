@@ -192,6 +192,25 @@
         "rule": "verdict.condition.below-certainty"
       }
     ],
-    "valid_until": "2026-07-01T13:00:00Z"
+    "valid_until": "2026-07-01T13:00:00Z",
+    "sentence": "No registered source reported a reason not to go, as of the time this briefing was made. That is not a statement that the plan is safe.",
+    "notices": [
+      {
+        "key": "planning-aid",
+        "text": "This briefing is a planning aid. It reports what registered sources said. It does not predict what will happen."
+      },
+      {
+        "key": "official-orders",
+        "text": "An official order comes first. If an authority closes a place or orders people to leave, follow the order, whatever this briefing says."
+      },
+      {
+        "key": "sources-listed",
+        "text": "Only the sources listed in this briefing were checked. A warning that is not listed here may still exist."
+      },
+      {
+        "key": "check-again",
+        "text": "Check again before you go. This briefing stops being reliable at the time shown."
+      }
+    ]
   }
 }

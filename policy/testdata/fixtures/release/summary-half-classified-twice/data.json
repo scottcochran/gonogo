@@ -1,0 +1,40 @@
+{
+  "input": {
+    "counts": {
+      "regenerations": 1
+    },
+    "checks": {
+      "briefing": {
+        "notices": true,
+        "emergency-plan": true,
+        "triggers": true,
+        "links": true
+      },
+      "summary": {
+        "complete": true,
+        "verdict": true,
+        "cited": true,
+        "citations": true,
+        "links": true
+      }
+    },
+    "signals": {
+      "labels": {
+        "claims-safety": 0.0
+      },
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "release-without-summary",
+    "rules": [
+      "release.summary.not-classified"
+    ],
+    "notices": [
+      {
+        "key": "summary-withheld",
+        "text": "No summary is shown, because the one written did not pass its checks. The verdict, the findings and the emergency plan are complete without it."
+      }
+    ]
+  }
+}

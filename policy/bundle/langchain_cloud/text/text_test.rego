@@ -54,3 +54,56 @@ test_each_refusal_sentence_is_as_expected[reason] if {
 	some reason, expected in expected_refusals
 	text.refusals[reason] == expected
 }
+
+# The sentence for each class of verdict (ADR 0020), written out a second
+# time. The verdict's tests read these, and not the table.
+expected_verdicts := {
+	# regal ignore:line-length
+	"proceed": "No registered source reported a reason not to go, as of the time this briefing was made. That is not a statement that the plan is safe.",
+	# regal ignore:line-length
+	"insufficient-information": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe.",
+	"do-not-proceed": "Not recommended. The reasons are listed below, each with its source.",
+}
+
+test_each_verdict_sentence_is_as_expected[class] if {
+	some class, expected in expected_verdicts
+	text.verdicts[class] == expected
+}
+
+# The standing notices, in the order they are shown.
+expected_notices := [
+	[
+		"planning-aid",
+		"This briefing is a planning aid. It reports what registered sources said. It does not predict what will happen.",
+	],
+	[
+		"official-orders",
+		# regal ignore:line-length
+		"An official order comes first. If an authority closes a place or orders people to leave, follow the order, whatever this briefing says.",
+	],
+	[
+		"sources-listed",
+		"Only the sources listed in this briefing were checked. A warning that is not listed here may still exist.",
+	],
+	["check-again", "Check again before you go. This briefing stops being reliable at the time shown."],
+]
+
+test_the_standing_notices_are_as_expected if {
+	[[entry.key, entry.text] | some entry in text.notices] == expected_notices
+}
+
+# What release adds to a briefing.
+expected_release := [[
+	"summary-withheld",
+	# regal ignore:line-length
+	"No summary is shown, because the one written did not pass its checks. The verdict, the findings and the emergency plan are complete without it.",
+]]
+
+test_the_release_sentences_are_as_expected if {
+	[[entry.key, entry.text] | some entry in text.release] == expected_release
+}
+
+test_no_two_notices_share_a_key if {
+	keys := {entry.key | some part in [text.notices, text.release]; some entry in part}
+	count(keys) == count(text.notices) + count(text.release)
+}

@@ -33,6 +33,7 @@ rules:
         files:
           - bundle/langchain_cloud/admission/admission.rego
           - bundle/langchain_cloud/emergency/emergency.rego
+          - bundle/langchain_cloud/release/release.rego
           - bundle/langchain_cloud/sources/sufficiency/sufficiency.rego
           - bundle/langchain_cloud/verdict/verdict.rego
   imports:
@@ -48,6 +49,7 @@ rules:
         - data.langchain_cloud.limits
         - data.langchain_cloud.numbers
         - data.langchain_cloud.profiles
+        - data.langchain_cloud.prompts
         - data.langchain_cloud.registry
         - data.langchain_cloud.scales
         - data.langchain_cloud.text
@@ -66,6 +68,8 @@ rules:
         - data.langchain_cloud.numbers.**
         - data.langchain_cloud.profiles
         - data.langchain_cloud.profiles.**
+        - data.langchain_cloud.prompts
+        - data.langchain_cloud.prompts.**
         - data.langchain_cloud.registry
         - data.langchain_cloud.registry.**
         - data.langchain_cloud.scales

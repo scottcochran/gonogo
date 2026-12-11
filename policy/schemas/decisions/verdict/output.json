@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Verdict: decision",
-  "description": "The answer of data.langchain_cloud.verdict.decision (ADR 0030). The class, the rules that produced it, and all the evidence whatever the class: what blocks, what is short and every condition. The app copies these into the briefing's verdict, and valid_until beside it (ADR 0020).",
+  "description": "The answer of data.langchain_cloud.verdict.decision (ADR 0030). The class, the rules that produced it, and all the evidence whatever the class: what blocks, what is short and every condition. The app copies these into the briefing's verdict, valid_until beside it, and the notices into the briefing (ADR 0020).",
   "type": "object",
   "additionalProperties": false,
   "required": ["class", "rules", "blockers", "shortfalls", "conditions"],
@@ -83,12 +83,33 @@
     "valid_until": {
       "description": "When the verdict expires: the earliest of the first expiry among the current findings, the time a source relied on stops being fresh, and the time of the decision plus the profile's cap (ADR 0020).",
       "$ref": "#/$defs/time"
+    },
+    "sentence": {
+      "description": "The fixed sentence that states the class, word for word from the text table (ADR 0020). It comes with the class so that the two cannot differ.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "notices": {
+      "description": "The standing notices every assessed briefing carries, in the order they are shown, word for word from the text table (ADR 0020).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "text"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "text": { "type": "string", "pattern": "\\S" }
+        }
+      }
     }
   },
-  "$comment": "Every answer but the default carries the time it expires. The default cannot read the time, so it has none.",
+  "$comment": "Every answer but the default carries the time it expires, its sentence and the notices. The default cannot read the time, so it has no expiry, and it cannot become a briefing's verdict, so it has no words.",
   "if": { "required": ["rules"], "properties": {"rules": {"const": ["verdict.default"]}} },
-  "then": { "properties": {"valid_until": {"not": {}}} },
-  "else": { "required": ["valid_until"] },
+  "then": {
+    "properties": { "valid_until": {"not": {}}, "sentence": {"not": {}}, "notices": {"not": {}} }
+  },
+  "else": { "required": ["valid_until", "sentence", "notices"] },
   "$defs": {
     "time": {
       "description": "An instant in UTC, to the second, written with Z.",

@@ -28,6 +28,11 @@ internal.member_3     # "k, v in xs"
 # Tests.
 internal.test_case    # table tests: test_name[note]
 sprintf               # the note that names a table test's case, and a rule's name built from a table's row
+contains              # tests: a prompt names every label a role may suggest
+
+# Text. A prompt is joined from parts of the prompts table; no rule writes
+# a word of its own.
+concat                # the parts of a prompt, joined by a blank line
 
 # Collections.
 count                 # sizes of sets, in the completeness check and the verdict

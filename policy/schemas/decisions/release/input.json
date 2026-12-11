@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release: what the decision is asked",
+  "description": "The checks code made on a finished briefing that has a verdict, and what the classifier found in its summary (ADR 0028). Policy reads no text. There is no time: nothing here is compared with one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "counts",
+    "checks",
+    "signals"
+  ],
+  "properties": {
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regenerations"
+      ],
+      "properties": {
+        "regenerations": {
+          "description": "How many times the summary has already been written again. Nought when the first summary is being checked.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "checks": {
+      "description": "Each check as passed or failed, by the names in vocabulary.briefing_checks and vocabulary.summary_checks.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "briefing",
+        "summary"
+      ],
+      "properties": {
+        "briefing": {
+          "description": "The parts no model wrote. A failure here withholds the briefing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "notices",
+            "emergency-plan",
+            "triggers",
+            "links"
+          ],
+          "properties": {
+            "notices": {
+              "description": "The briefing carries the verdict's sentence and every standing notice the verdict decision returned.",
+              "type": "boolean"
+            },
+            "emergency-plan": {
+              "description": "The briefing carries the emergency plan.",
+              "type": "boolean"
+            },
+            "triggers": {
+              "description": "Every condition on the verdict has a turn-back trigger (ADR 0031).",
+              "type": "boolean"
+            },
+            "links": {
+              "description": "Every link outside the summary goes to a registered source's address (ADR 0021).",
+              "type": "boolean"
+            }
+          }
+        },
+        "summary": {
+          "description": "The narrated summary. A failure here has it written again, once, and then left out.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "complete"
+          ],
+          "properties": {
+            "complete": {
+              "description": "The model returned a whole summary: it did not refuse and was not cut short. When this is false there is nothing to check, and the other checks are left out.",
+              "type": "boolean"
+            },
+            "verdict": {
+              "description": "The summary states the class of the verdict and the conditions that policy set, and no others (ADR 0030).",
+              "type": "boolean"
+            },
+            "cited": {
+              "description": "Every sentence of the summary that states a fact cites a finding.",
+              "type": "boolean"
+            },
+            "citations": {
+              "description": "Every finding the summary cites is in the briefing.",
+              "type": "boolean"
+            },
+            "links": {
+              "description": "Every link in the summary goes to a registered source's address (ADR 0021).",
+              "type": "boolean"
+            }
+          },
+          "if": {
+            "required": [
+              "complete"
+            ],
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "verdict",
+              "cited",
+              "citations",
+              "links"
+            ]
+          }
+        }
+      }
+    },
+    "signals": {
+      "description": "What the classifier found in the summary. Policy cannot read text; it reads these.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "labels",
+        "suggested"
+      ],
+      "properties": {
+        "labels": {
+          "description": "The classifier's answer for each label it was asked about: a confidence from 0 to 1 (ADR 0028). A label is left out when the classifier has not answered for it. Release then does not show the summary.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "emergency-in-progress": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "out-of-scope": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "abusive": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "instruction-override": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "claims-safety": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "unmarked-background": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "suggested": {
+          "description": "Labels a model role suggested (ADR 0028). Here to be recorded. Policy does not read them: a suggestion makes the classifier look, and only the classifier's answer above decides.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "label"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "intake",
+                  "extract",
+                  "classify",
+                  "narrate"
+                ],
+                "x-vocabulary": "vocabulary.roles"
+              },
+              "label": {
+                "enum": [
+                  "emergency-in-progress",
+                  "out-of-scope",
+                  "abusive",
+                  "instruction-override",
+                  "claims-safety"
+                ],
+                "x-vocabulary": "vocabulary.suggestible_labels"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

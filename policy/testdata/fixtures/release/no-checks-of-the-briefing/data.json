@@ -1,0 +1,30 @@
+{
+  "input": {
+    "counts": {
+      "regenerations": 0
+    },
+    "checks": {
+      "summary": {
+        "complete": true,
+        "verdict": true,
+        "cited": true,
+        "citations": true,
+        "links": true
+      }
+    },
+    "signals": {
+      "labels": {
+        "claims-safety": 0.05,
+        "unmarked-background": 0.1
+      },
+      "suggested": []
+    }
+  },
+  "decision": {
+    "outcome": "withhold",
+    "rules": [
+      "release.default"
+    ],
+    "notices": []
+  }
+}

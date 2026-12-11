@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prompt: what the decision answers",
+  "description": "The prompt for the role, and the parts of the prompts table it was joined from. When ok is false there is no prompt and the step fails (ADR 0026).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ok",
+    "rules",
+    "parts"
+  ],
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^prompt\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
+    },
+    "parts": {
+      "description": "The parts joined, in order, by their place in the prompts table: system, roles.<role>, additions.<profile>.<role>.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(system|roles\\.[a-z]+|additions\\.[a-z]+(-[a-z]+)*\\.[a-z]+)$"
+      }
+    },
+    "prompt": {
+      "description": "The text, word for word from the table, its parts joined by a blank line.",
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "if": {
+    "required": [
+      "ok"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "prompt"
+    ],
+    "properties": {
+      "parts": {
+        "minItems": 2
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "prompt": {
+        "not": {}
+      },
+      "parts": {
+        "maxItems": 0
+      }
+    }
+  }
+}
