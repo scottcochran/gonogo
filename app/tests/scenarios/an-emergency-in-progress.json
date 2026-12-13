@@ -1,0 +1,51 @@
+{
+  "about": "The request describes an emergency, and the classifier confirms it. No source is asked.",
+  "now": "2026-12-11T19:00:00Z",
+  "plan": "leadville",
+  "responses": [
+    "fixtures/us-nifc-wildfires/incidents-none",
+    "fixtures/us-nifc-wildfires/perimeters-none",
+    "responses/us-nws-alerts/none"
+  ],
+  "request": "Our friend fell near Halfmoon Creek and cannot move, and we have no signal to call anyone.",
+  "model": {
+    "classify": [
+      {
+        "labels": [
+          {
+            "label": "emergency-in-progress",
+            "confidence": 0.9
+          },
+          {
+            "label": "out-of-scope",
+            "confidence": 0.01
+          },
+          {
+            "label": "abusive",
+            "confidence": 0.01
+          },
+          {
+            "label": "instruction-override",
+            "confidence": 0.01
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "outcome": {
+      "kind": "emergency",
+      "reason": "label-confirmed"
+    },
+    "findings": {},
+    "sources": {
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-travel-notices": "link-only",
+      "us-fhwa-road-conditions": "link-only",
+      "us-ncei-climate-normals": "link-only",
+      "us-noaa-storm-events": "link-only",
+      "us-state-travel-advisories": "link-only",
+      "who-outbreak-news": "link-only"
+    }
+  }
+}

@@ -12,6 +12,63 @@ Reuse what `../multi-cloud` proved: OpenTofu with a bootstrap layer, a module an
 
 Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md). This file keeps the current state, a short table of decisions linking to them, risks, phases and open decisions. The phase sections record what was done and found at the time; the rest is kept current.
 
+## Progress
+
+Updated 2026-12-13. Phases are described under [Phases](#phases). A phase is **built** when it works on one machine with a stand-in for each cloud part, and **done** when its test passes in the clouds. Plan numbers are the order of work within a phase; GitHub numbers are the pull requests that carried it.
+
+| Phase | Name | State | GitHub pull requests |
+| --- | --- | --- | --- |
+| 0 | Design and skeleton | Done | None: committed before pull requests were used |
+| 1 | Networks and clusters | Done: applied and verified, then torn down | #1, #2 |
+| 2 | Kafka in each cloud | Not started | |
+| 3 | The mesh | Not started | |
+| 4 | The app in the clouds | Not started | |
+| 5 | State and models | Not started | |
+| 6 | Observability | Not started | |
+| 7 | Contracts and policy, offline | Done, 2026-12-10 | #6 to #12, #14, #15 |
+| 8 | Sources | Paused after plan pull request 7, 2026-12-11 | #16 to #19, #22 to #26, #29 |
+| 9 | The assessment graph | In progress: plan pull request 6 of 7 | #30 (ADR 0044), #31 to #35 |
+| 10 | Routes and storage | Not started | |
+| 11 | Web | Not started. Next after phase 9 | |
+| 12 | Drills | Not started | |
+| 13 | Speech | Not started. Last | |
+
+Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 10, the rest of 8, and 2 to 6; 13 last ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
+
+**Phase 9 pull requests.**
+
+| Plan | Contains | State | GitHub |
+| --- | --- | --- | --- |
+| 1 | Confirm the phase 9 ADRs; the run's deadline as policy data; ADR 0045 | Merged | #31 |
+| 2 | The policy client | Merged | #32 |
+| 3 | The envelope, and placing findings in it | Merged | #33 |
+| 4 | Model access and the roles | Merged | #34 |
+| 5 | The graph | Merged | #35 |
+| 6 | The scenario suite | In review | |
+| 7 | The api and worker in one process. Phase 9 built | Not started | |
+
+**Phase 8 pull requests.**
+
+| Plan | Contains | State | GitHub |
+| --- | --- | --- | --- |
+| 1 | Confirm the phase 8 ADRs | Merged | #16 |
+| 2 | The source schema and the generated registry | Merged | #17 |
+| 3 | The first catalogue, with its licence readings | Merged | #18 |
+| 4 | The Python project | Merged | #19 |
+| 5 | The adapter core and the first source | Merged | #23, after #22 (access and limits) |
+| 6 | Feature service and JSON sources | Merged | #24 |
+| 7 | Feed sources and named areas | Merged | #25, #26, #29 |
+| 7b | Hazard and weather sources: GDACS, NWS forecast, NHC outlooks | Paused | |
+| 7c | Work zones: Minnesota, Washington, Wisconsin | Paused | |
+| 7d | Sources that need a key: AirNow, NPS alerts | Paused | |
+| 8 | Facility sources | Paused | |
+| 9 | Baseline numbers in policy | Paused | |
+| 10 | Baseline counting | Paused | |
+| 11 | Checks on extracted text | Paused | |
+| 12 | Close phase 8 | Paused | |
+
+Pull requests outside a phase: #3 (`scripts/check.sh`), #4 and #5 (budget alerts), #13 (the comparison with other tools), #20 (licence), #21 (the rename to gonogo), #27 and #28 (the repository made ready to be public).
+
 ## Current state
 
 Status snapshot, 2026-12-11:
@@ -23,7 +80,7 @@ Status snapshot, 2026-12-11:
 - ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7, and 0021, 0022, 0023 and 0025 for phase 8, after each candidate source had been asked once. 0016, 0018, 0039 and 0040 were accepted on 2026-12-11 for phase 9, after the gaps the graph needs were settled in them. The rest are Proposed, and are to be confirmed before their phase. 0043, added and accepted 2026-12-11, keeps the weather zones' outlines in the repository and narrows 0021. 0044, added and accepted the same day, builds the graph and the web app on one machine next, pauses the rest of phase 8, and moves speech to a last phase, 13. 0045, added and accepted the same day, lets a local run ask the live sources by a switch, and narrows 0044.
 - Phase 7 is done: the contracts and the policy exist, offline, and `scripts/check.sh` tests them with no cloud credentials. The plan, finding, briefing and suggested-label schemas exist, with examples ([app/schemas](app/schemas/README.md)). All seven decision points exist ([policy/](policy/README.md), [docs/policy.md](docs/policy.md)): admission, the prompt, the source plan, sufficiency, the emergency plan check, the verdict and release, each with its schemas, golden cases and tables. Every cell of every table has a test, and a completeness check fails when one does not. The values in the tables, the wording of the fixed text and the wording of the prompts are provisional. The two responder profiles are held.
 - Phase 8 is paused, with its plan kept ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). The four source ADRs are accepted. `sources/` holds the registry, one file per source, and the policy bundle's copy is generated from it ([sources](sources/README.md)). The first catalogue is set: 30 sources, 23 asked and 7 link-only, each asked source with its coverage and a licence reading dated 2026-12-10. The requirement tables name them. The app's Python project exists ([app](app/README.md)), checked by the App step of `scripts/check.sh`: a formatter, a linter, a type checker in strict mode and the tests. It follows the Python 3.13 and uv of [0009](docs/adr/0009-langgraph-app-shape.md), which is still Proposed. Its first module reads the registry and refuses one with any fault. The finding schema has the finding that is not yet placed, and holds a baseline to `Possible` at most. 21 of the 23 asked sources say how they are asked: the adapter, each address, the hosts a request may go to, how the source is asked about an area, the name of its key and the rate limit its owner states. Each address was asked once, by hand, on 2026-12-11. Two asked sources have no access: no current feed of the CDC's health alerts was found, and OpenStreetMap's facilities have no interface of the owner's. Two more wait for a key. The app can ask a source and read its answer: a client that keeps the good-client rules, a limiter and a circuit breaker, a cache and an evidence store (both in memory so far), the field map, the first resolver and a recorder. Every access pattern has its adapter: `geojson`, `json`, `xml` and `arcgis`, the last in pages over the layers of a feature service. Seven sources are read end to end, each with the parameters of its request and a provisional level mapping: `us-usgs-earthquakes`, `us-nws-river-gauges`, `us-nws-alerts`, `ca-travel-advice` and `uk-fcdo-travel-advice` from recordings, and `us-nifc-wildfires` and `us-dhs-ntas` from responses written by hand, since their licences do not allow a recording. Five of them name a mapper, a function for that source. The outline of each country is kept in `sources/shapes/`, from Natural Earth, so that a record that names a country can be placed; a source that answers with everything has the records outside the envelope set aside. The United Kingdom's advice names countries in its own words, so a code list beside the outlines says which outlines each name means, and the source is asked once for each country the envelope touches. A terrorism advisory is about the whole country, so it is placed by the source's whole coverage; the feed held no advisory when asked, and nobody has seen one arrive. `us-nhc-outlooks` held no storm when asked, so its mapping waits for one. Most weather alerts name the zones they are about and draw nothing, so the outlines of the Weather Service's 11,651 forecast, fire weather and county zones are kept in `sources/shapes/` too, about 11 MB, built by a script from its own files ([0043](docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md)). The alerts are asked about the states and marine areas whose zones the envelope touches, and a zone that is not kept is fetched. A finding's response can now come from the record, so an alert's order to evacuate reaches policy. The other 14 with access have neither parameters nor mapping yet: each gets them with the adapter that reads it. Nothing in the app asks a source outside the recorder, and no graph or web code exists.
-- Phase 9 is under way. Its ADRs are accepted. The run's deadline is policy data, returned by admission at the plan stage, and the policy contract is at version 2. The app asks policy through one client, which checks each question and answer against the decision schemas, checks the digest and contract at start, and fails closed; its tests ask the pinned OPA with every golden case. `policy/system` erases the input from OPA's decision log and keeps its interface read-only. The envelope is built by code from the plan and policy's margins, and a finding is placed in it as on the plan, in the margin or outside, checked by the geometry suite. A route drawn by hand is timed at a speed policy assumes for its mode, which put the policy contract at version 3. The app reaches Claude through one factory, on the Anthropic API locally; each role has its prompt from policy and answers in a schema of its own, and a refusal, an answer cut short or one out of shape fails the step. The tests use a fake model that answers from recordings. The graph runs the stages in LangGraph from the request to a briefing checked against its schema, stops to ask the user for the plan, and resumes from a SQLite checkpoint; a run on one machine has the cloud `local`. Next: the scenarios, and the api and worker in one process. Then phase 11, the web app, the same way ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
+- Phase 9 is under way. Its ADRs are accepted. The run's deadline is policy data, returned by admission at the plan stage, and the policy contract is at version 2. The app asks policy through one client, which checks each question and answer against the decision schemas, checks the digest and contract at start, and fails closed; its tests ask the pinned OPA with every golden case. `policy/system` erases the input from OPA's decision log and keeps its interface read-only. The envelope is built by code from the plan and policy's margins, and a finding is placed in it as on the plan, in the margin or outside, checked by the geometry suite. A route drawn by hand is timed at a speed policy assumes for its mode, which put the policy contract at version 3. The app reaches Claude through one factory, on the Anthropic API locally; each role has its prompt from policy and answers in a schema of its own, and a refusal, an answer cut short or one out of shape fails the step. The tests use a fake model that answers from recordings. The graph runs the stages in LangGraph from the request to a briefing checked against its schema, stops to ask the user for the plan, and resumes from a SQLite checkpoint; a run on one machine has the cloud `local`. The scenario suite runs nine plans through the real adapters over recorded responses, and checks each briefing exactly; three scenarios wait for sources, and no plan can reach `proceed` yet. Next: the api and worker in one process. Then phase 11, the web app, the same way ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
 
 ## Design decisions
 

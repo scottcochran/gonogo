@@ -1,0 +1,80 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Kabul city centre",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          69.1723,
+          34.5281
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Kabul airport",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          69.2128,
+          34.5659
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          69.2128,
+          34.5659
+        ],
+        [
+          69.195,
+          34.548
+        ],
+        [
+          69.1723,
+          34.5281
+        ]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Kabul airport",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          69.2128,
+          34.5659
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          69.1723,
+          34.5281
+        ],
+        [
+          69.195,
+          34.548
+        ],
+        [
+          69.2128,
+          34.5659
+        ]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-12-12T05:00:00Z",
+    "depart": "2026-12-12T12:00:00Z",
+    "time_zone": "Asia/Kabul"
+  }
+}

@@ -18,7 +18,7 @@ from typing import Any
 from langgraph.checkpoint.memory import InMemorySaver
 
 from agents.graph.build import Graph, begin, graph, resume, thread_id
-from agents.graph.services import About, Documents, Services
+from agents.graph.services import About, Asker, Documents, Services
 from agents.models.answer import ModelFailure
 from agents.models.fake import FakeModel
 from agents.models.roles import Shapes
@@ -140,7 +140,7 @@ def recordings(
 def services(
     policy: Policy,
     model: FakeModel,
-    asker: FakeAsker,
+    asker: Asker,
     registry: Registry,
     outlines: Outlines,
     repository: Path,

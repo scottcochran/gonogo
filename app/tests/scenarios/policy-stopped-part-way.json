@@ -1,0 +1,52 @@
+{
+  "about": "OPA stops just before the verdict is asked. The briefing keeps what the run gathered.",
+  "now": "2026-12-11T19:00:00Z",
+  "plan": "potomac",
+  "responses": [
+    "recordings/us-nws-alerts/north-atlantic",
+    "recordings/us-nws-alerts/zone-anz535"
+  ],
+  "policy_stops_before": "verdict",
+  "expect": {
+    "outcome": {
+      "kind": "not-assessed",
+      "reason": "policy-unavailable"
+    },
+    "findings": {
+      "us-nws-alerts-2": "in-margin",
+      "us-nws-alerts-3": "in-margin"
+    },
+    "sources": {
+      "ca-travel-advice": null,
+      "gdacs-alerts": null,
+      "uk-fcdo-travel-advice": null,
+      "us-airnow": null,
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": null,
+      "us-cdc-travel-notices": "link-only",
+      "us-dhs-ntas": null,
+      "us-fema-disaster-declarations": null,
+      "us-fhwa-road-conditions": "link-only",
+      "us-mn-work-zones": null,
+      "us-ncei-climate-normals": "link-only",
+      "us-nhc-outlooks": null,
+      "us-nifc-fire-history": null,
+      "us-nifc-wildfires": null,
+      "us-noaa-storm-events": "link-only",
+      "us-nps-alerts": null,
+      "us-nws-alerts": null,
+      "us-nws-forecast": null,
+      "us-nws-river-gauges": null,
+      "us-state-travel-advisories": "link-only",
+      "us-usgs-earthquake-history": null,
+      "us-usgs-earthquakes": null,
+      "us-wa-work-zones": null,
+      "us-wi-work-zones": null,
+      "who-outbreak-news": "link-only"
+    },
+    "verdict": {
+      "class": "do-not-proceed",
+      "reason": "policy-unavailable"
+    }
+  }
+}

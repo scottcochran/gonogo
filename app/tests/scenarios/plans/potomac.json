@@ -1,0 +1,88 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Huntley Meadows Park, Virginia",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.1003,
+          38.7572
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Springfield, Virginia",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.1872,
+          38.7893
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -77.1872,
+          38.7893
+        ],
+        [
+          -77.16,
+          38.776
+        ],
+        [
+          -77.13,
+          38.765
+        ],
+        [
+          -77.1003,
+          38.7572
+        ]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Springfield, Virginia",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.1872,
+          38.7893
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -77.1003,
+          38.7572
+        ],
+        [
+          -77.13,
+          38.765
+        ],
+        [
+          -77.16,
+          38.776
+        ],
+        [
+          -77.1872,
+          38.7893
+        ]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-12-11T20:00:00Z",
+    "depart": "2026-12-11T23:00:00Z",
+    "time_zone": "America/New_York"
+  }
+}

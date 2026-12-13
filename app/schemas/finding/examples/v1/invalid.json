@@ -68,6 +68,7 @@
   {"name": "source-id-in-capitals", "base": "alert-mapped.json", "set": {"/source/id": "US-NWS-Alerts"}, "rejects": ["pattern"], "at": "/source/id"},
   {"name": "evidence-hash-too-short", "base": "alert-mapped.json", "set": {"/evidence/sha256": "abc123"}, "rejects": ["pattern"], "at": "/evidence/sha256"},
   {"name": "evidence-on-a-local-disk", "base": "alert-mapped.json", "set": {"/evidence/location": "file:///tmp/response.json"}, "rejects": ["pattern"], "at": "/evidence/location"},
+  {"name": "evidence-in-no-store", "base": "alert-mapped.json", "set": {"/evidence/location": "memory://"}, "rejects": ["pattern"], "at": "/evidence/location"},
 
   {"name": "geometry-without-a-type", "base": "alert-mapped.json", "remove": ["/area/geometry/type"], "rejects": ["required"], "at": "/area/geometry"},
   {"name": "geometry-without-coordinates", "base": "alert-mapped.json", "remove": ["/area/geometry/coordinates"], "rejects": ["required"], "at": "/area/geometry"},

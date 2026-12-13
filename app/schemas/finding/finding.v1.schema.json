@@ -107,9 +107,9 @@
       "properties": {
         "sha256": { "$ref": "urn:gonogo:schema:common:v1#/$defs/sha256" },
         "location": {
-          "description": "Where the raw response is kept, in this cloud's evidence store.",
+          "description": "Where the raw response is kept, in this cloud's evidence store. memory:// on one machine, where it is kept in memory and goes with the process (ADR 0044).",
           "type": "string",
-          "pattern": "^(s3|gs|https)://\\S+$"
+          "pattern": "^(s3|gs|https|memory)://\\S+$"
         }
       }
     },

@@ -1,0 +1,95 @@
+{
+  "about": "us-nws-alerts, required in every profile, does not answer.",
+  "now": "2026-12-11T19:00:00Z",
+  "plan": "leadville",
+  "responses": [
+    "fixtures/us-nifc-wildfires/incidents-none",
+    "fixtures/us-nifc-wildfires/perimeters-none"
+  ],
+  "expect": {
+    "outcome": {
+      "kind": "assessed"
+    },
+    "findings": {},
+    "sources": {
+      "ca-travel-advice": "unreachable",
+      "gdacs-alerts": "unreachable",
+      "uk-fcdo-travel-advice": "unreachable",
+      "us-airnow": "unreachable",
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": "unreachable",
+      "us-cdc-travel-notices": "link-only",
+      "us-dhs-ntas": "unreachable",
+      "us-fema-disaster-declarations": "unreachable",
+      "us-fhwa-road-conditions": "link-only",
+      "us-mn-work-zones": "unreachable",
+      "us-ncei-climate-normals": "link-only",
+      "us-nhc-outlooks": "unreachable",
+      "us-nifc-fire-history": "unreachable",
+      "us-nifc-wildfires": "empty",
+      "us-noaa-storm-events": "link-only",
+      "us-nps-alerts": "unreachable",
+      "us-nws-alerts": "unreachable",
+      "us-nws-forecast": "unreachable",
+      "us-nws-river-gauges": "unreachable",
+      "us-state-travel-advisories": "link-only",
+      "us-usgs-earthquake-history": "unreachable",
+      "us-usgs-earthquakes": "unreachable",
+      "us-wa-work-zones": "unreachable",
+      "us-wi-work-zones": "unreachable",
+      "who-outbreak-news": "link-only"
+    },
+    "verdict": {
+      "class": "insufficient-information",
+      "rules": [
+        "verdict.short.domain",
+        "verdict.short.emergency"
+      ],
+      "blockers": [],
+      "shortfalls": [
+        {
+          "domain": "weather",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-nws-alerts",
+            "us-nws-forecast"
+          ]
+        },
+        {
+          "domain": "hazards",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-usgs-earthquakes"
+          ]
+        },
+        {
+          "domain": "health",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-cdc-health-alerts"
+          ]
+        },
+        {
+          "domain": "security",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-dhs-ntas"
+          ]
+        },
+        {
+          "element": "egress-primary",
+          "rule": "verdict.short.emergency"
+        },
+        {
+          "element": "egress-alternate",
+          "rule": "verdict.short.emergency"
+        },
+        {
+          "element": "hospital",
+          "rule": "verdict.short.emergency"
+        }
+      ],
+      "conditions": []
+    }
+  }
+}
