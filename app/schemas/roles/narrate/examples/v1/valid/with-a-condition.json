@@ -1,0 +1,10 @@
+{
+  "sentences": [
+    { "text": "The verdict is to proceed with one condition.", "cites": [], "background": false },
+    { "text": "The National Weather Service has a flood watch for the valley from Friday evening until Saturday noon.", "cites": ["flood-watch"], "background": false },
+    { "text": "The condition is to turn back if the watch becomes a warning before you leave the trailhead.", "cites": ["flood-watch"], "background": false },
+    { "text": "Unverified: the valley road is often the first to close in heavy rain.", "cites": [], "background": true }
+  ],
+  "verdict": { "class": "proceed", "conditions": ["flood-watch"] },
+  "suggested_labels": []
+}

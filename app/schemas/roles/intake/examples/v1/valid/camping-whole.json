@@ -1,0 +1,14 @@
+{
+  "plan": {
+    "profile": "camping",
+    "destination": [{ "name": "Lost Lake campground" }],
+    "ingress": { "place": { "name": "Fort Collins" }, "mode": "drive" },
+    "egress": { "place": { "name": "Fort Collins" }, "mode": "drive" },
+    "window": {
+      "arrive": "2027-07-09T16:00:00-06:00",
+      "depart": "2027-07-11T11:00:00-06:00",
+      "time_zone": "America/Denver"
+    }
+  },
+  "suggested_labels": []
+}

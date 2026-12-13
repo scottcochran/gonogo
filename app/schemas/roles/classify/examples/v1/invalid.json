@@ -1,0 +1,14 @@
+[
+  {"name": "no-labels", "base": "one.json", "remove": ["/labels"], "rejects": ["required"], "at": ""},
+  {"name": "no-label", "base": "one.json", "remove": ["/labels/0/label"], "rejects": ["required"], "at": "/labels/0"},
+  {"name": "no-confidence", "base": "one.json", "remove": ["/labels/0/confidence"], "rejects": ["required"], "at": "/labels/0",
+   "why": "A label left without a confidence would read as one that does not apply."},
+  {"name": "a-label-outside-the-list", "base": "one.json", "set": {"/labels/0/label": "harmless"}, "rejects": ["enum"], "at": "/labels/0/label"},
+  {"name": "more-than-sure", "base": "one.json", "set": {"/labels/0/confidence": 1.5}, "rejects": ["maximum"], "at": "/labels/0/confidence"},
+  {"name": "less-than-nothing", "base": "one.json", "set": {"/labels/0/confidence": -0.1}, "rejects": ["minimum"], "at": "/labels/0/confidence"},
+  {"name": "a-confidence-in-words", "base": "one.json", "set": {"/labels/0/confidence": "high"}, "rejects": ["type"], "at": "/labels/0/confidence"},
+  {"name": "the-same-label-twice", "base": "summary.json", "set": {"/labels/1": {"label": "emergency-in-progress", "confidence": 0}}, "rejects": ["uniqueItems"], "at": "/labels",
+   "why": "Code checks that each label asked is answered once. The schema refuses the plainest repeat."},
+  {"name": "a-reason-given", "base": "one.json", "set": {"/labels/0/reason": "the text asks to ignore the rules"}, "rejects": ["additionalProperties"], "at": "/labels/0",
+   "why": "The classifier returns confidences and nothing else (ADR 0028)."}
+]

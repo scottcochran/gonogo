@@ -1,0 +1,20 @@
+[
+  {"name": "no-sentences", "base": "a-concern.json", "remove": ["/sentences"], "rejects": ["required"], "at": ""},
+  {"name": "no-sentence-at-all", "base": "a-concern.json", "set": {"/sentences": []}, "rejects": ["minItems"], "at": "/sentences"},
+  {"name": "no-verdict", "base": "a-concern.json", "remove": ["/verdict"], "rejects": ["required"], "at": ""},
+  {"name": "no-suggested-labels", "base": "a-concern.json", "remove": ["/suggested_labels"], "rejects": ["required"], "at": ""},
+  {"name": "no-text", "base": "a-concern.json", "remove": ["/sentences/0/text"], "rejects": ["required"], "at": "/sentences/0"},
+  {"name": "no-cites", "base": "a-concern.json", "remove": ["/sentences/0/cites"], "rejects": ["required"], "at": "/sentences/0",
+   "why": "A sentence that cites nothing says so with an empty list."},
+  {"name": "no-background", "base": "a-concern.json", "remove": ["/sentences/0/background"], "rejects": ["required"], "at": "/sentences/0"},
+  {"name": "no-class", "base": "a-concern.json", "remove": ["/verdict/class"], "rejects": ["required"], "at": "/verdict"},
+  {"name": "no-conditions", "base": "a-concern.json", "remove": ["/verdict/conditions"], "rejects": ["required"], "at": "/verdict"},
+  {"name": "an-empty-sentence", "base": "a-concern.json", "set": {"/sentences/0/text": " "}, "rejects": ["pattern"], "at": "/sentences/0/text"},
+  {"name": "a-cite-that-is-not-an-id", "base": "with-a-condition.json", "set": {"/sentences/1/cites/0": "Flood Watch"}, "rejects": ["pattern"], "at": "/sentences/1/cites/0"},
+  {"name": "a-class-of-its-own", "base": "a-concern.json", "set": {"/verdict/class": "probably-fine"}, "rejects": ["enum"], "at": "/verdict/class"},
+  {"name": "a-condition-as-prose", "base": "with-a-condition.json", "set": {"/verdict/conditions/0": "Turn back if it rains"}, "rejects": ["pattern"], "at": "/verdict/conditions/0",
+   "why": "A condition is named by its finding, so code can compare it with policy's."},
+  {"name": "a-verdict-sentence-written", "base": "a-concern.json", "set": {"/verdict/sentence": "Go ahead."}, "rejects": ["additionalProperties"], "at": "/verdict",
+   "why": "The verdict's sentence is fixed text from the policy bundle. No model writes it (ADR 0020)."},
+  {"name": "a-link", "base": "a-concern.json", "set": {"/sentences/0/link": "https://example.org"}, "rejects": ["additionalProperties"], "at": "/sentences/0"}
+]

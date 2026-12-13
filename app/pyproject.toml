@@ -42,6 +42,9 @@ dependencies = [
     # (ADR 0023): this parser refuses entity expansion and anything that
     # reaches outside the document, which the standard library's does not.
     "defusedxml==0.7.1",
+    # Calls Claude (ADR 0011, 0018). One SDK with a client for the Anthropic
+    # API, Bedrock, Vertex AI and Foundry; no model layer in between.
+    "anthropic==2.20.0",
 ]
 
 [dependency-groups]

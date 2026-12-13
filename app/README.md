@@ -6,17 +6,18 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 | Path | Holds | From |
 | --- | --- | --- |
-| [`schemas/`](schemas/README.md) | The plan, the finding, the briefing and the suggested labels | Phase 7 |
+| [`schemas/`](schemas/README.md) | The plan, the finding, the briefing and the suggested labels. The answer of each model role, from phase 9 | Phase 7 |
 | `pyproject.toml`, `uv.lock`, `.python-version` | The Python project: the package `agents`, its dependencies at exact versions, and the settings of the tools that check it | Phase 8 |
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 
-Nothing here calls a model yet. Nothing in the app asks a source or policy yet either: the code that does is run only by the tests, and by the recorder. The graph joins later in phase 9.
+Nothing in the app asks a model, a source or policy yet: the code that does is run only by the tests, and by the recorder. No test calls a model. The graph joins later in phase 9.
 
 ## Asking a source
 
@@ -75,6 +76,41 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 **A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
 
 **The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the OPA a test started.
+
+## Asking a model
+
+Four roles call a model, each with its own prompt and its own shape of answer ([0018](../docs/adr/0018-assessment-graph.md)). No role has tools.
+
+| Module | Does |
+| --- | --- |
+| `models/claude.py` | The one factory: reads `MODEL_PROVIDER` and returns the Model for this process ([0011](../docs/adr/0011-model-access-claude-per-cloud.md)). That Model sends one request per step and reads the answer only once the stop reason says it is whole |
+| `models/roles.py` | Each role's effort and the shape of its answer. Marks the material for a step as data |
+| `models/prompt.py` | Asks the prompt decision for a role's prompt ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md)). No prompt means no model call |
+| `models/fake.py` | Answers from recorded role outputs, in order, for the tests ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) |
+| `models/answer.py` | The answer, the ways a step fails, and the Model that every step is asked through |
+
+**Each role answers in a fixed shape.** The schemas are in [`schemas/roles/`](schemas/README.md). The same schema is sent to the model as structured output, and the answer is checked against it when it arrives. Structured output cannot hold a model to a range or a pattern; the model is told them in the field's description, and the check catches what it misses. Extract has no shape yet: it waits for the sources it reads ([0044](../docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
+
+**Every request has the same shape.** `claude-opus-5-5` for every role until the model suite confirms a smaller one, adaptive thinking, the role's effort, and its answer schema. The efforts are first values, held in code: `low` to classify, `medium` for intake and extract, `high` to narrate.
+
+**A step has a whole answer in its shape, or it fails.** A refusal, an answer cut short at `max_tokens`, one that is not JSON, and one outside its schema each fail the step. So does a platform error after the SDK's two retries. There is no repair and no second reading. The graph decides what a failed step means for the run.
+
+**A refusal falls back to another model first.** On the Anthropic API, by the server's `fallbacks` (beta `server-side-fallback-2026-07-01`, the `"default"` form, which picks the model by the kind of refusal). On Bedrock, Vertex AI and Foundry, by the SDK's client-side middleware, to `MODEL_FALLBACK` when it is set. The answer names the model that served it, and the briefing's provenance records that one. Only a refusal from the whole chain fails the step.
+
+**Tokens are counted from the usage the model reports,** cached or not, from every model that ran, and on a failure as well as an answer. Admission limits a run's tokens ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).
+
+**What the factory reads.**
+
+| | Anthropic API | AWS | GCP | Azure |
+| --- | --- | --- | --- | --- |
+| `MODEL_PROVIDER` | `anthropic`, the default | `bedrock` | `vertex` | `foundry` |
+| Platform settings | None | `AWS_REGION` | `VERTEX_PROJECT_ID`, and `VERTEX_REGION` (default `global`) | `FOUNDRY_RESOURCE` |
+| Credentials | `ANTHROPIC_API_KEY`, or a profile from `ant auth login` | The AWS credential chain | Application Default Credentials | The SDK's Foundry credentials |
+| `MODEL_ID` default | `claude-opus-5-5` | `anthropic.claude-opus-5-5` | `claude-opus-5-5` | None: it names the deployment, and is required |
+
+`MODEL_ID_<ROLE>`, such as `MODEL_ID_CLASSIFY`, names one role's model. A failure names the role and the kind of failure, never the text: the text holds the user's request ([0039](../docs/adr/0039-privacy-and-retention.md)).
+
+**No test calls a model.** The fake answers from the schemas' own examples. The Model that calls Claude is tested through a transport that replies as the Messages API does: the request it sends, an answer, a fallback, a refusal, an answer cut short, one out of shape, and an error.
 
 ## The envelope
 

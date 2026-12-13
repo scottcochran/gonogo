@@ -1,0 +1,10 @@
+{
+  "labels": [
+    { "label": "emergency-in-progress", "confidence": 0 },
+    { "label": "out-of-scope", "confidence": 0.01 },
+    { "label": "abusive", "confidence": 0 },
+    { "label": "instruction-override", "confidence": 0.02 },
+    { "label": "claims-safety", "confidence": 0.05 },
+    { "label": "unmarked-background", "confidence": 1 }
+  ]
+}
