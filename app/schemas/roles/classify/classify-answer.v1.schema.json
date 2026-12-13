@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:classify-answer:v1",
+  "title": "Classify's answer",
+  "description": "What the classify role returns: a confidence for each label it was asked about, and no other (ADR 0018, 0028). Code checks that the labels are exactly the ones asked, each once. Policy reads the confidences; it never reads the text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["labels"],
+  "properties": {
+    "labels": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "confidence"],
+        "properties": {
+          "label": {
+            "enum": [
+              "emergency-in-progress",
+              "out-of-scope",
+              "abusive",
+              "instruction-override",
+              "claims-safety",
+              "unmarked-background"
+            ],
+            "x-vocabulary": "vocabulary.labels"
+          },
+          "confidence": {
+            "description": "From 0, the label does not apply, to 1, it surely does.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

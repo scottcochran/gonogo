@@ -54,7 +54,7 @@ Using each cloud's own endpoint means each cloud's workloads authenticate with t
 
 - **Bedrock and the single-Region rule.** multi-cloud's AWS project may only use `us-east-2`. Some Claude models on Bedrock are served only through cross-Region inference profiles (`us.` or `global.` prefixes), which route requests to other Regions. Confirm which models the Mantle endpoint serves in `us-east-2` before relying on it; if the chosen model needs an inference profile, decide whether that is allowed or use the Anthropic API in AWS.
 - **Foundry authentication from Python with Entra ID.** Confirm the SDK path for a workload identity token, as opposed to an API key, in phase 5.
-- Whether a structured output feature is offered on all three platforms, for the extraction and classifier roles ([0028](0028-prompts-and-guardrails-as-policy.md)).
+- Whether a structured output feature is offered on all three platforms, for the extraction and classifier roles ([0028](0028-prompts-and-guardrails-as-policy.md)). Answered 2026-12-13: Anthropic's platform availability documentation lists structured outputs, adaptive thinking and effort on Bedrock, Vertex AI and Foundry. Every role's answer uses it (app/README.md, "Asking a model").
 
 LangSmith tracing, which sends prompts and outputs to a third party, is settled in [0039](0039-privacy-and-retention.md): off wherever user content flows.
 

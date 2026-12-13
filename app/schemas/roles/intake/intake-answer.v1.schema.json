@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:intake-answer:v1",
+  "title": "Intake's answer",
+  "description": "What the intake role returns: the plan as far as the request states it, and suggested labels (ADR 0018). Every part of the plan may be left out, because a request may not state it; code asks the user for what is left out. A place is a name only: places are located when the user marks them on the map, never by a model (ADR 0044). The same schema is sent to the model as the shape of its answer, and the answer is checked against it when it arrives (ADR 0028).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan", "suggested_labels"],
+  "properties": {
+    "plan": {
+      "description": "The parts of the plan the request states. Code turns these into a plan (plan.v1) and fills in what the user then gives.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "profile": {
+          "description": "The kind of activity.",
+          "enum": ["travel", "camping", "event", "mission", "emergency-response"],
+          "x-vocabulary": "vocabulary.profiles"
+        },
+        "destination": {
+          "description": "Each place the party goes to, by the name the request gives it.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/place" }
+        },
+        "ingress": {
+          "description": "The way in: where the party starts, and how it travels.",
+          "$ref": "#/$defs/leg"
+        },
+        "egress": {
+          "description": "The way out: where the party goes afterwards, and how it travels.",
+          "$ref": "#/$defs/leg"
+        },
+        "window": {
+          "description": "When the party is at the destination.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "arrive": {
+              "description": "When the party arrives, with the offset the request implies.",
+              "type": "string",
+              "format": "date-time"
+            },
+            "depart": {
+              "description": "When the party leaves, with the offset the request implies.",
+              "type": "string",
+              "format": "date-time"
+            },
+            "time_zone": {
+              "description": "The destination's time zone, as an IANA name such as America/Denver, where the request makes it plain.",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "suggested_labels": {
+      "description": "A concern about the request. Usually empty.",
+      "$ref": "urn:gonogo:schema:suggested-labels:v1"
+    }
+  },
+  "$defs": {
+    "place": {
+      "description": "A place, by the name the request gives it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" }
+      }
+    },
+    "leg": {
+      "description": "One leg of travel.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "place": { "$ref": "#/$defs/place" },
+        "mode": {
+          "description": "How the party travels.",
+          "enum": ["drive", "cycle", "walk"],
+          "x-vocabulary": "vocabulary.modes"
+        }
+      }
+    }
+  }
+}

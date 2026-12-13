@@ -1,0 +1,17 @@
+[
+  {"name": "no-plan", "base": "partial.json", "remove": ["/plan"], "rejects": ["required"], "at": ""},
+  {"name": "no-suggested-labels", "base": "partial.json", "remove": ["/suggested_labels"], "rejects": ["required"], "at": "",
+   "why": "A list that may be empty is still present."},
+  {"name": "a-place-with-no-name", "base": "camping-whole.json", "remove": ["/plan/destination/0/name"], "rejects": ["required"], "at": "/plan/destination/0"},
+  {"name": "a-place-located-by-the-model", "base": "partial.json", "set": {"/plan/destination/0/geometry": {"type": "Point", "coordinates": [-105.6, 40.6]}}, "rejects": ["additionalProperties"], "at": "/plan/destination/0",
+   "why": "Places are located when the user marks them on the map, never by a model (ADR 0044)."},
+  {"name": "a-route-drawn-by-the-model", "base": "camping-whole.json", "set": {"/plan/ingress/route": {"type": "LineString", "coordinates": [[-105.1, 40.6], [-105.6, 40.6]]}}, "rejects": ["additionalProperties"], "at": "/plan/ingress"},
+  {"name": "a-profile-outside-the-list", "base": "camping-whole.json", "set": {"/plan/profile": "hiking"}, "rejects": ["enum"], "at": "/plan/profile"},
+  {"name": "a-mode-outside-the-list", "base": "camping-whole.json", "set": {"/plan/egress/mode": "fly"}, "rejects": ["enum"], "at": "/plan/egress/mode"},
+  {"name": "a-time-that-is-not-one", "base": "camping-whole.json", "set": {"/plan/window/arrive": "Friday afternoon"}, "rejects": ["format"], "at": "/plan/window/arrive"},
+  {"name": "a-party-size", "base": "camping-whole.json", "set": {"/plan/party": 4}, "rejects": ["additionalProperties"], "at": "/plan",
+   "why": "The plan has no party size (plan.v1). Intake fills in only what the plan has."},
+  {"name": "a-verdict-of-its-own", "base": "partial.json", "set": {"/verdict": "proceed"}, "rejects": ["additionalProperties"], "at": "",
+   "why": "No role decides whether a plan goes ahead (ADR 0016)."},
+  {"name": "a-label-only-the-classifier-gives", "base": "a-concern.json", "set": {"/suggested_labels/0/label": "unmarked-background"}, "rejects": ["enum"], "at": "/suggested_labels/0/label"}
+]

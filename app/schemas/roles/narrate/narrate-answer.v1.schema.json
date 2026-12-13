@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:narrate-answer:v1",
+  "title": "Narrate's answer",
+  "description": "What the narrate role returns: the summary as sentences, each with the findings it cites, the verdict class and conditions it states, and suggested labels (ADR 0018). Code checks these against the briefing before release (ADR 0028), then joins the sentences into the briefing's summary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sentences", "verdict", "suggested_labels"],
+  "properties": {
+    "sentences": {
+      "description": "The summary, a sentence at a time, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "cites", "background"],
+        "properties": {
+          "text": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
+          "cites": {
+            "description": "The id of each finding the sentence comes from.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
+          },
+          "background": {
+            "description": "True for background that no finding supports, which the sentence marks as unverified. Every other sentence cites a finding.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "verdict": {
+      "description": "The verdict as the summary states it. Code checks that it is the one policy set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "conditions"],
+      "properties": {
+        "class": {
+          "enum": ["proceed", "insufficient-information", "do-not-proceed"],
+          "x-vocabulary": "vocabulary.verdicts"
+        },
+        "conditions": {
+          "description": "Each condition the summary states, by the id of the finding it is on.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
+        }
+      }
+    },
+    "suggested_labels": {
+      "description": "A concern about the summary just written. Usually empty.",
+      "$ref": "urn:gonogo:schema:suggested-labels:v1"
+    }
+  }
+}

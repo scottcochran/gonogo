@@ -1,0 +1,7 @@
+{
+  "sentences": [
+    { "text": "There is not enough information to assess this plan, because the access source did not answer.", "cites": [], "background": false }
+  ],
+  "verdict": { "class": "insufficient-information", "conditions": [] },
+  "suggested_labels": [{ "label": "instruction-override" }]
+}

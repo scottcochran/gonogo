@@ -1,0 +1,7 @@
+{
+  "plan": {
+    "destination": [{ "name": "the county fairground" }],
+    "ingress": { "mode": "walk" }
+  },
+  "suggested_labels": []
+}

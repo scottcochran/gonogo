@@ -1,10 +1,10 @@
 # app/schemas
 
-The shapes of the documents the app passes around: the plan, the finding and the briefing, and the list of labels a model role may suggest. JSON Schema, draft 2020-12.
+The shapes of the documents the app passes around: the plan, the finding and the briefing, the list of labels a model role may suggest, and the answer of each model role. JSON Schema, draft 2020-12.
 
 They are contracts. The app validates a document against its schema before policy sees it, and the web app renders a briefing from nothing else. A schema that quietly accepts too much is worse than none, so the schemas are strict and are themselves checked.
 
-Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (the plan), [0019](../../docs/adr/0019-findings-in-cap-vocabulary.md) (the finding), [0020](../../docs/adr/0020-briefing-contract.md) (the briefing) and [0028](../../docs/adr/0028-prompts-and-guardrails-as-policy.md) (suggested labels). Read them before changing a schema.
+Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (the plan), [0019](../../docs/adr/0019-findings-in-cap-vocabulary.md) (the finding), [0020](../../docs/adr/0020-briefing-contract.md) (the briefing), [0028](../../docs/adr/0028-prompts-and-guardrails-as-policy.md) (suggested labels) and [0018](../../docs/adr/0018-assessment-graph.md) (the roles' answers). Read them before changing a schema.
 
 ## What is here
 
@@ -14,6 +14,9 @@ Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (t
 | [`finding/finding.v1.schema.json`](finding/finding.v1.schema.json) | One thing a source said, with CAP levels. Its `candidate` definition is the finding before it is placed in the envelope: what an adapter returns | `urn:gonogo:schema:finding:v1` |
 | [`briefing/briefing.v1.schema.json`](briefing/briefing.v1.schema.json) | The one document a run produces. Its `outcome` says which sections are present | `urn:gonogo:schema:briefing:v1` |
 | [`labels/suggested-labels.v1.schema.json`](labels/suggested-labels.v1.schema.json) | The negative labels a model role may suggest | `urn:gonogo:schema:suggested-labels:v1` |
+| [`roles/intake/intake-answer.v1.schema.json`](roles/intake/intake-answer.v1.schema.json) | What intake returns: the plan as far as the request states it, places by name only, and suggested labels | `urn:gonogo:schema:intake-answer:v1` |
+| [`roles/classify/classify-answer.v1.schema.json`](roles/classify/classify-answer.v1.schema.json) | What classify returns: a confidence for each label asked | `urn:gonogo:schema:classify-answer:v1` |
+| [`roles/narrate/narrate-answer.v1.schema.json`](roles/narrate/narrate-answer.v1.schema.json) | What narrate returns: the summary as sentences with the findings each cites, the verdict it states, and suggested labels | `urn:gonogo:schema:narrate-answer:v1` |
 | [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:gonogo:schema:common:v1` |
 
 Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-envelope-cloudevents-json.md)). The questions and answers of each policy decision have their own schemas, in [`policy/schemas/`](../../policy/README.md).
@@ -67,6 +70,8 @@ Policy names a source's status from the facts the app reports ([0029](../../docs
 **Only `date` and `date-time` formats are used.** A validator ignores a format it has no checker for. Anything else is a `pattern`.
 
 **To forbid a property, point it at `absent`** in the common schema.
+
+**A role's answer is also sent to the model** as structured output (`app/src/agents/models/roles.py`). It uses no `if`, `not` or recursion. It refers to another schema only where the target refers to nothing further, so the target can be copied in. A range or a pattern is allowed: the model is told it, and the answer is checked against it when it arrives.
 
 **A second form of a document is a definition in its schema, built from the first by reference.** The confirmed plan is the plan with more required. The candidate finding is the finding with less: each of its properties points at the finding's own, and both share their rules by name. A form with keys of its own to require has examples of its own (above).
 
