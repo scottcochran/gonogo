@@ -308,12 +308,14 @@
       "ingress": {
         "mode": "drive",
         "corridor_width_km": 10,
-        "delay_hours": 3
+        "delay_hours": 3,
+        "speed_kmh": 40
       },
       "egress": {
         "mode": "drive",
         "corridor_width_km": 10,
-        "delay_hours": 3
+        "delay_hours": 3,
+        "speed_kmh": 40
       }
     }
   },

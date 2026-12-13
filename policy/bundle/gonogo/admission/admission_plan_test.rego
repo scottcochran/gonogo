@@ -23,8 +23,8 @@ test_a_camping_plan_driven_in_and_walked_out if {
 			"destination_radius_km": 30,
 			"slack_before_hours": 12,
 			"slack_after_hours": 24,
-			"ingress": {"mode": "drive", "corridor_width_km": 10, "delay_hours": 4},
-			"egress": {"mode": "walk", "corridor_width_km": 5, "delay_hours": 8},
+			"ingress": {"mode": "drive", "corridor_width_km": 10, "delay_hours": 4, "speed_kmh": 40},
+			"egress": {"mode": "walk", "corridor_width_km": 5, "delay_hours": 8, "speed_kmh": 3},
 		},
 		"limits": {
 			"envelope": {"max_area_km2": 20000, "max_duration_hours": 336},
@@ -72,7 +72,12 @@ for_the_plan(margins, envelope, emergency, ingress, egress) := {
 	},
 }
 
-leg(margins, mode) := {"mode": mode, "corridor_width_km": margins[mode][0], "delay_hours": margins[mode][1]}
+leg(margins, mode) := {
+	"mode": mode,
+	"corridor_width_km": margins[mode][0],
+	"delay_hours": margins[mode][1],
+	"speed_kmh": margins[mode][2],
+}
 
 facility(cells) := {"required": cells[0], "max_distance_km": cells[1], "min_tier": cells[2]}
 

@@ -416,4 +416,5 @@ leg(table, mode) := {
 	"mode": mode,
 	"corridor_width_km": table.modes[mode].corridor_width_km,
 	"delay_hours": table.modes[mode].delay_hours,
+	"speed_kmh": table.modes[mode].speed_kmh,
 }

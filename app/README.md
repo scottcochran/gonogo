@@ -10,6 +10,8 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `pyproject.toml`, `uv.lock`, `.python-version` | The Python project: the package `agents`, its dependencies at exact versions, and the settings of the tools that check it | Phase 8 |
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
+| `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
@@ -57,7 +59,7 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 
 **A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
 
-**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
 
 ## Asking policy
 
@@ -73,6 +75,21 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 **A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
 
 **The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the OPA a test started.
+
+## The envelope
+
+`envelope.py` widens the plan by the margins admission returns ([0017](../docs/adr/0017-plan-model-and-assessment-envelope.md)): a radius round each place of the destination, a corridor either side of each route, and a window from when the party sets out, less the way in's delay allowance and the slack before, to when it is back, plus the way out's delay and the slack after. It holds no numbers of its own.
+
+| Part | How |
+| --- | --- |
+| Travel time | A route's length along great circles, at the speed policy assumes for its mode. The speed is set low, so the window is wider, never narrower |
+| Buffers | Drawn in an azimuthal equidistant projection centred on the shape, where distance from the centre is true, then taken back to longitude and latitude |
+| Area | Measured in a Lambert azimuthal equal-area projection. Admission compares it with the profile's limit |
+| Refused | A place with no geometry or a leg with no route (`NotLocated`, which names them, so the graph can ask the user), a plan that leaves before it arrives, one across the 180th meridian, and one near a pole |
+
+**A finding is placed by its area and its period.** It is outside, and dropped, unless both meet the envelope. It is on the plan when they also meet the places, the routes and the plan's own period; otherwise it is in the margin. A time a source left out never moves a finding out: no start means it has begun, no end means it lasts.
+
+**The geometry suite** ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) checks a radius and a corridor against the test's own distance formula, a window worked out by hand, an area against the circle's, the event example of the plan schema against the envelope stored in `tests/envelopes/`, and eleven fixed findings placed by hand. A change meant to move an envelope rewrites the stored one, and the diff shows it.
 
 ## Recordings
 

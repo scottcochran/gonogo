@@ -147,6 +147,7 @@
   {"name": "leg-margins-without-a-mode", "base": "assessed-proceed.json", "remove": ["/envelope/margins/ingress/mode"], "rejects": ["required"], "at": "/envelope/margins/ingress"},
   {"name": "leg-margins-without-a-width", "base": "assessed-proceed.json", "remove": ["/envelope/margins/egress/corridor_width_km"], "rejects": ["required"], "at": "/envelope/margins/egress"},
   {"name": "leg-margins-without-a-delay", "base": "assessed-proceed.json", "remove": ["/envelope/margins/egress/delay_hours"], "rejects": ["required"], "at": "/envelope/margins/egress"},
+  {"name": "leg-margins-without-a-speed", "base": "assessed-proceed.json", "remove": ["/envelope/margins/egress/speed_kmh"], "rejects": ["required"], "at": "/envelope/margins/egress"},
   {"name": "leg-margins-with-a-mode-that-is-not-one", "base": "assessed-proceed.json", "set": {"/envelope/margins/ingress/mode": "fly"}, "rejects": ["enum"], "at": "/envelope/margins/ingress/mode"},
   {"name": "margins-with-no-radius-at-all", "base": "assessed-proceed.json", "set": {"/envelope/margins/destination_radius_km": 0}, "rejects": ["minimum"], "at": "/envelope/margins/destination_radius_km"},
   {"name": "margins-with-part-of-an-hour-of-slack", "base": "assessed-proceed.json", "set": {"/envelope/margins/slack_before_hours": 6.5}, "rejects": ["type"], "at": "/envelope/margins/slack_before_hours"},

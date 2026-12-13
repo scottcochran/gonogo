@@ -406,10 +406,14 @@
     "margin_row": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["corridor_width_km", "delay_hours"],
+      "required": ["corridor_width_km", "delay_hours", "speed_kmh"],
       "properties": {
         "corridor_width_km": { "$ref": "#/$defs/whole" },
-        "delay_hours": { "$ref": "#/$defs/hours" }
+        "delay_hours": { "$ref": "#/$defs/hours" },
+        "speed_kmh": {
+          "description": "The speed assumed on a route that gives no travel time (ADR 0017).",
+          "$ref": "#/$defs/whole"
+        }
       }
     },
     "profile": {

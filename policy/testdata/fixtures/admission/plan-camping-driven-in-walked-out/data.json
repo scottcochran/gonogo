@@ -31,12 +31,14 @@
       "ingress": {
         "mode": "drive",
         "corridor_width_km": 10,
-        "delay_hours": 4
+        "delay_hours": 4,
+        "speed_kmh": 40
       },
       "egress": {
         "mode": "walk",
         "corridor_width_km": 5,
-        "delay_hours": 8
+        "delay_hours": 8,
+        "speed_kmh": 3
       }
     },
     "limits": {

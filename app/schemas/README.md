@@ -135,7 +135,7 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | A policy verdict carries `sentence`: the fixed sentence for its class, returned by the verdict decision with the class | 0020 |
 | An assessed briefing carries `notices`: the standing notices the verdict decision returned, each with its name in the text table. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028 |
 | An emergency or not-assessed briefing has no `notices`. Its fixed text is in the web app | 0020, 0031 |
-| The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width and delay, as the admission decision returned them | 0017 |
+| The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width, delay and assumed speed, as the admission decision returned them | 0017 |
 | A finding that is not yet placed is the `candidate`: every part of a finding but `relation` and `meets`, and closed, so a candidate that says where it stands against a plan is refused. It has an `id`, its evidence and its fetch time already | 0022, 0023 |
 | A baseline's certainty is `Unlikely` or `Possible`. `Unknown` is refused with `Likely` and `Observed`: it has no place in the order, so it is not at most `Possible` | 0019, 0025 |
 

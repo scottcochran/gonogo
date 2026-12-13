@@ -3,7 +3,7 @@ package gonogo.profiles_test
 import data.gonogo.profiles
 
 # Every cell of every profile's margins table and limits table, written out
-# a second time (ADR 0040). A mode is [corridor_width_km, delay_hours]. The
+# a second time (ADR 0040). A mode is [corridor_width_km, delay_hours, speed_kmh]. The
 # tests do not take their expected values from the data, so a change to a
 # table breaks them and must be made here in the same commit. cells_test.rego
 # checks that these tables and the data name the same cells.
@@ -12,41 +12,41 @@ expected_margins := {
 		"destination_radius_km": 25,
 		"slack_before_hours": 6,
 		"slack_after_hours": 12,
-		"drive": [10, 3],
-		"cycle": [5, 4],
-		"walk": [2, 4],
+		"drive": [10, 3, 40],
+		"cycle": [5, 4, 10],
+		"walk": [2, 4, 3],
 	},
 	"camping": {
 		"destination_radius_km": 30,
 		"slack_before_hours": 12,
 		"slack_after_hours": 24,
-		"drive": [10, 4],
-		"cycle": [5, 6],
-		"walk": [5, 8],
+		"drive": [10, 4, 40],
+		"cycle": [5, 6, 10],
+		"walk": [5, 8, 3],
 	},
 	"event": {
 		"destination_radius_km": 5,
 		"slack_before_hours": 3,
 		"slack_after_hours": 6,
-		"drive": [5, 2],
-		"cycle": [2, 2],
-		"walk": [1, 1],
+		"drive": [5, 2, 40],
+		"cycle": [2, 2, 10],
+		"walk": [1, 1, 3],
 	},
 	"mission": {
 		"destination_radius_km": 30,
 		"slack_before_hours": 12,
 		"slack_after_hours": 24,
-		"drive": [15, 6],
-		"cycle": [10, 6],
-		"walk": [5, 8],
+		"drive": [15, 6, 40],
+		"cycle": [10, 6, 10],
+		"walk": [5, 8, 3],
 	},
 	"emergency-response": {
 		"destination_radius_km": 50,
 		"slack_before_hours": 6,
 		"slack_after_hours": 24,
-		"drive": [20, 6],
-		"cycle": [10, 6],
-		"walk": [5, 8],
+		"drive": [20, 6, 40],
+		"cycle": [10, 6, 10],
+		"walk": [5, 8, 3],
 	},
 }
 
@@ -71,9 +71,9 @@ actual_margins(profile) := {
 	"destination_radius_km": table.destination_radius_km,
 	"slack_before_hours": table.slack_before_hours,
 	"slack_after_hours": table.slack_after_hours,
-	"drive": [table.modes.drive.corridor_width_km, table.modes.drive.delay_hours],
-	"cycle": [table.modes.cycle.corridor_width_km, table.modes.cycle.delay_hours],
-	"walk": [table.modes.walk.corridor_width_km, table.modes.walk.delay_hours],
+	"drive": [table.modes.drive.corridor_width_km, table.modes.drive.delay_hours, table.modes.drive.speed_kmh],
+	"cycle": [table.modes.cycle.corridor_width_km, table.modes.cycle.delay_hours, table.modes.cycle.speed_kmh],
+	"walk": [table.modes.walk.corridor_width_km, table.modes.walk.delay_hours, table.modes.walk.speed_kmh],
 } if {
 	table := profiles[profile].margins
 }
