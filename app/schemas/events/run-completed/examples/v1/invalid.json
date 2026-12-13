@@ -1,0 +1,23 @@
+[
+  {"name": "no-specversion", "base": "assessed.json", "remove": ["/specversion"], "rejects": ["required"], "at": ""},
+  {"name": "no-id", "base": "assessed.json", "remove": ["/id"], "rejects": ["required"], "at": ""},
+  {"name": "no-source", "base": "assessed.json", "remove": ["/source"], "rejects": ["required"], "at": ""},
+  {"name": "no-type", "base": "assessed.json", "remove": ["/type"], "rejects": ["required"], "at": ""},
+  {"name": "no-time", "base": "assessed.json", "remove": ["/time"], "rejects": ["required"], "at": ""},
+  {"name": "no-subject", "base": "assessed.json", "remove": ["/subject"], "rejects": ["required"], "at": ""},
+  {"name": "no-datacontenttype", "base": "assessed.json", "remove": ["/datacontenttype"], "rejects": ["required"], "at": ""},
+  {"name": "no-data", "base": "assessed.json", "remove": ["/data"], "rejects": ["required"], "at": ""},
+  {"name": "no-data-ending", "base": "assessed.json", "remove": ["/data/ending"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-policy", "base": "assessed.json", "remove": ["/data/policy"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-sources", "base": "assessed.json", "remove": ["/data/sources"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-duration_ms", "base": "assessed.json", "remove": ["/data/duration_ms"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-tokens", "base": "assessed.json", "remove": ["/data/tokens"], "rejects": ["required"], "at": "/data"},
+  {"name": "the-request-in-the-data", "base": "assessed.json", "set": {"/data/request": "Two of us want to drive to Bear Lake."}, "rejects": ["additionalProperties"], "at": "/data", "why": "Nothing a user wrote crosses clouds (ADR 0039)."},
+  {"name": "another-type", "base": "assessed.json", "set": {"/type": "agent.run.other.v1"}, "rejects": ["const"], "at": "/type"},
+  {"name": "a-thread-with-no-cloud", "base": "assessed.json", "set": {"/subject": "0193f0a2-7c4e-7b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/subject"},
+  {"name": "an-id-not-version-7", "base": "assessed.json", "set": {"/id": "0193f0a2-7c4e-4b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/id"},
+  {"name": "a-source-outside-the-app", "base": "assessed.json", "set": {"/source": "elsewhere/aws/worker"}, "rejects": ["pattern"], "at": "/source"},
+  {"name": "a-place-in-the-data", "base": "assessed.json", "set": {"/data/place": "Bear Lake Trailhead"}, "rejects": ["additionalProperties"], "at": "/data", "why": "A place name never crosses clouds (ADR 0039)."},
+  {"name": "an-ending-not-in-the-list", "base": "assessed.json", "set": {"/data/ending": "cancelled"}, "rejects": ["enum"], "at": "/data/ending"},
+  {"name": "a-digest-without-its-algorithm", "base": "assessed.json", "set": {"/data/policy": "5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c5f0c"}, "rejects": ["pattern"], "at": "/data/policy"}
+]

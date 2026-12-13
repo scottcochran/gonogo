@@ -137,3 +137,30 @@ release_outcomes: ["release", "regenerate", "release-without-summary", "withhold
 # narrated summary: a failure there has it written again, once.
 briefing_checks: ["notices", "emergency-plan", "triggers", "links"]
 summary_checks: ["complete", "verdict", "cited", "citations", "links"]
+
+# The run's events (ADR 0008, 0009). The stages of the assessment graph
+# (ADR 0018), as a step event names them; how a run that completed ended,
+# with or without a briefing; and the event types. Policy reads none of
+# them. They are here so that the event schemas spell them once.
+stages:
+  - "admit-request"
+  - "intake"
+  - "complete-plan"
+  - "admit-plan"
+  - "envelope"
+  - "source-plan"
+  - "specialist"
+  - "sufficiency"
+  - "emergency"
+  - "verdict"
+  - "narrate"
+  - "release"
+  - "emergency-briefing"
+  - "not-assessed"
+run_endings: ["assessed", "emergency", "not-assessed", "refused", "withheld"]
+event_types:
+  - "agent.run.started.v1"
+  - "agent.step.completed.v1"
+  - "agent.run.interrupted.v1"
+  - "agent.run.completed.v1"
+  - "agent.run.failed.v1"

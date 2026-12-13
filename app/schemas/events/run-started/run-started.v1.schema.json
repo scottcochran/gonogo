@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:run-started:v1",
+  "title": "agent.run.started.v1",
+  "description": "A run started, or resumed after an interrupt, in its home cloud's worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "datacontenttype",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/specversion"
+    },
+    "id": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/id"
+    },
+    "source": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/source"
+    },
+    "type": {
+      "const": "agent.run.started.v1",
+      "x-vocabulary": "vocabulary.event_types"
+    },
+    "time": {
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
+    },
+    "subject": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/thread"
+    },
+    "datacontenttype": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/datacontenttype"
+    },
+    "data": {
+      "description": "Whether the run resumed, or began.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resumed"
+      ],
+      "properties": {
+        "resumed": {
+          "description": "True when the run resumed after an interrupt.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

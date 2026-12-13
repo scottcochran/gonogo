@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:event:v1",
+  "title": "Event parts",
+  "description": "What every run event shares: the CloudEvents attributes (ADR 0008), and the counts a step or a run reports. Not a document type. Every string is a fixed name or a pattern: an event crosses clouds, and nothing a user wrote may (ADR 0039).",
+  "not": {},
+  "$defs": {
+    "specversion": {
+      "const": "1.0",
+      "x-fixed-by": "CloudEvents 1.0"
+    },
+    "datacontenttype": {
+      "const": "application/json",
+      "x-fixed-by": "CloudEvents 1.0"
+    },
+    "id": {
+      "description": "A UUID version 7, set by the producer. Consumers deduplicate on it (ADR 0008).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "source": {
+      "description": "gonogo, the cloud that produced the event, and the role that did: gonogo/aws/worker (ADR 0008). local for one machine (ADR 0045).",
+      "type": "string",
+      "pattern": "^gonogo/(aws|gcp|azure|local)/(api|worker)$"
+    },
+    "thread": {
+      "description": "The run's thread id: its home cloud, then a UUID version 7 (ADR 0010).",
+      "type": "string",
+      "pattern": "^(aws|gcp|azure|local)-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "stage": {
+      "description": "A stage of the assessment graph (ADR 0018).",
+      "enum": [
+        "admit-request",
+        "intake",
+        "complete-plan",
+        "admit-plan",
+        "envelope",
+        "source-plan",
+        "specialist",
+        "sufficiency",
+        "emergency",
+        "verdict",
+        "narrate",
+        "release",
+        "emergency-briefing",
+        "not-assessed"
+      ],
+      "x-vocabulary": "vocabulary.stages"
+    },
+    "duration_ms": {
+      "description": "Milliseconds of wall time.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "tokens": {
+      "description": "Model tokens spent, as the model reported them (ADR 0034).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "digest": {
+      "description": "The policy digest: which policy was loaded (ADR 0027).",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

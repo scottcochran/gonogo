@@ -1,0 +1,15 @@
+{
+  "specversion": "1.0",
+  "id": "0193f0a2-7c02-7e10-8a2b-3c4d5e6f7a8b",
+  "source": "gonogo/aws/worker",
+  "type": "agent.step.completed.v1",
+  "time": "2026-07-17T20:15:02Z",
+  "subject": "aws-0193f0a2-7c4e-7b1a-9d2e-1f3a5b7c9d0e",
+  "datacontenttype": "application/json",
+  "data": {
+    "step": "sufficiency",
+    "duration_ms": 35,
+    "tokens": 0,
+    "roles": []
+  }
+}

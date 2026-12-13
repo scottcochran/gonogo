@@ -76,11 +76,17 @@ def graph(checkpointer: BaseCheckpointSaver[Any], environment: Mapping[str, str]
 def thread_id(cloud: str = "local") -> str:
     """A run's thread id: the cloud, then a UUID version 7, which sorts by
     the time it was made."""
+    return f"{cloud}-{uuid7()}"
+
+
+def uuid7() -> str:
+    """A UUID version 7 (RFC 9562): the time in milliseconds, then random
+    bits. Python has one from 3.14."""
     milliseconds = time.time_ns() // 1_000_000
     value = (milliseconds & ((1 << 48) - 1)) << 80 | secrets.randbits(80)
     value = (value & ~(0xF << 76)) | (0x7 << 76)
     value = (value & ~(0x3 << 62)) | (0x2 << 62)
-    return f"{cloud}-{uuid.UUID(int=value)}"
+    return str(uuid.UUID(int=value))
 
 
 async def begin(app: Graph, services: Services, thread: str, request: str, counts: Mapping[str, Any]) -> dict[str, Any]:

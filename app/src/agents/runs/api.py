@@ -1,0 +1,178 @@
+"""api.py: the HTTP interface to runs (ADR 0009, 0034).
+
+  POST   /runs                  start a run; returns its id and its token, once
+  GET    /runs/{id}             what the run is doing, from its events
+  GET    /runs/{id}/events      its events as they arrive (server-sent events)
+  GET    /threads/{id}          what it is asking, or the briefing it made
+  POST   /threads/{id}/resume   answer what it asked
+  DELETE /runs/{id}             forget the run, its events and its checkpoints
+
+Every route but the first needs the run's token, as `Authorization: Bearer
+<token>`. A wrong token and a run that does not exist get the same 404.
+
+The api does not run the graph. It puts a request on the queue for the
+worker and returns at once (ADR 0009): a run takes longer than a request
+should. A client follows its events, and reads the thread when the run waits
+or ends.
+
+The events say what happened, and never what was asked or where (ADR 0039).
+What was asked, the plan and the briefing are read from the thread, here in
+the home cloud, with the token.
+
+FastAPI's own telemetry is turned off. Spans and logs come with the
+observability of phase 6, and carry ids and counts only (ADR 0014, 0039).
+"""
+
+import asyncio
+import re
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import Response
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic import BaseModel, Field
+
+from agents.graph.build import Graph, thread_id
+from agents.runs.access import Counts, Tokens
+from agents.runs.readmodel import ENDED, QUEUED, RUNNING, WAITING, ReadModel
+from agents.runs.worker import BEGIN, RESUME
+from agents.runs.worker import Request as RunRequest
+
+# A session token is the web app's own random string, kept on the device. It
+# names no person and is used only to count (ADR 0034).
+SESSION = r"^[A-Za-z0-9_-]{16,128}$"
+BEARER = re.compile(r"^Bearer ([A-Za-z0-9_-]{16,128})$")
+NOT_FOUND = "no such run"
+
+
+class NewRun(BaseModel):
+    request: str = Field(min_length=1)
+    session: str = Field(pattern=SESSION)
+
+
+class Answer(BaseModel):
+    answer: dict[str, Any]
+
+
+class Runs:
+    """What the api works with."""
+
+    def __init__(
+        self,
+        app: Graph,
+        queue: "asyncio.Queue[RunRequest]",
+        read_model: ReadModel,
+        tokens: Tokens,
+        counts: Counts,
+        cloud: str,
+    ) -> None:
+        self.app = app
+        self.queue = queue
+        self.read_model = read_model
+        self.tokens = tokens
+        self.counts = counts
+        self.cloud = cloud
+
+    async def create(self, request: str, session: str, address: str) -> tuple[str, str]:
+        """Queue a new run. Returns its thread id and its token."""
+        thread = thread_id(self.cloud)
+        counts = self.counts.now(session, address)
+        self.counts.started(session, address, thread)
+        token = self.tokens.issue(thread)
+        await self.read_model.queue(thread)
+        await self.queue.put(RunRequest(kind=BEGIN, thread=thread, request=request, counts=counts))
+        return thread, token
+
+    async def resume(self, thread: str, answer: dict[str, Any]) -> None:
+        await self.read_model.queue(thread)
+        await self.queue.put(RunRequest(kind=RESUME, thread=thread, answer=answer))
+
+    async def thread(self, thread: str) -> dict[str, Any]:
+        """What the run asks or made, from its checkpoints."""
+        state = self.read_model.state(thread)
+        found: dict[str, Any] = {"run": thread, "state": state}
+        if state in (QUEUED, RUNNING):
+            return found
+        snapshot = await self.app.aget_state({"configurable": {"thread_id": thread}})
+        if state == WAITING:
+            found["asking"] = [pending.value for task in snapshot.tasks for pending in task.interrupts]
+            return found
+        values = snapshot.values
+        ended = values.get("ended", {"kind": "failed"})
+        found["ended"] = {key: value for key, value in ended.items() if key != "why"}
+        if "briefing" in values:
+            found["briefing"] = values["briefing"]
+        return found
+
+    async def delete(self, thread: str) -> None:
+        """Forget the run (ADR 0039): its checkpoints, its events, its token."""
+        checkpointer = self.app.checkpointer
+        if checkpointer is not None and not isinstance(checkpointer, bool):
+            await checkpointer.adelete_thread(thread)
+        self.read_model.forget(thread)
+        self.tokens.forget(thread)
+        self.counts.ended(thread)
+
+
+def create(runs: Runs) -> FastAPI:
+    """The api, over these runs."""
+    api = FastAPI(
+        title="gonogo",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
+    )
+
+    def held(run: str, authorization: Annotated[str | None, Header()] = None) -> str:
+        """The run, if this request holds its token."""
+        found = BEARER.match(authorization or "")
+        if not runs.read_model.known(run) or not runs.tokens.holds(run, found.group(1) if found else None):
+            raise HTTPException(status_code=404, detail=NOT_FOUND)
+        return run
+
+    Held = Annotated[str, Depends(held)]  # noqa: N806 - a type, named as one
+
+    @api.post("/runs", status_code=202)
+    async def start_run(body: NewRun, request: Request) -> dict[str, str]:
+        address = request.client.host if request.client else "unknown"
+        thread, token = await runs.create(body.request, body.session, address)
+        return {"run": thread, "token": token}
+
+    @api.get("/runs/{run}")
+    async def read_run(run: Held) -> dict[str, Any]:
+        events = runs.read_model.events(run)
+        found: dict[str, Any] = {"run": run, "state": runs.read_model.state(run), "events": len(events)}
+        if events and events[-1]["type"] == "agent.run.completed.v1":
+            found["ending"] = events[-1]["data"]["ending"]
+            if "verdict" in events[-1]["data"]:
+                found["verdict"] = events[-1]["data"]["verdict"]
+        return found
+
+    @api.get("/runs/{run}/events", response_class=EventSourceResponse)
+    async def follow_run(
+        run: Held, last_event_id: Annotated[str | None, Header()] = None
+    ) -> AsyncIterator[ServerSentEvent]:
+        async for event in runs.read_model.follow(run, after=last_event_id):
+            yield ServerSentEvent(data=event, id=event["id"], event=event["type"])
+
+    @api.get("/threads/{run}")
+    async def read_thread(run: Held) -> dict[str, Any]:
+        return await runs.thread(run)
+
+    @api.post("/threads/{run}/resume", status_code=202)
+    async def resume_thread(run: Held, body: Answer) -> dict[str, str]:
+        if runs.read_model.state(run) != WAITING:
+            raise HTTPException(status_code=409, detail="the run is not waiting for an answer")
+        await runs.resume(run, body.answer)
+        return {"run": run}
+
+    @api.delete("/runs/{run}", status_code=204)
+    async def delete_run(run: Held) -> Response:
+        if runs.read_model.state(run) not in (WAITING, ENDED):
+            raise HTTPException(status_code=409, detail="the run is still going")
+        await runs.delete(run)
+        return Response(status_code=204)
+
+    return api

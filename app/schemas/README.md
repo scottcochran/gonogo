@@ -18,8 +18,14 @@ Governed by [0017](../../docs/adr/0017-plan-model-and-assessment-envelope.md) (t
 | [`roles/classify/classify-answer.v1.schema.json`](roles/classify/classify-answer.v1.schema.json) | What classify returns: a confidence for each label asked | `urn:gonogo:schema:classify-answer:v1` |
 | [`roles/narrate/narrate-answer.v1.schema.json`](roles/narrate/narrate-answer.v1.schema.json) | What narrate returns: the summary as sentences with the findings each cites, the verdict it states, and suggested labels | `urn:gonogo:schema:narrate-answer:v1` |
 | [`common/common.v1.schema.json`](common/common.v1.schema.json) | Shared types: times, identifiers, GeoJSON geometry. Not a document type | `urn:gonogo:schema:common:v1` |
+| [`events/run-started/run-started.v1.schema.json`](events/run-started/run-started.v1.schema.json) | The event `agent.run.started.v1`: a run began, or resumed after an interrupt | `urn:gonogo:schema:run-started:v1` |
+| [`events/step-completed/step-completed.v1.schema.json`](events/step-completed/step-completed.v1.schema.json) | `agent.step.completed.v1`: one stage of the graph finished, with its time, its tokens and the roles it asked | `urn:gonogo:schema:step-completed:v1` |
+| [`events/run-interrupted/run-interrupted.v1.schema.json`](events/run-interrupted/run-interrupted.v1.schema.json) | `agent.run.interrupted.v1`: the run stopped to ask the user. Not what it asked | `urn:gonogo:schema:run-interrupted:v1` |
+| [`events/run-completed/run-completed.v1.schema.json`](events/run-completed/run-completed.v1.schema.json) | `agent.run.completed.v1`: how the run ended, its verdict class and profile, the policy digest and the ids of the sources asked | `urn:gonogo:schema:run-completed:v1` |
+| [`events/run-failed/run-failed.v1.schema.json`](events/run-failed/run-failed.v1.schema.json) | `agent.run.failed.v1`: a fault in the app ended the run, at the stage named | `urn:gonogo:schema:run-failed:v1` |
+| [`events/event/event.v1.schema.json`](events/event/event.v1.schema.json) | What every event shares: the CloudEvents attributes and the counts. Not a document type | `urn:gonogo:schema:event:v1` |
 
-Event schemas join in `events/` with the app ([0008](../../docs/adr/0008-event-envelope-cloudevents-json.md)). The questions and answers of each policy decision have their own schemas, in [`policy/schemas/`](../../policy/README.md).
+The run events are CloudEvents, one schema for each type ([0008](../../docs/adr/0008-event-envelope-cloudevents-json.md), [0009](../../docs/adr/0009-langgraph-app-shape.md)). An event crosses clouds, so it never holds anything a user wrote or anything that says where they will be ([0039](../../docs/adr/0039-privacy-and-retention.md)). The questions and answers of each policy decision have their own schemas, in [`policy/schemas/`](../../policy/README.md).
 
 ## Layout
 
@@ -70,6 +76,8 @@ Policy names a source's status from the facts the app reports ([0029](../../docs
 **Only `date` and `date-time` formats are used.** A validator ignores a format it has no checker for. Anything else is a `pattern`.
 
 **To forbid a property, point it at `absent`** in the common schema.
+
+**An event has no room for free text** ([0039](../../docs/adr/0039-privacy-and-retention.md)). Every string in an event schema, and every string one refers to, is a fixed name or a pattern anchored at both ends. Common's `text` is refused there. The schema check enforces it.
 
 **A role's answer is also sent to the model** as structured output (`app/src/agents/models/roles.py`). It uses no `if`, `not` or recursion. It refers to another schema only where the target refers to nothing further, so the target can be copied in. A range or a pattern is allowed: the model is told it, and the answer is checked against it when it arrives.
 

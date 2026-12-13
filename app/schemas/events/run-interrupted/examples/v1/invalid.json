@@ -1,0 +1,18 @@
+[
+  {"name": "no-specversion", "base": "asking-for-the-plan.json", "remove": ["/specversion"], "rejects": ["required"], "at": ""},
+  {"name": "no-id", "base": "asking-for-the-plan.json", "remove": ["/id"], "rejects": ["required"], "at": ""},
+  {"name": "no-source", "base": "asking-for-the-plan.json", "remove": ["/source"], "rejects": ["required"], "at": ""},
+  {"name": "no-type", "base": "asking-for-the-plan.json", "remove": ["/type"], "rejects": ["required"], "at": ""},
+  {"name": "no-time", "base": "asking-for-the-plan.json", "remove": ["/time"], "rejects": ["required"], "at": ""},
+  {"name": "no-subject", "base": "asking-for-the-plan.json", "remove": ["/subject"], "rejects": ["required"], "at": ""},
+  {"name": "no-datacontenttype", "base": "asking-for-the-plan.json", "remove": ["/datacontenttype"], "rejects": ["required"], "at": ""},
+  {"name": "no-data", "base": "asking-for-the-plan.json", "remove": ["/data"], "rejects": ["required"], "at": ""},
+  {"name": "no-data-step", "base": "asking-for-the-plan.json", "remove": ["/data/step"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-duration_ms", "base": "asking-for-the-plan.json", "remove": ["/data/duration_ms"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-tokens", "base": "asking-for-the-plan.json", "remove": ["/data/tokens"], "rejects": ["required"], "at": "/data"},
+  {"name": "the-request-in-the-data", "base": "asking-for-the-plan.json", "set": {"/data/request": "Two of us want to drive to Bear Lake."}, "rejects": ["additionalProperties"], "at": "/data", "why": "Nothing a user wrote crosses clouds (ADR 0039)."},
+  {"name": "another-type", "base": "asking-for-the-plan.json", "set": {"/type": "agent.run.other.v1"}, "rejects": ["const"], "at": "/type"},
+  {"name": "a-thread-with-no-cloud", "base": "asking-for-the-plan.json", "set": {"/subject": "0193f0a2-7c4e-7b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/subject"},
+  {"name": "an-id-not-version-7", "base": "asking-for-the-plan.json", "set": {"/id": "0193f0a2-7c4e-4b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/id"},
+  {"name": "a-source-outside-the-app", "base": "asking-for-the-plan.json", "set": {"/source": "elsewhere/aws/worker"}, "rejects": ["pattern"], "at": "/source"}
+]

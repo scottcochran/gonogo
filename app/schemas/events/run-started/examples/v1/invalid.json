@@ -1,0 +1,16 @@
+[
+  {"name": "no-specversion", "base": "began.json", "remove": ["/specversion"], "rejects": ["required"], "at": ""},
+  {"name": "no-id", "base": "began.json", "remove": ["/id"], "rejects": ["required"], "at": ""},
+  {"name": "no-source", "base": "began.json", "remove": ["/source"], "rejects": ["required"], "at": ""},
+  {"name": "no-type", "base": "began.json", "remove": ["/type"], "rejects": ["required"], "at": ""},
+  {"name": "no-time", "base": "began.json", "remove": ["/time"], "rejects": ["required"], "at": ""},
+  {"name": "no-subject", "base": "began.json", "remove": ["/subject"], "rejects": ["required"], "at": ""},
+  {"name": "no-datacontenttype", "base": "began.json", "remove": ["/datacontenttype"], "rejects": ["required"], "at": ""},
+  {"name": "no-data", "base": "began.json", "remove": ["/data"], "rejects": ["required"], "at": ""},
+  {"name": "no-data-resumed", "base": "began.json", "remove": ["/data/resumed"], "rejects": ["required"], "at": "/data"},
+  {"name": "the-request-in-the-data", "base": "began.json", "set": {"/data/request": "Two of us want to drive to Bear Lake."}, "rejects": ["additionalProperties"], "at": "/data", "why": "Nothing a user wrote crosses clouds (ADR 0039)."},
+  {"name": "another-type", "base": "began.json", "set": {"/type": "agent.run.other.v1"}, "rejects": ["const"], "at": "/type"},
+  {"name": "a-thread-with-no-cloud", "base": "began.json", "set": {"/subject": "0193f0a2-7c4e-7b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/subject"},
+  {"name": "an-id-not-version-7", "base": "began.json", "set": {"/id": "0193f0a2-7c4e-4b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/id"},
+  {"name": "a-source-outside-the-app", "base": "began.json", "set": {"/source": "elsewhere/aws/worker"}, "rejects": ["pattern"], "at": "/source"}
+]

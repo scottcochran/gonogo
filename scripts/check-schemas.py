@@ -57,7 +57,13 @@ Checks, in order:
      losing the rule that forbids one.
  10. Every source a valid example names is in the policy registry (ADR
      0021): the source of a finding, a line of the source ledger, the source
-     of a facility. It is checked with the valid examples, in step 4.
+     of a facility, the sources of a shortfall or a run event. It is checked
+     with the valid examples, in step 4.
+ 11. No event schema has room for free text (ADR 0039). An event crosses
+     clouds, so nothing a user wrote may be in one. Every string in a schema
+     under app/schemas/events, and every string one of them refers to, is a
+     fixed name (enum or const) or a pattern anchored at both ends. Common's
+     "text", which allows any words, is refused there.
 
 The versions above are pinned, with hashes, in check-schemas.py.lock. To move
 them, edit the list and run: uv lock --script scripts/check-schemas.py
@@ -77,6 +83,7 @@ from referencing.exceptions import Unresolvable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "app" / "schemas"
+EVENTS = SCHEMAS / "events"
 DECISIONS = ROOT / "policy" / "schemas" / "decisions"
 FIXTURES = ROOT / "policy" / "testdata" / "fixtures"
 RULES = ROOT / "policy" / "bundle" / "gonogo"
@@ -180,22 +187,54 @@ def leaves(error):
 def named_sources(document):
     """Yield every source id a document names (check 10).
 
-    A source is named three ways: {"source": {"id": ...}} on a finding,
-    {"source": "..."} on a facility or a condition, and {"sources": [{"id":
-    ...}]} in the briefing's ledger.
+    A source is named four ways: {"source": {"id": ...}} on a finding,
+    {"source": "..."} on a facility or a condition, {"sources": [{"id":
+    ...}]} in the briefing's ledger, and {"sources": ["..."]} in a shortfall
+    or a run event. A CloudEvent's own "source" names the producer, not a
+    source of findings (ADR 0008), and is passed over.
     """
     if isinstance(document, dict):
+        event = "specversion" in document
         for key, value in document.items():
-            if key == "source" and isinstance(value, str):
+            if key == "source" and isinstance(value, str) and not event:
                 yield value
             elif key == "source" and isinstance(value, dict) and isinstance(value.get("id"), str):
                 yield value["id"]
             elif key == "sources" and isinstance(value, list):
-                yield from (item["id"] for item in value if isinstance(item, dict) and isinstance(item.get("id"), str))
+                for item in value:
+                    if isinstance(item, str):
+                        yield item
+                    elif isinstance(item, dict) and isinstance(item.get("id"), str):
+                        yield item["id"]
             yield from named_sources(value)
     elif isinstance(document, list):
         for item in document:
             yield from named_sources(item)
+
+
+def fixed_string(schema):
+    """Whether a string schema allows only fixed names or one anchored
+    pattern: no room for words a user wrote."""
+    if "enum" in schema or "const" in schema:
+        return True
+    pattern = schema.get("pattern")
+    return isinstance(pattern, str) and pattern.startswith("^") and pattern.endswith("$")
+
+
+def no_free_text(path, schema, resolver):
+    """Check 11 on one event schema, and on what it refers to."""
+    for pointer, sub, _ in walk(schema):
+        where = f"{relative(path)}#{pointer}"
+        if "$ref" in sub:
+            try:
+                target = resolver.lookup(sub["$ref"]).contents
+            except Unresolvable:
+                continue  # Reported by check 2.
+            if target.get("type") == "string" and not fixed_string(target):
+                problem(where, f"an event may not refer to free text: {sub['$ref']} (ADR 0039)")
+        kind = sub.get("type")
+        if (kind == "string" or (isinstance(kind, list) and "string" in kind)) and not fixed_string(sub):
+            problem(where, "an event's string must be a fixed name or an anchored pattern (ADR 0039)")
 
 
 def lint(path, schema, resolver, data, required):
@@ -292,6 +331,9 @@ def main():
     required = {}  # (id of the subschema, key) -> where it is written
     for identifier, (path, schema) in schemas.items():
         lint(path, schema, registry.resolver(base_uri=identifier), data, required)
+        # 11. No free text in an event.
+        if EVENTS in path.parents:
+            no_free_text(path, schema, registry.resolver(base_uri=identifier))
     if problems:
         return
 
