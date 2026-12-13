@@ -1,10 +1,12 @@
-# Regal lint configuration for policy/bundle. Run from policy/:
-#   regal lint bundle
+# Regal lint configuration for policy/bundle and policy/system. Run from
+# policy/:
+#   regal lint bundle system
 # scripts/check.sh does so with the pinned Regal (platform/versions.yaml).
 
 project:
   roots:
     - bundle
+    - system
 
 # Lint against the same built-ins the policy may call (ADR 0026).
 capabilities:

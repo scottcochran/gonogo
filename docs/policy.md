@@ -28,7 +28,8 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | The prompts table: one shared part, one part for each role, and additions by profile | Built. The wording is a first draft. Only the selection and the joining are tested here; the wording is judged by the model suite, against a real model ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)) |
 | Release, with its schemas and golden cases | Built |
 | The sentence for each class of verdict, the standing notices, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
-| The OPA sidecar in the pod, and the app code that asks it | To come, with the app |
+| The app code that asks it, the decision log's mask and the read-only interface | Built, in phase 9 ([app](../app/README.md#asking-policy), `policy/system`) |
+| The OPA sidecar in the pod | To come, in phase 4 |
 
 ## The parts
 
