@@ -10,6 +10,10 @@
 #     corridor_width_km       the width of the corridor either side of the
 #                             route and its alternates
 #     delay_hours             the allowance for delay on the leg
+#     speed_kmh               the speed assumed on a route that gives no
+#                             travel time, such as one drawn by hand. Low
+#                             on purpose: a lower speed opens the window
+#                             earlier, so the assessment looks wider
 #
 # Admission returns these once the plan's profile and modes are known
 # (ADR 0026). Code builds the envelope from them. A wider margin means more
@@ -18,6 +22,6 @@ destination_radius_km: 30
 slack_before_hours: 12
 slack_after_hours: 24
 modes:
-  "drive": {corridor_width_km: 10, delay_hours: 4}
-  "cycle": {corridor_width_km: 5, delay_hours: 6}
-  "walk": {corridor_width_km: 5, delay_hours: 8}
+  "drive": {corridor_width_km: 10, delay_hours: 4, speed_kmh: 40}
+  "cycle": {corridor_width_km: 5, delay_hours: 6, speed_kmh: 10}
+  "walk": {corridor_width_km: 5, delay_hours: 8, speed_kmh: 3}

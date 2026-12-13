@@ -10,6 +10,7 @@ dependencies = [
     { name = "defusedxml" },
     { name = "httpx" },
     { name = "jsonschema" },
+    { name = "numpy" },
     { name = "pyyaml" },
     { name = "shapely" },
 ]
@@ -30,6 +31,7 @@ requires-dist = [
     { name = "defusedxml", specifier = "==0.7.1" },
     { name = "httpx", specifier = "==0.29.0" },
     { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "numpy", specifier = "==2.5.5" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "shapely", specifier = "==2.2.0" },
 ]

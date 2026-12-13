@@ -51,13 +51,13 @@ test_there_is_a_margin_cell_for_every_profile_and_mode if {
 }
 
 # The parts of a margins table are these, and no others: a new part needs
-# its cells above. Each mode's row has the two margins of a leg.
+# its cells above. Each mode's row has the three numbers of a leg.
 test_each_margins_table_has_exactly_these_parts[profile] if {
 	some profile in vocabulary.profiles
 	table := profiles[profile].margins
 	object.keys(table) == {"destination_radius_km", "slack_before_hours", "slack_after_hours", "modes"}
 	every _, row in table.modes {
-		object.keys(row) == {"corridor_width_km", "delay_hours"}
+		object.keys(row) == {"corridor_width_km", "delay_hours", "speed_kmh"}
 	}
 }
 

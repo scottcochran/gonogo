@@ -471,10 +471,10 @@
       "description": "The margins of one leg, chosen by its mode (ADR 0017).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["mode", "corridor_width_km", "delay_hours"],
+      "required": ["mode", "corridor_width_km", "delay_hours", "speed_kmh"],
       "properties": {
         "mode": {
-          "description": "The leg's mode, which chose the two numbers.",
+          "description": "The leg's mode, which chose the three numbers.",
           "enum": ["drive", "cycle", "walk"],
           "x-vocabulary": "vocabulary.modes"
         },
@@ -484,6 +484,10 @@
         },
         "delay_hours": {
           "description": "The delay allowed for on the leg.",
+          "$ref": "#/$defs/whole"
+        },
+        "speed_kmh": {
+          "description": "The speed assumed on a route that gives no travel time, such as one drawn by hand.",
           "$ref": "#/$defs/whole"
         }
       }

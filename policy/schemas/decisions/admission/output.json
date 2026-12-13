@@ -179,7 +179,8 @@
           "required": [
             "mode",
             "corridor_width_km",
-            "delay_hours"
+            "delay_hours",
+            "speed_kmh"
           ],
           "properties": {
             "mode": {
@@ -195,6 +196,11 @@
               "minimum": 1
             },
             "delay_hours": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "speed_kmh": {
+              "description": "The speed assumed on a route that gives no travel time, such as one drawn by hand (ADR 0017).",
               "type": "integer",
               "minimum": 1
             }
@@ -206,7 +212,8 @@
           "required": [
             "mode",
             "corridor_width_km",
-            "delay_hours"
+            "delay_hours",
+            "speed_kmh"
           ],
           "properties": {
             "mode": {
@@ -222,6 +229,11 @@
               "minimum": 1
             },
             "delay_hours": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "speed_kmh": {
+              "description": "The speed assumed on a route that gives no travel time, such as one drawn by hand (ADR 0017).",
               "type": "integer",
               "minimum": 1
             }

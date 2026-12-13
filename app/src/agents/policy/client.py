@@ -36,7 +36,7 @@ from jsonschema import Draft202012Validator
 
 # The version of the decision schemas this app is written for. It must equal
 # data.gonogo.contract.version in the bundle (policy/bundle/gonogo/contract).
-CONTRACT = 2
+CONTRACT = 3
 
 # How long one decision may take. OPA answers from memory, on the same
 # machine, in well under a millisecond, so a slow answer means something is
