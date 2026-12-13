@@ -258,6 +258,17 @@ def _overlaps(
     return (start is None or start <= high) and (end is None or end >= low)
 
 
+def route_length_m(route: Mapping[str, Any]) -> float:
+    """A GeoJSON route's length along great circles, for the briefing."""
+    return _length_m(LineString(route["coordinates"]))
+
+
+def route_minutes(route: Mapping[str, Any], speed_kmh: int) -> int:
+    """How long a GeoJSON route takes at a speed, in whole minutes, rounded
+    up as the window is."""
+    return math.ceil(_travel(LineString(route["coordinates"]), speed_kmh).total_seconds() / 60)
+
+
 def _travel(route: LineString, speed_kmh: int) -> datetime.timedelta:
     """The time a route takes at the speed assumed for its mode."""
     return datetime.timedelta(hours=_length_m(route) / 1000.0 / speed_kmh)

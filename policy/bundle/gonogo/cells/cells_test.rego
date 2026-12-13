@@ -124,7 +124,7 @@ expected_vocabulary := {
 		"envelope-area",
 		"envelope-duration",
 	],
-	"clouds": ["aws", "gcp", "azure"],
+	"clouds": ["aws", "gcp", "azure", "local"],
 	"decision_points": [
 		"admission",
 		"prompt",

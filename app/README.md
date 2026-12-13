@@ -12,12 +12,13 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
+| `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
-| `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
+| `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 
-Nothing in the app asks a model, a source or policy yet: the code that does is run only by the tests, and by the recorder. No test calls a model. The graph joins later in phase 9.
+The graph is run only by the tests so far. The api and the worker that run it for a person join later in phase 9. No test calls a model or a source.
 
 ## Asking a source
 
@@ -126,6 +127,31 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 **A finding is placed by its area and its period.** It is outside, and dropped, unless both meet the envelope. It is on the plan when they also meet the places, the routes and the plan's own period; otherwise it is in the margin. A time a source left out never moves a finding out: no start means it has begun, no end means it lasts.
 
 **The geometry suite** ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) checks a radius and a corridor against the test's own distance formula, a window worked out by hand, an area against the circle's, the event example of the plan schema against the envelope stored in `tests/envelopes/`, and eleven fixed findings placed by hand. A change meant to move an envelope rewrites the stored one, and the diff shows it.
+
+## The assessment graph
+
+`graph/` runs the stages of [0018](../docs/adr/0018-assessment-graph.md) in LangGraph, in an order code fixes. Policy decides at each gate; the model turns the request into a plan and explains the verdict; code does the rest.
+
+| Stage | Does |
+| --- | --- |
+| `admit_request` | A fixed phrase starts the emergency path with no model. Otherwise the classifier labels the request and admission decides |
+| `intake` | The model drafts a plan. A label it suggests is put to the classifier, and admission decides again |
+| `complete_plan` | Stops the run and asks the user for the plan: the draft, the parts missing, and what was wrong with the last answer. Resumes when the plan is whole and checked against its schema |
+| `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the envelope, and admission on its size. A place the envelope cannot locate goes back to the user |
+| `source_plan`, `specialist` | Policy lists the sources. One specialist per domain asks its sources at once; a source that has not answered by the run's deadline is not reached |
+| `sufficiency`, `emergency`, `verdict` | Policy on the sources, the emergency plan and the verdict, from facts code reports |
+| `narrate`, `release` | The model writes the summary; code checks it and the classifier labels it; release shows it, has it written once more, shows the briefing without it, or withholds the briefing |
+| `emergency_briefing`, `not_assessed` | The other ends: the emergency briefing with link-only sources, and the briefing that says policy could not be reached. Policy failing at any stage leads to the second |
+
+**Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
+
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic answered for it. None is read yet, so the primary way out is missing and the verdict is `insufficient-information` ([0031](../docs/adr/0031-emergency-planning-policy.md)). Check-in times are worked out by code from the window and the profile's gap.
+
+**The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
+
+**A run on one machine** has the cloud `local`, a thread id `local-<uuid7>`, and checkpoints in SQLite, in a file outside the repository ([0044](../docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). It asks each source from its recordings, and a request no recording answers is a source not reached. `SOURCES_LIVE=1`, with `SOURCES_CONTACT` set, asks the live sources instead ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). The tests never set it. The graph will not build while tracing to LangSmith is turned on ([0039](../docs/adr/0039-privacy-and-retention.md)).
+
+**The graph tests** run whole runs against the pinned OPA, the fake model and a fake asker, with the clock fixed: the interrupt and resume, a plan asked for again, a resume from SQLite with a new graph, the emergency path by phrase and by label, a refusal, policy stopping part way, each release outcome, and a source that misses the deadline.
 
 ## Recordings
 
