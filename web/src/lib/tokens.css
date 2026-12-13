@@ -1,0 +1,54 @@
+/*
+ * tokens.css: the design tokens, the one list of colours, spacing and type
+ * (ADR 0038). Components use these names and never raw values.
+ *
+ * Each colour is written once for both themes with light-dark(). The page
+ * follows the system setting until the user chooses a theme; the choice sets
+ * data-theme on the root element, which fixes color-scheme. Every pair below
+ * meets WCAG 2.2 AA in its theme: 4.5:1 for text on the background and the
+ * surface, 3:1 for borders, focus and graphics. The interface checks scan
+ * every screen in both themes to hold this.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-background: light-dark(#ffffff, #121417);
+  --color-surface: light-dark(#f3f5f8, #1c2026);
+  --color-text: light-dark(#1b1f24, #eceff3);
+  --color-text-muted: light-dark(#4a5360, #b4bcc7);
+  --color-border: light-dark(#6b7480, #8b95a3);
+  --color-accent: light-dark(#0b5cad, #7db7ff);
+  --color-on-accent: light-dark(#ffffff, #0b1520);
+  --color-focus: light-dark(#b3006b, #ffd24d);
+  --color-danger: light-dark(#b3261e, #ff8a80);
+  --color-danger-surface: light-dark(#fdecea, #2a1614);
+
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-size-small: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-large: 1.25rem;
+  --font-size-title: 1.75rem;
+  --line-height: 1.5;
+  --measure: 65ch;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+
+  --radius: 0.375rem;
+  --border-width: 1px;
+  --focus-width: 3px;
+  /* WCAG 2.5.8 asks for 24 CSS pixels; 44 where space allows (ADR 0038). */
+  --target-size: 2.75rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

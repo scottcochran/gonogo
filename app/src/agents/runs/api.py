@@ -6,8 +6,9 @@
   GET    /threads/{id}          what it is asking, or the briefing it made
   POST   /threads/{id}/resume   answer what it asked
   DELETE /runs/{id}             forget the run, its events and its checkpoints
+  GET    /                      the web app, when web/dist is built (web.py)
 
-Every route but the first needs the run's token, as `Authorization: Bearer
+Every run route but the first needs the run's token, as `Authorization: Bearer
 <token>`. A wrong token and a run that does not exist get the same 404.
 
 The api does not run the graph. It puts a request on the queue for the
@@ -25,7 +26,9 @@ observability of phase 6, and carry ids and counts only (ADR 0014, 0039).
 
 import asyncio
 import re
+import sys
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -36,6 +39,7 @@ from pydantic import BaseModel, Field
 from agents.graph.build import Graph, thread_id
 from agents.runs.access import Counts, Tokens
 from agents.runs.readmodel import ENDED, QUEUED, RUNNING, WAITING, ReadModel
+from agents.runs.web import serve_web
 from agents.runs.worker import BEGIN, RESUME
 from agents.runs.worker import Request as RunRequest
 
@@ -115,8 +119,9 @@ class Runs:
         self.counts.ended(thread)
 
 
-def create(runs: Runs) -> FastAPI:
-    """The api, over these runs."""
+def create(runs: Runs, web: Path | None = None) -> FastAPI:
+    """The api, over these runs, and the web app built in web/ when one is
+    given (ADR 0032)."""
     api = FastAPI(
         title="gonogo",
         docs_url=None,
@@ -175,4 +180,6 @@ def create(runs: Runs) -> FastAPI:
         await runs.delete(run)
         return Response(status_code=204)
 
+    if web is not None and not serve_web(api, web):
+        sys.stderr.write(f"{web / 'dist'} is not built: run `npm run build` in web/ to serve the app\n")
     return api

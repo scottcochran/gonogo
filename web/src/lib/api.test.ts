@@ -1,0 +1,56 @@
+// api.test.ts: what the web app sends the api, and how it reads the answers.
+import { describe, expect, it } from "vitest";
+import { Api, keep, Refused, tokenFor, Unreachable } from "./api";
+
+const RUN = "local-019c1a2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
+
+function answering(status: number, body: unknown, seen: Request[] = []): typeof fetch {
+  return async (input, init) => {
+    seen.push(new Request(new URL(String(input), "http://app.test"), init));
+    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  };
+}
+
+describe("api", () => {
+  it("starts a run with the request and the session, and nothing else", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(202, { run: RUN, token: "t".repeat(32) }, seen));
+    expect(await api.start("a plan", "s".repeat(32))).toEqual({ run: RUN, token: "t".repeat(32) });
+    const [sent] = seen;
+    expect(sent?.method).toBe("POST");
+    expect(new URL(sent?.url ?? "").pathname).toBe("/runs");
+    expect(await sent?.json()).toEqual({ request: "a plan", session: "s".repeat(32) });
+    expect(sent?.headers.get("Authorization")).toBeNull();
+  });
+
+  it("reads a run's state with its token", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(200, { run: RUN, state: "running", events: 3 }, seen));
+    expect((await api.status(RUN, "t".repeat(32))).state).toBe("running");
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
+  it("says when the api refused", async () => {
+    const api = new Api("", answering(404, { detail: "no such run" }));
+    await expect(api.status(RUN, "t".repeat(32))).rejects.toBeInstanceOf(Refused);
+  });
+
+  it("says when the api could not be reached", async () => {
+    const api = new Api("", async () => {
+      throw new TypeError("network");
+    });
+    await expect(api.start("a plan", "s".repeat(32))).rejects.toBeInstanceOf(Unreachable);
+  });
+
+  it("keeps each run's token on the device", () => {
+    const values = new Map<string, string>();
+    const storage = { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => void values.set(k, v) };
+    keep(storage, { run: RUN, token: "t".repeat(32) });
+    expect(tokenFor(storage, RUN)).toBe("t".repeat(32));
+    expect(tokenFor(storage, "local-other")).toBeUndefined();
+  });
+
+  it("treats a damaged store as empty", () => {
+    expect(tokenFor({ getItem: () => "{not json" }, RUN)).toBeUndefined();
+  });
+});
