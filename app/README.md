@@ -13,13 +13,14 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
+| `src/agents/runs/` | The api and the worker around the graph, in one process on this machine, and the run events. Described below | Phase 9 |
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 | [`tests/scenarios/`](tests/scenarios/README.md) | The scenario suite: whole runs over recorded responses, each with the briefing it must give | Phase 9 |
 
-The graph is run only by the tests so far. The api and the worker that run it for a person join later in phase 9. No test calls a model or a source.
+`python -m agents serve` runs the whole app on this machine, described below. No test calls a model or a source.
 
 ## Asking a source
 
@@ -185,6 +186,37 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
 It asks the source once, with the request the adapter would send. So far the command records sources of the `geojson` pattern.
 
 The eleven recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
+
+## Running the app on this machine
+
+`runs/` puts the api and the worker of [0009](../docs/adr/0009-langgraph-app-shape.md) around the graph, in one process. In the clouds the two roles are joined by Kafka topics and the read model is a Postgres table. Here the topics are a queue in memory and the read model is a dict. The code on either side is the same.
+
+```sh
+scripts/build-policy.sh /tmp/gonogo-policy
+cd app
+GONOGO_POLICY_BUILT=/tmp/gonogo-policy uv run python -m agents serve
+```
+
+It starts the pinned OPA on the built bundle and checks its digest and contract before serving. It reaches Claude as `MODEL_PROVIDER` says, and asks the sources from the recordings unless `SOURCES_LIVE=1` ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). It listens on `127.0.0.1:8000`. The graph's checkpoints are kept in SQLite at `GONOGO_CHECKPOINTS`, by default `~/.local/state/gonogo/checkpoints.sqlite`, never inside the repository. Events, tokens and counts are in memory and go with the process.
+
+| Route | Does |
+| --- | --- |
+| `POST /runs` | `{"request": "...", "session": "..."}`. Queues a run and returns `{"run", "token"}`. The token is shown once and kept only as its hash |
+| `GET /runs/{id}` | What the run is doing, from its events: `queued`, `running`, `waiting` or `ended`, and how it ended |
+| `GET /runs/{id}/events` | Its events as server-sent events, until it waits or ends. `Last-Event-ID` resumes after an event |
+| `GET /threads/{id}` | What it is asking, or how it ended and its briefing, from its checkpoints |
+| `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
+| `DELETE /runs/{id}` | Forgets the run: its checkpoints, its events and its token ([0039](../docs/adr/0039-privacy-and-retention.md)) |
+
+**A run belongs to whoever holds its token** ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)), sent as `Authorization: Bearer <token>`. A wrong token and a run that does not exist get the same 404. The session is the web app's own random string. It names no one and is used only to count.
+
+**The api counts and admission decides.** Briefings per session and per address in the last hour and day, runs in progress per session, and the cloud's tokens today are handed in with the request. An address is kept only as a hash keyed for this process, for a day.
+
+**Events say what happened, never what was asked.** Started, each stage that finished, interrupted, completed or failed: the stage, the time, the tokens, the roles asked, the verdict class, the profile, the policy digest and the ids of the sources asked. Each is checked against its schema before it is sent ([`schemas/events/`](schemas/README.md)). A fault in the app ends the run as failed; its error goes to this process's log with the thread and the stage, never the state.
+
+**Nothing is logged that names a person.** Uvicorn's access log, which writes each client's address, is off. FastAPI's own telemetry is off; observability comes with phase 6 ([0014](../docs/adr/0014-observability-baseline.md)).
+
+**The tests** (`tests/test_runs.py`) drive the api over HTTP with the worker beside it: a run to its interrupt, answered, and on to its briefing; every event checked against its schema and for words of the request and the plan; a refusal; a fault; the token; the session; deletion; the counts; and a request delivered twice.
 
 ## Working on the code
 

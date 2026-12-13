@@ -290,10 +290,10 @@
           "required": [
             "admission_outcomes", "admission_stages", "briefing_checks", "categories", "clouds", "decision_points",
             "domains",
-            "emergency_elements", "emergency_reasons", "facilities", "failure_reasons", "kinds", "label_outcomes",
+            "emergency_elements", "emergency_reasons", "event_types", "facilities", "failure_reasons", "kinds", "label_outcomes",
             "labels", "lead_times", "meets", "methods", "modes", "outcomes", "profiles", "refusals", "relations",
-            "release_outcomes", "reports", "requirements", "responses", "roles", "route_roles", "statuses",
-            "suggestible_labels", "summary_checks", "tiers", "verdicts"
+            "release_outcomes", "reports", "requirements", "responses", "roles", "route_roles", "run_endings", "stages",
+            "statuses", "suggestible_labels", "summary_checks", "tiers", "verdicts"
           ],
           "properties": {
             "admission_outcomes": { "$ref": "#/$defs/names" },
@@ -305,6 +305,7 @@
             "domains": { "$ref": "#/$defs/names" },
             "emergency_elements": { "$ref": "#/$defs/names" },
             "emergency_reasons": { "$ref": "#/$defs/names" },
+            "event_types": { "$ref": "#/$defs/names" },
             "facilities": { "$ref": "#/$defs/names" },
             "failure_reasons": { "$ref": "#/$defs/names" },
             "kinds": { "$ref": "#/$defs/names" },
@@ -324,6 +325,8 @@
             "responses": { "$ref": "#/$defs/names" },
             "roles": { "$ref": "#/$defs/names" },
             "route_roles": { "$ref": "#/$defs/names" },
+            "run_endings": { "$ref": "#/$defs/names" },
+            "stages": { "$ref": "#/$defs/names" },
             "statuses": { "$ref": "#/$defs/names" },
             "suggestible_labels": { "$ref": "#/$defs/names" },
             "summary_checks": { "$ref": "#/$defs/names" },

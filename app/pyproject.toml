@@ -52,6 +52,8 @@ dependencies = [
     # Keeps a run's checkpoints in a file on one machine, until each cloud's
     # store replaces it (ADR 0010, 0044).
     "langgraph-checkpoint-sqlite==3.2.0",
+    "fastapi==0.168.0",
+    "uvicorn==0.56.0",
 ]
 
 [dependency-groups]

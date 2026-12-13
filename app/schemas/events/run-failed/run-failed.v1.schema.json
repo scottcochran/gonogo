@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:run-failed:v1",
+  "title": "agent.run.failed.v1",
+  "description": "The run stopped on a fault in the app. The error is in the home cloud's log, never in the event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "datacontenttype",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/specversion"
+    },
+    "id": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/id"
+    },
+    "source": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/source"
+    },
+    "type": {
+      "const": "agent.run.failed.v1",
+      "x-vocabulary": "vocabulary.event_types"
+    },
+    "time": {
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
+    },
+    "subject": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/thread"
+    },
+    "datacontenttype": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/datacontenttype"
+    },
+    "data": {
+      "description": "The stage that failed, and the run's time and tokens since it started or resumed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "duration_ms",
+        "tokens"
+      ],
+      "properties": {
+        "step": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/stage"
+        },
+        "duration_ms": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/duration_ms"
+        },
+        "tokens": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/tokens"
+        }
+      }
+    }
+  }
+}

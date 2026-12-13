@@ -1,0 +1,124 @@
+"""serve.py: the whole app on one machine (ADR 0009, 0044).
+
+  python -m agents serve [--host 127.0.0.1] [--port 8000]
+
+One process runs the api and the worker. Between them is a queue in memory,
+standing in for the run-requests topic; their events go to a read model in
+memory, standing in for the run-events topic and Postgres. Policy is the
+pinned OPA, started here on the built bundle and checked for its digest and
+contract version before anything is served (ADR 0026, 0027). The graph's
+checkpoints are kept in SQLite, so a run waiting for its plan survives a
+restart; its events and token do not, since they are in memory.
+
+It reads:
+
+  GONOGO_POLICY_BUILT   the directory scripts/build-policy.sh wrote. Required
+  GONOGO_CHECKPOINTS    the SQLite file. Default ~/.local/state/gonogo/
+                        checkpoints.sqlite. Never inside the repository: it
+                        holds users' plans
+  MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
+  SOURCES_LIVE          1 to ask the live sources, with SOURCES_CONTACT set.
+                        Otherwise the sources answer from the recordings
+                        (ADR 0045)
+
+It listens on the loopback address unless told otherwise. Uvicorn's access
+log is off: it would write each client's network address, which is never
+logged (ADR 0034).
+"""
+
+import argparse
+import asyncio
+import contextlib
+import os
+from collections.abc import Mapping
+from pathlib import Path
+
+import uvicorn
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from agents.graph.build import graph
+from agents.graph.services import About, Adapters, Documents, Services, fetcher, sources_client
+from agents.models.claude import from_environment
+from agents.models.roles import Shapes
+from agents.policy.client import CONTRACT, Policy
+from agents.policy.local import LocalOPA
+from agents.runs.access import Counts, Tokens
+from agents.runs.api import Runs, create
+from agents.runs.events import Events
+from agents.runs.readmodel import ReadModel
+from agents.runs.worker import Request, Worker
+from agents.sources.clock import utc_now
+from agents.sources.outlines import Outlines, load_outlines
+from agents.sources.registry import load_registry
+
+# The repository this module is in: app/src/agents/runs/serve.py.
+ROOT = Path(__file__).resolve().parents[4]
+CLOUD = "local"
+VERSION = "0.0.0"
+
+
+def checkpoints(environment: Mapping[str, str]) -> Path:
+    """Where the checkpoints are kept: never in the repository."""
+    named = environment.get("GONOGO_CHECKPOINTS")
+    path = Path(named) if named else Path.home() / ".local" / "state" / "gonogo" / "checkpoints.sqlite"
+    path = path.expanduser().resolve()
+    if ROOT in path.parents:
+        raise ValueError(f"{path} is inside the repository; checkpoints hold users' plans")
+    return path
+
+
+def outlines() -> Outlines:
+    shapes = ROOT / "sources" / "shapes"
+    files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties")
+    return load_outlines([shapes / f"{name}.geojson" for name in files], {"gov-uk-names": shapes / "gov-uk-names.yaml"})
+
+
+async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
+    built = environment.get("GONOGO_POLICY_BUILT")
+    if not built:
+        raise SystemExit("set GONOGO_POLICY_BUILT to the directory scripts/build-policy.sh wrote")
+    built_path = Path(built)
+    digest = (built_path / "digest").read_text(encoding="utf-8").strip()
+    store = checkpoints(environment)
+    store.parent.mkdir(parents=True, exist_ok=True)
+    schemas = ROOT / "app" / "schemas"
+    held = outlines()
+    async with contextlib.AsyncExitStack() as stack:
+        opa = stack.enter_context(
+            LocalOPA(ROOT / ".tools" / "bin" / "opa", built_path / "bundle.tar.gz", ROOT / "policy" / "system")
+        )
+        policy = await stack.enter_async_context(Policy(opa.address, ROOT / "policy" / "schemas" / "decisions"))
+        await policy.check(digest)
+        client = await stack.enter_async_context(sources_client(environment, ROOT / "app" / "tests" / "recordings"))
+        saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(store)))
+        documents = Documents(schemas)
+        services = Services(
+            policy=policy,
+            model=from_environment(environment, Shapes(schemas)),
+            asker=Adapters(fetcher(client), held),
+            registry=load_registry(ROOT / "sources", ROOT / "schema" / "source.schema.json"),
+            outlines=held,
+            documents=documents,
+            about=About(cloud=CLOUD, version=VERSION, digest=digest, contract=CONTRACT),
+        )
+        app = graph(saver, environment)
+        queue: asyncio.Queue[Request] = asyncio.Queue()
+        read_model = ReadModel()
+        counts = Counts(utc_now)
+        worker = Worker(app, services, Events(documents, CLOUD, "worker", utc_now), read_model.add, counts)
+        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD))
+        working = asyncio.create_task(worker.serve(queue))
+        try:
+            await uvicorn.Server(uvicorn.Config(api, host=host, port=port, access_log=False)).serve()
+        finally:
+            working.cancel()
+
+
+def main(arguments: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="python -m agents", description="Run the gonogo app on this machine.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    serving = commands.add_parser("serve", help="run the api and the worker in one process")
+    serving.add_argument("--host", default="127.0.0.1")
+    serving.add_argument("--port", type=int, default=8000)
+    given = parser.parse_args(arguments)
+    asyncio.run(serve(given.host, given.port, os.environ))

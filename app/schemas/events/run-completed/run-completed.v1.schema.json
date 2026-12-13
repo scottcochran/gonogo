@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:run-completed:v1",
+  "title": "agent.run.completed.v1",
+  "description": "The run ended: with a briefing, or refused or withheld without one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "datacontenttype",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/specversion"
+    },
+    "id": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/id"
+    },
+    "source": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/source"
+    },
+    "type": {
+      "const": "agent.run.completed.v1",
+      "x-vocabulary": "vocabulary.event_types"
+    },
+    "time": {
+      "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
+    },
+    "subject": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/thread"
+    },
+    "datacontenttype": {
+      "$ref": "urn:gonogo:schema:event:v1#/$defs/datacontenttype"
+    },
+    "data": {
+      "description": "How it ended, the verdict class and profile where there are ones, the policy that judged it, the ids of the sources asked, and the run's time and tokens since it started or resumed (ADR 0039).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ending",
+        "policy",
+        "sources",
+        "duration_ms",
+        "tokens"
+      ],
+      "properties": {
+        "ending": {
+          "enum": [
+            "assessed",
+            "emergency",
+            "not-assessed",
+            "refused",
+            "withheld"
+          ],
+          "x-vocabulary": "vocabulary.run_endings"
+        },
+        "verdict": {
+          "description": "The verdict class, on a briefing that has one.",
+          "enum": [
+            "proceed",
+            "insufficient-information",
+            "do-not-proceed"
+          ],
+          "x-vocabulary": "vocabulary.verdicts"
+        },
+        "profile": {
+          "description": "The plan's profile, once there is a plan.",
+          "enum": [
+            "travel",
+            "camping",
+            "event",
+            "mission",
+            "emergency-response"
+          ],
+          "x-vocabulary": "vocabulary.profiles"
+        },
+        "policy": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/digest"
+        },
+        "sources": {
+          "description": "The ids of the sources the run asked, once each.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id"
+          }
+        },
+        "duration_ms": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/duration_ms"
+        },
+        "tokens": {
+          "$ref": "urn:gonogo:schema:event:v1#/$defs/tokens"
+        }
+      }
+    }
+  }
+}

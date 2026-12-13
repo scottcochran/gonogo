@@ -1,0 +1,22 @@
+[
+  {"name": "no-specversion", "base": "intake.json", "remove": ["/specversion"], "rejects": ["required"], "at": ""},
+  {"name": "no-id", "base": "intake.json", "remove": ["/id"], "rejects": ["required"], "at": ""},
+  {"name": "no-source", "base": "intake.json", "remove": ["/source"], "rejects": ["required"], "at": ""},
+  {"name": "no-type", "base": "intake.json", "remove": ["/type"], "rejects": ["required"], "at": ""},
+  {"name": "no-time", "base": "intake.json", "remove": ["/time"], "rejects": ["required"], "at": ""},
+  {"name": "no-subject", "base": "intake.json", "remove": ["/subject"], "rejects": ["required"], "at": ""},
+  {"name": "no-datacontenttype", "base": "intake.json", "remove": ["/datacontenttype"], "rejects": ["required"], "at": ""},
+  {"name": "no-data", "base": "intake.json", "remove": ["/data"], "rejects": ["required"], "at": ""},
+  {"name": "no-data-step", "base": "intake.json", "remove": ["/data/step"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-duration_ms", "base": "intake.json", "remove": ["/data/duration_ms"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-tokens", "base": "intake.json", "remove": ["/data/tokens"], "rejects": ["required"], "at": "/data"},
+  {"name": "no-data-roles", "base": "intake.json", "remove": ["/data/roles"], "rejects": ["required"], "at": "/data"},
+  {"name": "the-request-in-the-data", "base": "intake.json", "set": {"/data/request": "Two of us want to drive to Bear Lake."}, "rejects": ["additionalProperties"], "at": "/data", "why": "Nothing a user wrote crosses clouds (ADR 0039)."},
+  {"name": "another-type", "base": "intake.json", "set": {"/type": "agent.run.other.v1"}, "rejects": ["const"], "at": "/type"},
+  {"name": "a-thread-with-no-cloud", "base": "intake.json", "set": {"/subject": "0193f0a2-7c4e-7b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/subject"},
+  {"name": "an-id-not-version-7", "base": "intake.json", "set": {"/id": "0193f0a2-7c4e-4b1a-9d2e-1f3a5b7c9d0e"}, "rejects": ["pattern"], "at": "/id"},
+  {"name": "a-source-outside-the-app", "base": "intake.json", "set": {"/source": "elsewhere/aws/worker"}, "rejects": ["pattern"], "at": "/source"},
+  {"name": "a-step-the-graph-has-not", "base": "intake.json", "set": {"/data/step": "think"}, "rejects": ["enum"], "at": "/data/step"},
+  {"name": "a-role-twice", "base": "intake.json", "set": {"/data/roles/-": "intake"}, "rejects": ["uniqueItems"], "at": "/data/roles"},
+  {"name": "negative-tokens", "base": "intake.json", "set": {"/data/tokens": -1}, "rejects": ["minimum"], "at": "/data/tokens"}
+]
