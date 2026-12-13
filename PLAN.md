@@ -27,9 +27,9 @@ Updated 2026-12-13. Phases are described under [Phases](#phases). A phase is **b
 | 6 | Observability | Not started | |
 | 7 | Contracts and policy, offline | Done, 2026-12-10 | #6 to #12, #14, #15 |
 | 8 | Sources | Paused after plan pull request 7, 2026-12-11 | #16 to #19, #22 to #26, #29 |
-| 9 | The assessment graph | Built on one machine, with plan pull request 7 in review. Done waits for phases 2 to 6 | #30 (ADR 0044), #31 to #36 |
+| 9 | The assessment graph | Built on one machine, 2026-12-13. Done waits for phases 2 to 6 | #30 (ADR 0044), #31 to #37 |
 | 10 | Routes and storage | Not started | |
-| 11 | Web | Not started. Next after phase 9 | |
+| 11 | Web | Not started. Next | |
 | 12 | Drills | Not started | |
 | 13 | Speech | Not started. Last | |
 
@@ -45,7 +45,7 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | 4 | Model access and the roles | Merged | #34 |
 | 5 | The graph | Merged | #35 |
 | 6 | The scenario suite | Merged | #36 |
-| 7 | The api and worker in one process. Phase 9 built | In review | |
+| 7 | The api and worker in one process. Phase 9 built | Merged | #37 |
 
 **Phase 8 pull requests.**
 
@@ -167,7 +167,7 @@ Phases 7 to 13 build the advisory application. Phases 7 to 9 and 11 are built on
 
 7. **Contracts and policy, offline.** Done, on 2026-12-10. Schemas for the plan, the finding and the briefing; `policy/` with its seven decision points, and their tests in `scripts/check.sh`. 0017, 0019, 0020 and 0026 to 0031 were confirmed first, after the gaps the build needs were settled in them. Every threshold and requirement table has a passing test for each cell, and a completeness check fails when one does not. The values in the tables are provisional.
 8. **Sources.** `sources/` with its schema, the adapters, recorded fixtures and baselines. 0021, 0022, 0023 and 0025 were confirmed first, on 2026-12-10. The order within the phase: how each source is asked (written, for 21 of 23); then, one access pattern at a time, the adapter, the parameters of its requests, the level mappings and a recording of each source it reads; then the baselines; then the script that asks every source once. It is built offline, like phase 7: built when every registered source has its licence read and answers in `scripts/check.sh` from a recording. Done when every registered source also answers from each cloud's egress address or is recorded as blocked. That last check needs the networks of phase 1, so it waits until they are next applied. Paused on 2026-12-11 after seven sources, with the rest of its plan kept: the other sources, the facility sources, the baselines, the checks on extracted text and the script that asks every source once ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
-9. **The assessment graph.** Built on one machine on 2026-12-13, once plan pull request 7 is merged. The pipeline run locally against fixtures, with the scenario suite, and the api and worker in one process. 0008, 0009, 0016, 0018, 0039 and 0040 were confirmed first, on 2026-12-11. Built when a fixture plan runs end to end on one machine, with OPA local, a fake model in the tests and recordings for sources; the step that extracts findings from free text waits for phase 8's checks on extracted text. Done when one fixture plan gives the same verdict and policy digest in all three clouds, and stopping OPA or blocking a required source gives the fail-closed outcome.
+9. **The assessment graph.** Built on one machine on 2026-12-13. The pipeline run locally against fixtures, with the scenario suite, and the api and worker in one process. 0008, 0009, 0016, 0018, 0039 and 0040 were confirmed first, on 2026-12-11. Built when a fixture plan runs end to end on one machine, with OPA local, a fake model in the tests and recordings for sources; the step that extracts findings from free text waits for phase 8's checks on extracted text. Done when one fixture plan gives the same verdict and policy digest in all three clouds, and stopping OPA or blocking a required source gives the fail-closed outcome.
 10. **Routes and storage.** The `services` node pool, the router and gazetteer, the evidence, tile and download buckets. Confirm 0024 first, and update the cost estimate. Done when a route with an alternate is returned in each cloud and no shared event carries user content.
 11. **Web.** Public entry, anonymous sessions and quotas, maps and downloads. Confirm 0032, 0033, 0034, 0036, 0037 and 0038 first. Built before phase 10, on one machine against the local graph: the user marks each place on the map and draws each route, and no microphone is offered. Done when every screen passes the interface checks in both themes at phone, tablet and desktop widths, the manual checklist has been run once, and a downloaded pack opens offline.
 12. **Drills.** Done when four drills have been run: the injection set, a source outage, a cloud outage and a policy digest mismatch.
