@@ -734,8 +734,8 @@
           }
         },
         "cloud": {
-          "description": "The home cloud that ran it. A source can block one cloud's address and not another's (ADR 0022).",
-          "enum": ["aws", "gcp", "azure"],
+          "description": "The home cloud that ran it, or local for a run on one machine (ADR 0045). A source can block one cloud's address and not another's (ADR 0022).",
+          "enum": ["aws", "gcp", "azure", "local"],
           "x-vocabulary": "vocabulary.clouds"
         },
         "app": {

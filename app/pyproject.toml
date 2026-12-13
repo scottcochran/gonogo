@@ -45,6 +45,13 @@ dependencies = [
     # Calls Claude (ADR 0011, 0018). One SDK with a client for the Anthropic
     # API, Bedrock, Vertex AI and Foundry; no model layer in between.
     "anthropic==2.20.0",
+    # The assessment graph: a fixed pipeline of stages, specialists run in
+    # parallel, interrupts for the user, and a checkpoint after each step
+    # (ADR 0009, 0018).
+    "langgraph==1.3.2",
+    # Keeps a run's checkpoints in a file on one machine, until each cloud's
+    # store replaces it (ADR 0010, 0044).
+    "langgraph-checkpoint-sqlite==3.2.0",
 ]
 
 [dependency-groups]

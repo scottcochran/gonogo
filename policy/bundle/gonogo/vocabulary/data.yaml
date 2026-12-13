@@ -113,9 +113,10 @@ refusals:
   - "envelope-area"
   - "envelope-duration"
 
-# Where a briefing was made: the cloud aliases (ADR 0006) and the seven
+# Where a briefing was made: the cloud aliases (ADR 0006), and local for a
+# run on one machine, as its thread ids say (ADR 0045). Then the seven
 # decision points (ADR 0026).
-clouds: ["aws", "gcp", "azure"]
+clouds: ["aws", "gcp", "azure", "local"]
 decision_points:
   - "admission"
   - "prompt"

@@ -1,0 +1,146 @@
+"""facts.py: what code reports to policy, and nothing it does not know
+(ADR 0018, 0029, 0031).
+
+Code reports facts; policy judges them. Where code does not know a fact it
+says so, and policy counts the part as missing. Nothing is assumed:
+
+| Fact            | Reported                                                    |
+| --------------- | ----------------------------------------------------------- |
+| The country     | The outline that holds the destination's first point. None |
+|                 | when no outline does                                        |
+| Coverage        | From the source's coverage and the country. A country that  |
+|                 | is not known counts as covered, so a source that would      |
+|                 | speak and did not is a shortfall, never a gap passed over   |
+| A source        | Reached or not, when, and whether it reported findings or   |
+|                 | that there is nothing. Findings outside the envelope are    |
+|                 | counted and dropped                                         |
+| The way out     | The route the user drew, primary. Said to be open only when |
+|                 | a source for access and traffic answered, and lost when a   |
+|                 | closure meets it. Otherwise not listed: policy counts it as |
+|                 | missing                                                     |
+| Check-ins       | From the window, at the profile's longest gap               |
+"""
+
+import datetime
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import shapely
+from shapely.geometry import shape
+
+from agents.envelope import Envelope, place
+from agents.sources.answer import Answer
+from agents.sources.clock import stamp
+from agents.sources.outlines import Outlines
+from agents.sources.registry import Registry, Source
+
+# The keys of a finding that the verdict decision reads (its input schema).
+VERDICT_KEYS = ("id", "source", "kind", "severity", "certainty", "response", "method", "relation", "meets", "expires")
+
+
+def country(outlines: Outlines, plan: Mapping[str, Any]) -> str | None:
+    """The ISO 3166-1 code of the country that holds the destination's first
+    point, or None."""
+    point = shape(dict(plan["destination"][0]["geometry"])).representative_point()
+    for code in sorted(outlines.codes):
+        if len(code) != 2:
+            continue
+        outline = outlines.get(code)
+        if outline is not None and shapely.contains(shape(dict(outline)), point):
+            found: str = code
+            return found
+    return None
+
+
+def covered(source: Source, where: str | None, envelope: Envelope, outlines: Outlines) -> bool:
+    """Whether the source's coverage includes the envelope (ADR 0021)."""
+    coverage = source.coverage
+    if coverage is None or coverage.kind == "global":
+        return True
+    if coverage.kind == "states":
+        outlines_held = [outlines.get(code) for code in coverage.codes]
+        known = [shape(dict(outline)) for outline in outlines_held if outline is not None]
+        if not known:
+            return where is None or any(code.startswith(f"{where}-") for code in coverage.codes)
+        return any(shapely.intersects(outline, envelope.whole) for outline in known)
+    if where is None:
+        return True
+    if coverage.kind == "countries":
+        return where in coverage.codes
+    return where not in coverage.codes
+
+
+def report(answer: Answer | None, source: Source, is_covered: bool, envelope: Envelope) -> dict[str, Any]:
+    """One source's facts, and the findings it gives that fall in the
+    envelope. A source that does not cover it was not asked."""
+    facts: dict[str, Any] = {"id": source.id, "covered": is_covered, "reached": False, "findings": []}
+    if not is_covered or answer is None or not answer.reached:
+        if answer is not None and answer.problem:
+            facts["problem"] = answer.problem
+        return facts
+    placed = [found for found in (place(candidate, envelope) for candidate in answer.findings) if found is not None]
+    facts["reached"] = True
+    facts["fetched"] = stamp(answer.fetched) if answer.fetched else None
+    if answer.findings or not answer.nothing:
+        facts["reported"] = "findings"
+        facts["outside"] = len(answer.findings) - len(placed) + answer.set_aside
+    else:
+        facts["reported"] = "nothing"
+    facts["findings"] = placed
+    return facts
+
+
+def ledger_facts(report_: Mapping[str, Any]) -> dict[str, Any]:
+    """A report's facts as the briefing's ledger writes them."""
+    return {key: report_[key] for key in ("covered", "reached", "fetched", "reported", "outside") if key in report_}
+
+
+def policy_facts(report_: Mapping[str, Any]) -> dict[str, Any]:
+    """A report's facts as the sufficiency and verdict decisions read them."""
+    return {key: report_[key] for key in ("id", "covered", "reached", "fetched", "reported") if key in report_}
+
+
+def findings(reports: Sequence[Mapping[str, Any]], domains: Sequence[str]) -> list[dict[str, Any]]:
+    """Every finding placed in the envelope, once each, in the order of the
+    domains and then of their ids."""
+    seen: dict[str, dict[str, Any]] = {}
+    for one in reports:
+        for found in one["findings"]:
+            seen.setdefault(found["id"], dict(found))
+    return sorted(seen.values(), key=lambda found: (domains.index(found["domain"]), found["id"]))
+
+
+def for_verdict(found: Mapping[str, Any]) -> dict[str, Any]:
+    """A finding as the verdict decision reads it."""
+    return {key: found[key] for key in VERDICT_KEYS if key in found}
+
+
+def ways_out(
+    found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]], registry: Registry
+) -> list[dict[str, Any]]:
+    """The ways out code can speak for. The primary is the route the user
+    drew. It is lost when a closure meets the way out, open when a source
+    for access and traffic answered, and otherwise not listed."""
+    lost = any(one["kind"] == "closure" and "egress" in one["meets"] for one in found)
+    if lost:
+        return [{"role": "primary", "lost": True}]
+    answered = any(one["reached"] and "access-and-traffic" in registry[one["id"]].domains for one in reports)
+    return [{"role": "primary", "lost": False}] if answered else []
+
+
+def check_ins(start: str, end: str, gap_hours: float) -> list[str]:
+    """Check-in times from the window's start, one each gap, and the end
+    itself, so no stretch is longer than the gap."""
+    first, last = _time(start), _time(end)
+    step = datetime.timedelta(hours=gap_hours)
+    times = []
+    moment = first + step
+    while moment < last:
+        times.append(stamp(moment))
+        moment += step
+    times.append(stamp(last))
+    return times
+
+
+def _time(text: str) -> datetime.datetime:
+    return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.UTC)
