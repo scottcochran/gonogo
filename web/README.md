@@ -1,0 +1,54 @@
+# web
+
+The gonogo web app: a static progressive web app in Svelte 5 and TypeScript, built by Vite and served by the api from the same origin ([0032](../docs/adr/0032-web-app-served-by-the-api.md)). It is held to WCAG 2.2 AA in a light and a dark theme, from 320 CSS pixels wide ([0038](../docs/adr/0038-accessible-themed-responsive-interface.md)).
+
+## Running it
+
+Node is pinned in `.nvmrc` (24, the long-term release). Every package is pinned exactly in `package-lock.json`.
+
+```sh
+nvm use
+npm ci
+npm run build            # dist/, which the api serves (app/README.md)
+npm run dev              # a development server on its own, with no api
+```
+
+Once, for the interface checks: `npx playwright install chromium webkit`.
+
+| Command | Does |
+| --- | --- |
+| `npm run check` | svelte-check: TypeScript in strict mode, and the Svelte compiler's warnings, accessibility ones included. Any warning fails |
+| `npm test` | The unit tests (Vitest, in jsdom) |
+| `npm run build` | Builds `dist/` |
+| `npm run e2e` | The interface checks on the built app (Playwright with axe-core) |
+| `npm run policy -- <data.json>` | Writes `src/generated/policy.json` from a built policy bundle |
+
+`scripts/check.sh` runs all of them on a copy outside the tree.
+
+## Layout
+
+| Path | Holds |
+| --- | --- |
+| `src/App.svelte` | The frame: the skip link, the header and theme choice, the screen the address names, and the emergency guidance at the foot of every page |
+| `src/screens/` | One component per screen |
+| `src/components/` | Parts screens share |
+| `src/lib/tokens.css` | The design tokens: every colour, size and space, each colour written once for both themes |
+| `src/lib/` | The api client, the session token, the theme, the routes, and what the app carries from policy |
+| `src/generated/` | Files written by scripts, never by hand |
+| `public/theme.js` | Applies a kept theme before the first paint |
+| `headers.json` | The headers every response carries, the api's and the preview server's alike |
+| `tests/` | The interface checks |
+
+## Rules
+
+**Policy stays the one source of the fixed text.** The emergency sentences, the emergency numbers and the longest request are generated from the built bundle into `src/generated/policy.json`. `scripts/check.sh` regenerates the file and fails if it differs ([0031](../docs/adr/0031-emergency-planning-policy.md)).
+
+**Nothing inline, nothing from elsewhere.** The Content-Security-Policy in `headers.json` allows scripts, styles, fonts and connections from this origin only, and no inline script or style. The theme is applied by a file for that reason. When the app reaches the other clouds ([0033](../docs/adr/0033-public-entry-and-client-side-cloud-selection.md)), their origins join `connect-src`, and nothing else does.
+
+**Components use tokens, never raw values.** A colour is written once in `tokens.css`, with `light-dark()`, and meets the contrast rules in both themes.
+
+**Every screen is checked.** A new screen joins the list in `tests/interface.spec.ts`, which scans it with axe-core for WCAG 2.2 AA in Chromium and WebKit, in both themes, at 320, 768 and 1280 pixels, and checks that nothing scrolls sideways and the browser reports no error. A scan finds only part of the problems; the manual checklist covers the rest.
+
+**The address names the screen.** Routes are written after `#`, so any path the api serves opens the app, and a saved copy needs no server. When the screen changes, focus moves to its heading and the page title names it.
+
+**Tokens stay on the device.** The session token and each run's token are kept in local storage. The session token names no one and is used only to count ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).

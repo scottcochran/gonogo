@@ -26,10 +26,14 @@
 #      Every source an example names is in the registry
 #   8. App (ADR 0009): the Python project in app/ is formatted, passes the
 #      linter and the type checker in strict mode, and its tests pass
-#   9. GitHub Actions workflows (actionlint)
-#  10. Diagrams: the committed SVGs match what their sources generate
-#  11. Relative links in Markdown files resolve
-#  12. Shell script syntax, and shellcheck when it is installed
+#   9. Web (ADR 0032, 0038): the web app in web/ carries the policy bundle's
+#      emergency text unchanged, passes the type and accessibility checks of
+#      svelte-check and its unit tests, builds, and passes the interface
+#      checks in Chromium and WebKit
+#  10. GitHub Actions workflows (actionlint)
+#  11. Diagrams: the committed SVGs match what their sources generate
+#  12. Relative links in Markdown files resolve
+#  13. Shell script syntax, and shellcheck when it is installed
 #
 # A step whose inputs do not exist yet says so and passes. Helm, kubeconform
 # and event schema checks join when charts/ and schema/ have content.
@@ -38,7 +42,10 @@
 # their pinned versions by scripts/get-policy-tools.sh. The Python packages of
 # the schema check and the registry build are pinned in the .lock file beside
 # each script, and the app's in app/uv.lock. uv fetches the app's Python when
-# it is not installed. Written for bash 3.2, the version macOS ships.
+# it is not installed. The web step needs Node at the version in web/.nvmrc,
+# switched to through nvm when it is installed, and Playwright's Chromium and
+# WebKit (npx playwright install chromium webkit, once). Written for bash 3.2,
+# the version macOS ships.
 
 set -euo pipefail
 
@@ -247,6 +254,49 @@ if [ -f app/pyproject.toml ]; then
   )
 else
   echo "no app yet"
+fi
+
+step "Web"
+if [ -f web/package.json ]; then
+  # The Node the web app is pinned to. nvm is a shell function, so it is
+  # loaded here when the Node on PATH is another major version.
+  wanted="$(cut -d. -f1 web/.nvmrc)"
+  have="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo none)"
+  if [ "$have" != "$wanted" ] && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+    set +u
+    # shellcheck disable=SC1091
+    . "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+    nvm use --silent "$(cat web/.nvmrc)" >/dev/null
+    set -u
+    have="$(node -p 'process.versions.node.split(".")[0]')"
+  fi
+  if [ "$have" != "$wanted" ]; then
+    echo "the web app needs Node $(cat web/.nvmrc) (web/.nvmrc); this is Node $have" >&2
+    exit 1
+  fi
+  # A copy in the scratch directory, so npm, the build and the browsers'
+  # results never touch the working tree. npm's own cache makes it quick.
+  mkdir -p "$scratch/web"
+  tar -C web --exclude=./node_modules --exclude=./dist --exclude=./test-results -cf - . | tar -C "$scratch/web" -xf -
+  (
+    cd "$scratch/web"
+    npm ci --prefer-offline --no-audit --no-fund --loglevel=error
+    # The emergency text the app carries is the bundle's, word for word.
+    node scripts/policy.mjs "$scratch/policy/data.json" "$scratch/web-policy.json"
+    if ! cmp -s src/generated/policy.json "$scratch/web-policy.json"; then
+      echo "web/src/generated/policy.json differs from the policy bundle; run in web/:" >&2
+      echo "  node scripts/policy.mjs <the built bundle's data.json>" >&2
+      diff src/generated/policy.json "$scratch/web-policy.json" >&2 || true
+      exit 1
+    fi
+    echo "policy text ok"
+    npm run --silent check
+    npm run --silent test
+    npm run --silent build
+    PLAYWRIGHT_OUTPUT="$scratch/web-results" npx playwright test --reporter=dot
+  )
+else
+  echo "no web app yet"
 fi
 
 step "Workflows"

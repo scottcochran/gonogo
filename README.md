@@ -32,6 +32,7 @@ The inside of one mirror flow, and the rules that keep the mesh from looping, ar
 | `schema/` | JSON Schemas for the specs |
 | `charts/agents` | Helm chart for the application |
 | `app/` | The LangGraph application |
+| `web/` | The web app, built into the app image and served by the api |
 | `scripts/` | Checks, image push, secrets, certificate sync, deploy |
 
 ## Documentation

@@ -51,3 +51,10 @@ charts/*/charts/
 
 # Status snapshots; they contain account identifiers
 cloud-status-*.out
+
+# The web app. scripts/check.sh builds and tests a copy outside the tree;
+# these are what npm, Vite and Playwright leave when run by hand in web/.
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/

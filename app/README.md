@@ -193,9 +193,12 @@ The eleven recordings here were made on 2026-12-11 with the adapters' requests, 
 
 ```sh
 scripts/build-policy.sh /tmp/gonogo-policy
+(cd web && nvm use && npm ci && npm run build)
 cd app
 GONOGO_POLICY_BUILT=/tmp/gonogo-policy uv run python -m agents serve
 ```
+
+Then open `http://127.0.0.1:8000/`. The web app is served from `web/dist` with the headers in `web/headers.json`, which every answer of the api carries too (`runs/web.py`). Without a build the api runs alone and says so ([web/](../web/README.md)).
 
 It starts the pinned OPA on the built bundle and checks its digest and contract before serving. It reaches Claude as `MODEL_PROVIDER` says, and asks the sources from the recordings unless `SOURCES_LIVE=1` ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). It listens on `127.0.0.1:8000`. The graph's checkpoints are kept in SQLite at `GONOGO_CHECKPOINTS`, by default `~/.local/state/gonogo/checkpoints.sqlite`, never inside the repository. Events, tokens and counts are in memory and go with the process.
 
@@ -207,6 +210,7 @@ It starts the pinned OPA on the built bundle and checks its digest and contract 
 | `GET /threads/{id}` | What it is asking, or how it ended and its briefing, from its checkpoints |
 | `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
 | `DELETE /runs/{id}` | Forgets the run: its checkpoints, its events and its token ([0039](../docs/adr/0039-privacy-and-retention.md)) |
+| `GET /` | The web app, when `web/dist` is built |
 
 **A run belongs to whoever holds its token** ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)), sent as `Authorization: Bearer <token>`. A wrong token and a run that does not exist get the same 404. The session is the web app's own random string. It names no one and is used only to count.
 

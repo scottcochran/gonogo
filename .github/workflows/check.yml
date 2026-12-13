@@ -2,11 +2,13 @@ name: Check
 
 # Runs the checks that need no cloud credentials: formatting, tofu validate,
 # module tests, topic specs, source specs, policy, schemas, the app,
-# workflows, diagrams, Markdown links and shell scripts. The same script runs
+# the web app, workflows, diagrams, Markdown links and shell scripts. The same script runs
 # locally as scripts/check.sh (ADR 0002).
 #
 # setup-uv installs uv. uv fetches the app's Python, at the version in
-# app/.python-version, when the App step first needs it.
+# app/.python-version, when the App step first needs it. setup-node installs
+# the web app's Node, at the version in web/.nvmrc, and Playwright's two
+# browsers are installed with the system libraries they need.
 #
 # The repository cannot enforce review, so a change to policy/ is made
 # visible instead: the job writes a notice on the run (ADR 0040).
@@ -41,6 +43,16 @@ jobs:
           tofu_wrapper: false
 
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+
+      - name: Install the browsers the interface checks use
+        working-directory: web
+        run: |
+          version="$(node -p 'require("./package.json").devDependencies["@playwright/test"]')"
+          npx --yes "playwright@$version" install --with-deps chromium webkit
 
       - name: Note a change to policy
         run: |

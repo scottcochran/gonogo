@@ -106,7 +106,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         read_model = ReadModel()
         counts = Counts(utc_now)
         worker = Worker(app, services, Events(documents, CLOUD, "worker", utc_now), read_model.add, counts)
-        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD))
+        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD), ROOT / "web")
         working = asyncio.create_task(worker.serve(queue))
         try:
             await uvicorn.Server(uvicorn.Config(api, host=host, port=port, access_log=False)).serve()
