@@ -17,6 +17,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
+| [`tests/scenarios/`](tests/scenarios/README.md) | The scenario suite: whole runs over recorded responses, each with the briefing it must give | Phase 9 |
 
 The graph is run only by the tests so far. The api and the worker that run it for a person join later in phase 9. No test calls a model or a source.
 
@@ -150,6 +151,8 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 **The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
 
 **A run on one machine** has the cloud `local`, a thread id `local-<uuid7>`, and checkpoints in SQLite, in a file outside the repository ([0044](../docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). It asks each source from its recordings, and a request no recording answers is a source not reached. `SOURCES_LIVE=1`, with `SOURCES_CONTACT` set, asks the live sources instead ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). The tests never set it. The graph will not build while tracing to LangSmith is turned on ([0039](../docs/adr/0039-privacy-and-retention.md)).
+
+**The scenario suite** ([`tests/scenarios/`](tests/scenarios/README.md)) runs nine plans through the real adapters, over recorded responses with the clock fixed, and checks the verdict, its rules, the findings and the source ledger exactly ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). On one machine a finding's evidence is kept in memory, and its location begins `memory://`.
 
 **The graph tests** run whole runs against the pinned OPA, the fake model and a fake asker, with the clock fixed: the interrupt and resume, a plan asked for again, a resume from SQLite with a new graph, the emergency path by phrase and by label, a refusal, policy stopping part way, each release outcome, and a source that misses the deadline.
 

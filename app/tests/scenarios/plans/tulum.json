@@ -1,0 +1,80 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Tulum, Quintana Roo",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.429,
+          20.2148
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Cancún airport",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -86.8771,
+          21.0365
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -86.8771,
+          21.0365
+        ],
+        [
+          -87.0739,
+          20.6296
+        ],
+        [
+          -87.429,
+          20.2148
+        ]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Cancún airport",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -86.8771,
+          21.0365
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -87.429,
+          20.2148
+        ],
+        [
+          -87.0739,
+          20.6296
+        ],
+        [
+          -86.8771,
+          21.0365
+        ]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-12-12T15:00:00Z",
+    "depart": "2026-12-12T22:00:00Z",
+    "time_zone": "America/Cancun"
+  }
+}

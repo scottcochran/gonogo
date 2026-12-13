@@ -1,0 +1,108 @@
+{
+  "about": "A plan in Mexico: the United States' sources do not cover it.",
+  "now": "2026-12-11T19:00:00Z",
+  "plan": "tulum",
+  "responses": [
+    "recordings/uk-fcdo-travel-advice/mexico",
+    "recordings/ca-travel-advice/every-country"
+  ],
+  "expect": {
+    "outcome": {
+      "kind": "assessed"
+    },
+    "findings": {
+      "ca-travel-advice-132": "on-plan",
+      "uk-fcdo-travel-advice-1": "on-plan"
+    },
+    "sources": {
+      "ca-travel-advice": "answered",
+      "gdacs-alerts": "unreachable",
+      "uk-fcdo-travel-advice": "answered",
+      "us-airnow": "not-covered",
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": "not-covered",
+      "us-cdc-travel-notices": "link-only",
+      "us-dhs-ntas": "not-covered",
+      "us-fema-disaster-declarations": "not-covered",
+      "us-fhwa-road-conditions": "link-only",
+      "us-mn-work-zones": "not-covered",
+      "us-ncei-climate-normals": "link-only",
+      "us-nhc-outlooks": "not-covered",
+      "us-nifc-fire-history": "not-covered",
+      "us-nifc-wildfires": "not-covered",
+      "us-noaa-storm-events": "link-only",
+      "us-nps-alerts": "not-covered",
+      "us-nws-alerts": "not-covered",
+      "us-nws-forecast": "not-covered",
+      "us-nws-river-gauges": "not-covered",
+      "us-state-travel-advisories": "link-only",
+      "us-usgs-earthquake-history": "not-covered",
+      "us-usgs-earthquakes": "not-covered",
+      "us-wa-work-zones": "not-covered",
+      "us-wi-work-zones": "not-covered",
+      "who-outbreak-news": "link-only"
+    },
+    "verdict": {
+      "class": "do-not-proceed",
+      "rules": [
+        "verdict.blocks.threshold"
+      ],
+      "blockers": [
+        {
+          "finding": "ca-travel-advice-132",
+          "rule": "verdict.blocks.threshold"
+        }
+      ],
+      "shortfalls": [
+        {
+          "domain": "weather",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-nws-alerts",
+            "us-nws-forecast"
+          ]
+        },
+        {
+          "domain": "hazards",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-nifc-wildfires",
+            "us-usgs-earthquakes"
+          ]
+        },
+        {
+          "domain": "health",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-cdc-health-alerts"
+          ]
+        },
+        {
+          "domain": "security",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-dhs-ntas"
+          ]
+        },
+        {
+          "element": "egress-primary",
+          "rule": "verdict.short.emergency"
+        },
+        {
+          "element": "egress-alternate",
+          "rule": "verdict.short.emergency"
+        },
+        {
+          "element": "hospital",
+          "rule": "verdict.short.emergency"
+        }
+      ],
+      "conditions": [
+        {
+          "finding": "uk-fcdo-travel-advice-1",
+          "rule": "verdict.condition.below-severity"
+        }
+      ]
+    }
+  }
+}
