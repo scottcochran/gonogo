@@ -122,13 +122,13 @@ if [ -d policy/bundle ]; then
 
   scripts/policy-capabilities.sh --check
 
-  "$opa" fmt --list --fail policy/bundle
+  "$opa" fmt --list --fail policy/bundle policy/system
   echo "format ok"
 
   # Strict mode, only the allowed built-ins, and only input fields that the
   # package's schema declares.
   "$opa" check --strict --bundle --capabilities "$caps" --schema policy/schemas \
-    policy/bundle policy/testdata
+    policy/bundle policy/testdata policy/system
   echo "check ok"
 
   python3 - <<'PY'
@@ -143,7 +143,7 @@ import sys
 allowed = re.compile(r"not [a-z_][a-z0-9_]* in [a-z_][a-z0-9_.]*")
 strings = re.compile(r'"(?:\\.|[^"\\])*"|`[^`]*`')
 bad = []
-for path in sorted(pathlib.Path("policy/bundle").rglob("*.rego")):
+for path in sorted([*pathlib.Path("policy/bundle").rglob("*.rego"), *pathlib.Path("policy/system").rglob("*.rego")]):
     if path.name.endswith("_test.rego"):
         continue
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -157,7 +157,7 @@ if bad:
 print("negation ok")
 PY
 
-  (cd policy && "$regal" lint bundle)
+  (cd policy && "$regal" lint bundle system)
 
   # OPA gives each test five seconds unless told otherwise. A table test over
   # every row of the requirement tables is one test, and tests run side by
@@ -171,7 +171,7 @@ PY
   # flag they take gigabytes of memory and minutes. So a failure prints the
   # command that shows the values for one test.
   if ! "$opa" test --bundle --capabilities "$caps" --schema policy/schemas \
-    --fail-on-empty --timeout "$limit" policy/bundle policy/testdata; then
+    --fail-on-empty --timeout "$limit" policy/bundle policy/testdata policy/system; then
     echo "to see the values behind a failure, run that test alone:"
     echo "  .tools/bin/opa test --bundle --capabilities $caps --schema policy/schemas \\"
     echo "    --var-values --timeout $limit --run '<test name>' policy/bundle policy/testdata"
@@ -181,11 +181,11 @@ PY
   # Every line of every rule and test must run. The canary directory is left
   # out: its rules are written to stay undefined.
   if ! "$opa" test --bundle --capabilities "$caps" --coverage --threshold 100 \
-    --timeout "$limit" --ignore canary policy/bundle policy/testdata \
+    --timeout "$limit" --ignore canary policy/bundle policy/testdata policy/system \
     >/dev/null 2>"$scratch/coverage.err"; then
     cat "$scratch/coverage.err"
     "$opa" test --bundle --capabilities "$caps" --coverage --format=json \
-      --timeout "$limit" --ignore canary policy/bundle policy/testdata >"$scratch/coverage.json" || true
+      --timeout "$limit" --ignore canary policy/bundle policy/testdata policy/system >"$scratch/coverage.json" || true
     python3 - "$scratch/coverage.json" <<'PY'
 # Name the lines that no test ran.
 import json
@@ -237,6 +237,9 @@ if [ -f app/pyproject.toml ]; then
     export RUFF_CACHE_DIR="$scratch/app/ruff"
     export MYPY_CACHE_DIR="$scratch/app/mypy"
     export PYTHONDONTWRITEBYTECODE=1
+    # The policy tests ask the bundle the Policy step built, so they test the
+    # bundle this run checked (app/README.md).
+    export GONOGO_POLICY_BUILT="$scratch/policy"
     uv run --quiet --locked ruff format --check .
     uv run --quiet --locked ruff check .
     uv run --quiet --locked mypy

@@ -7,12 +7,15 @@ access      a way of asking, for tests that need no registry.
 Checker     checks a document against one of the app's schemas.
 ask         ask one source through its adapter, with a transport for a source.
 box         a rectangle as the polygon an envelope would be.
+Built       the built policy bundle and its digest.
+RunningOPA  an OPA the tests started: its address, what it serves, its log.
 """
 
 import asyncio
 import datetime
 import json
 from collections.abc import Callable, Coroutine
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -133,3 +136,20 @@ class Checker:
         return [
             f"/{'/'.join(map(str, error.absolute_path))}: {error.message}" for error in validator.iter_errors(document)
         ]
+
+
+@dataclass(frozen=True, slots=True)
+class Built:
+    """The built policy bundle and its digest."""
+
+    bundle: Path
+    digest: str
+
+
+@dataclass(frozen=True, slots=True)
+class RunningOPA:
+    """An OPA the tests started: its address, what it serves, and its log."""
+
+    address: str
+    digest: str
+    log: Path

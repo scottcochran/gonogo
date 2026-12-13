@@ -9,11 +9,12 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | [`schemas/`](schemas/README.md) | The plan, the finding, the briefing and the suggested labels | Phase 7 |
 | `pyproject.toml`, `uv.lock`, `.python-version` | The Python project: the package `agents`, its dependencies at exact versions, and the settings of the tools that check it | Phase 8 |
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
+| `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 
-Nothing here calls a model or policy yet. Nothing in the app asks a source yet either: the code that does is run only by the tests, against recordings, and by the recorder. The graph joins in phase 9.
+Nothing here calls a model yet. Nothing in the app asks a source or policy yet either: the code that does is run only by the tests, and by the recorder. The graph joins later in phase 9.
 
 ## Asking a source
 
@@ -57,6 +58,21 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 **A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
 
 **Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, whether a finding lies inside the envelope, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+
+## Asking policy
+
+The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026-policy-engine-opa-sidecar.md), [docs/policy.md](../docs/policy.md)).
+
+| Module | Does |
+| --- | --- |
+| `policy/client.py` | Asks OPA for one whole decision. Checks the question against the point's input schema before it is sent, and the answer against its output schema. Checks at start that OPA serves the expected digest and contract version |
+| `policy/local.py` | Runs the pinned OPA on this machine, on the loopback address, with the built bundle and [`policy/system`](../policy/README.md), as the sidecar runs in a pod |
+
+**Policy fails closed.** OPA not reached, slower than two seconds, an answer with no result or no decision id, or one outside the output schema: each is a failure, with no second try. A question outside the input schema is not sent. The graph then ends the run with `do-not-proceed` and the reason `policy-unavailable`.
+
+**A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
+
+**The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the OPA a test started.
 
 ## Recordings
 
