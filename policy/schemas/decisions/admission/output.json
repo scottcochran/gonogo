@@ -396,6 +396,26 @@
           "minimum": 1
         }
       }
+    },
+    "export": {
+      "description": "How much map the download pack may hold (ADR 0037). Code cuts the highest zoom, up to max_zoom, whose extract keeps within max_tiles.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_zoom",
+        "max_tiles"
+      ],
+      "properties": {
+        "max_zoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "max_tiles": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   },
   "if": {
@@ -425,6 +445,9 @@
         "not": {}
       },
       "emergency_plan": {
+        "not": {}
+      },
+      "export": {
         "not": {}
       }
     }
@@ -459,6 +482,9 @@
         },
         "emergency_plan": {
           "not": {}
+        },
+        "export": {
+          "not": {}
         }
       }
     },
@@ -488,18 +514,56 @@
           "margins",
           "limits",
           "emergency_plan"
-        ]
+        ],
+        "properties": {
+          "export": {
+            "not": {}
+          }
+        }
       },
       "else": {
-        "properties": {
-          "margins": {
-            "not": {}
-          },
-          "limits": {
-            "not": {}
-          },
-          "emergency_plan": {
-            "not": {}
+        "if": {
+          "required": [
+            "rules"
+          ],
+          "properties": {
+            "rules": {
+              "const": [
+                "admission.admit.export"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "export"
+          ],
+          "properties": {
+            "margins": {
+              "not": {}
+            },
+            "limits": {
+              "not": {}
+            },
+            "emergency_plan": {
+              "not": {}
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "margins": {
+              "not": {}
+            },
+            "limits": {
+              "not": {}
+            },
+            "emergency_plan": {
+              "not": {}
+            },
+            "export": {
+              "not": {}
+            }
           }
         }
       }

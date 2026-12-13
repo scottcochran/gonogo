@@ -15,11 +15,12 @@
       "$ref": "#/$defs/time"
     },
     "stage": {
-      "description": "Which of the three questions is asked: on the request, on the plan once it exists, or on the envelope once it is built.",
+      "description": "Which of the four questions is asked: on the request, on the plan once it exists, on the envelope once it is built, or on a download pack the user asks for (ADR 0037).",
       "enum": [
         "request",
         "plan",
-        "envelope"
+        "envelope",
+        "export"
       ],
       "x-vocabulary": "vocabulary.admission_stages"
     },
@@ -64,14 +65,10 @@
       "required": [],
       "properties": {
         "session": {
-          "description": "Counted by the session token, which names no person (ADR 0034).",
+          "description": "Counted by the session token, which names no person (ADR 0034). Which counts are needed depends on the stage.",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "briefings_hour",
-            "briefings_day",
-            "runs_in_progress"
-          ],
+          "required": [],
           "properties": {
             "briefings_hour": {
               "description": "Briefings this session started in the hour before now.",
@@ -85,6 +82,11 @@
             },
             "runs_in_progress": {
               "description": "Runs of this session that have not finished.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "exports_day": {
+              "description": "Download packs this session asked for in the 24 hours before now (ADR 0037).",
               "type": "integer",
               "minimum": 0
             }
@@ -340,7 +342,16 @@
           "session",
           "address",
           "cloud"
-        ]
+        ],
+        "properties": {
+          "session": {
+            "required": [
+              "briefings_hour",
+              "briefings_day",
+              "runs_in_progress"
+            ]
+          }
+        }
       }
     }
   },
@@ -375,15 +386,47 @@
       }
     },
     "else": {
-      "required": [
-        "plan",
-        "envelope"
-      ],
-      "properties": {
-        "counts": {
-          "required": [
-            "run"
-          ]
+      "if": {
+        "required": [
+          "stage"
+        ],
+        "properties": {
+          "stage": {
+            "const": "envelope",
+            "x-vocabulary": "vocabulary.admission_stages"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "plan",
+          "envelope"
+        ],
+        "properties": {
+          "counts": {
+            "required": [
+              "run"
+            ]
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "required": [
+              "session"
+            ],
+            "properties": {
+              "session": {
+                "required": [
+                  "exports_day"
+                ]
+              }
+            }
+          }
         }
       }
     }

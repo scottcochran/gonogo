@@ -131,7 +131,7 @@
           "description": "The quotas that apply to every request, whatever its profile (ADR 0034).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["request", "session", "address", "cloud", "run", "summary"],
+          "required": ["request", "session", "address", "cloud", "run", "export", "summary"],
           "properties": {
             "request": {
               "type": "object",
@@ -145,11 +145,15 @@
             "session": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["briefings_per_hour", "briefings_per_day", "runs_at_once"],
+              "required": ["briefings_per_hour", "briefings_per_day", "runs_at_once", "exports_per_day"],
               "properties": {
                 "briefings_per_hour": { "$ref": "#/$defs/whole" },
                 "briefings_per_day": { "$ref": "#/$defs/whole" },
-                "runs_at_once": { "$ref": "#/$defs/whole" }
+                "runs_at_once": { "$ref": "#/$defs/whole" },
+                "exports_per_day": {
+                  "description": "Download packs one session may ask for in 24 hours (ADR 0037).",
+                  "$ref": "#/$defs/whole"
+                }
               }
             },
             "address": {
@@ -177,6 +181,24 @@
                 "tokens_per_run": { "$ref": "#/$defs/whole" },
                 "deadline_seconds": {
                   "description": "How long the sources of one run have, from the start of the fan-out (ADR 0018).",
+                  "$ref": "#/$defs/whole"
+                }
+              }
+            },
+            "export": {
+              "description": "How much map a download pack may hold (ADR 0037).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["max_zoom", "max_tiles"],
+              "properties": {
+                "max_zoom": {
+                  "description": "The most detailed zoom a map extract is cut at.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 15
+                },
+                "max_tiles": {
+                  "description": "The most tiles a map extract may hold, over all its zooms. Code cuts the highest zoom that keeps within it.",
                   "$ref": "#/$defs/whole"
                 }
               }

@@ -1,6 +1,6 @@
 # 0037. Downloads and the offline pack
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -45,7 +45,13 @@ Three earlier decisions make a full download possible. Routes and the basemap ar
 | Written by | The worker's workload identity ([0012](0012-identity-and-secrets.md)) | The same | The same |
 | Read by | The api's workload identity | The same | The same |
 
-**Size is bounded by policy.** The map extract's area and detail are capped ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). The web app states the size before the download starts.
+**Size is bounded by policy.** Admission is asked at its `export` stage for each pack ([0034](0034-anonymous-sessions-quotas-and-abuse-controls.md)). It counts the session's packs, and returns the highest zoom and the most tiles an extract may hold. The extract covers the tiles that touch the envelope, and code cuts the highest zoom that keeps within the count of tiles. A large plan gets a less detailed map; a pack is never refused for its size. The web app states the size before the download starts.
+
+**The pack is one zip file.**
+
+**The PDF is made by WeasyPrint, as PDF/UA-1.** Its map is a drawing of the briefing's own layers, the envelope, routes, areas of findings and emergency points, with a scale and no basemap, because a server cannot draw the basemap without a browser. The zoomable map is the extract. The tests check the PDF's tags, language, title and structure; a PDF/UA checker (veraPDF) is run by hand before each release.
+
+**On one machine** ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) a queue in memory stands in for `local.briefing.export-requests.v1`, and a folder outside the repository, with the same expiry, for the download bucket. The map extract is cut from the local basemap.
 
 **Attribution travels with the data.** OpenStreetMap's attribution is in the map extract, the PDF and the route files. Each source's required attribution ([0021](0021-source-registry.md)) is in the read-me. A source whose terms forbid redistribution appears in the pack as a link only.
 
@@ -67,8 +73,8 @@ Three earlier decisions make a full download possible. Routes and the basemap ar
 
 ## Open questions
 
-- Which generator produces a tagged PDF that passes a PDF/UA checker, and how the map image inside it is drawn on the server.
-- The caps on extract area and detail, and so the largest pack.
+- Which generator produces a tagged PDF that passes a PDF/UA checker, and how the map image inside it is drawn on the server. WeasyPrint, and a drawing of the layers without the basemap, settled in phase 11.
+- The caps on extract area and detail, and so the largest pack. A count of tiles and a highest zoom, in policy, settled in phase 11. The first values are provisional.
 - Whether a pack should carry a signature, so a reader can tell it has not been altered.
 - KML and other formats that particular devices expect.
 

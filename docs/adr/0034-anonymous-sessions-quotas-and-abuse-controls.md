@@ -1,6 +1,6 @@
 # 0034. Anonymous sessions, quotas and abuse controls
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -24,10 +24,10 @@ That has three consequences the rest of the design did not have to face:
 | Run token | Random and unguessable, returned once when a run is created. The api stores only its hash |
 | Reading a run | Its briefing, events and downloads need the token |
 | Listing runs | Not offered to users. The cross-cloud list in 0009 is for operators only |
-| Session | A second random token the web app keeps on the device, used only to count requests. It names no person |
+| Session | A second random token the web app keeps in the device's local storage, used only to count requests. It names no person |
 | Deleting | The token holder can delete a run at any time ([0039](0039-privacy-and-retention.md)) |
 
-**Quotas are policy data,** in the profile part of the bundle ([0027](0027-policy-bundle-as-a-second-image.md)), enforced at admission ([0026](0026-policy-engine-opa-sidecar.md)). OPA keeps no state: the api counts in Postgres and passes the counts in. Admission is asked at three stages: on the request, on the plan once it exists, and on the envelope once it is built. Each limit below is checked at the first stage that knows the number.
+**Quotas are policy data,** in the profile part of the bundle ([0027](0027-policy-bundle-as-a-second-image.md)), enforced at admission ([0026](0026-policy-engine-opa-sidecar.md)). OPA keeps no state: the api counts in Postgres and passes the counts in. Admission is asked at three stages in a run: on the request, on the plan once it exists, and on the envelope once it is built. It is asked at a fourth, `export`, for each download pack. Each limit below is checked at the first stage that knows the number.
 
 | Limit | Applies to |
 | --- | --- |
@@ -37,6 +37,7 @@ That has three consequences the rest of the design did not have to face:
 | Envelope area and duration ([0017](0017-plan-model-and-assessment-envelope.md)) | A plan |
 | Model tokens per run | A run ([0014](0014-observability-baseline.md)) |
 | Model tokens per day | A whole cloud |
+| Download packs per day ([0037](0037-downloads-and-offline-pack.md)) | A session, counted apart from its briefings, because a pack costs no model call. Admission is asked at a fourth stage, `export`, for each pack |
 
 **The daily budget is a hard stop.** When a cloud's daily token budget is spent, that cloud refuses new briefings until the next day and says why. Operators can also stop it by hand. The same stop exists for speech.
 
@@ -64,8 +65,8 @@ That has three consequences the rest of the design did not have to face:
 
 ## Open questions
 
-- A challenge before the first request: proof of work in the browser, or a third-party CAPTCHA. The first costs honest phone users battery; the second adds a vendor and an accessibility problem ([0038](0038-accessible-themed-responsive-interface.md)).
-- The actual numbers, set with the cost estimate once a briefing's token use is measured.
+- A challenge before the first request: proof of work in the browser, or a third-party CAPTCHA. The first costs honest phone users battery; the second adds a vendor and an accessibility problem ([0038](0038-accessible-themed-responsive-interface.md)). None is built on one machine; the question stays open for the clouds.
+- The actual numbers, set with the cost estimate once a briefing's token use is measured. The first values are in the policy bundle's limits table, marked provisional.
 - Whether a refreshed briefing ([0016](0016-the-application-plan-risk-briefings.md)) counts as a full one.
 
 ## References

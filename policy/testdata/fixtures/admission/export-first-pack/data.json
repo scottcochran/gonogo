@@ -1,0 +1,23 @@
+{
+  "input": {
+    "now": "2026-07-01T12:00:00Z",
+    "stage": "export",
+    "counts": {
+      "session": {
+        "exports_day": 0
+      }
+    }
+  },
+  "decision": {
+    "outcome": "admit",
+    "rules": [
+      "admission.admit.export"
+    ],
+    "refusals": [],
+    "counted": [],
+    "export": {
+      "max_zoom": 15,
+      "max_tiles": 2000
+    }
+  }
+}

@@ -35,13 +35,13 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0029](0029-source-requirements-policy.md) | Source requirements: which sources must answer, and how fresh | Accepted |
 | [0030](0030-verdict-thresholds.md) | Verdict thresholds: positive, insufficient information, negative | Accepted |
 | [0031](0031-emergency-planning-policy.md) | Emergency planning policy | Accepted |
-| [0032](0032-web-app-served-by-the-api.md) | Web app: a static progressive web app served by the api | Proposed |
-| [0033](0033-public-entry-and-client-side-cloud-selection.md) | Public entry in each cloud; the client picks a cloud | Proposed |
-| [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md) | Anonymous sessions, quotas and abuse controls | Proposed |
+| [0032](0032-web-app-served-by-the-api.md) | Web app: a static progressive web app served by the api | Accepted |
+| [0033](0033-public-entry-and-client-side-cloud-selection.md) | Public entry in each cloud; the client picks a cloud | Proposed; its client part built in phase 11 |
+| [0034](0034-anonymous-sessions-quotas-and-abuse-controls.md) | Anonymous sessions, quotas and abuse controls | Accepted |
 | [0035](0035-speech-whisper-and-kokoro-in-each-cluster.md) | Speech: Whisper and Kokoro, self-hosted in each cluster | Proposed; deferred to phase 13 by 0044 |
-| [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Proposed |
-| [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Proposed |
-| [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Proposed |
+| [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Accepted |
+| [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Accepted |
+| [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Accepted |
 | [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Accepted |
 | [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Accepted |
 | [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Accepted |
