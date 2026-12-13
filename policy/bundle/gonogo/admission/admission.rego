@@ -14,13 +14,15 @@ import data.gonogo.vocabulary
 
 # Admission (ADR 0026, 0028, 0034): is this request taken?
 #
-# It is asked up to three times in a run, and the input says which stage is
-# being asked:
+# It is asked up to three times in a run, and once for each download pack,
+# and the input says which stage is being asked:
 #
 #   request    the emergency check, the quotas and sizes, scope and abuse
 #   plan       returns the profile's margins and limits, once the plan's
 #              profile and travel modes are known (ADR 0017)
 #   envelope   the envelope's size, once it is built
+#   export     a download pack the user asks for: the session's count of
+#              packs, and how much map the pack may hold (ADR 0037)
 #
 # Each limit is checked at the first stage that knows the number. OPA keeps
 # no state: the api counts and passes the counts in. A count is of what has
@@ -60,16 +62,13 @@ decision := emergency if {
 	count(over) == 0
 	within == checks.request
 	count(cleared | counting) == count(own)
-} else := admitted("admission.admit.plan", for_the_plan) if {
+} else := admitted(sprintf("admission.admit.%s", [input.stage]), returns[input.stage]) if {
+	# The later stages: each kept exactly its own checks, and returns what
+	# it hands code.
 	usable
-	input.stage == "plan"
+	input.stage in {"plan", "envelope", "export"}
 	count(over) == 0
-	within == checks.plan
-} else := admitted("admission.admit.envelope", {}) if {
-	usable
-	input.stage == "envelope"
-	count(over) == 0
-	within == checks.envelope
+	within == checks[input.stage]
 } else := not_judged
 
 # Refuse, with the fixed emergency guidance, is the answer when no rule
@@ -148,6 +147,7 @@ checks := {
 	},
 	"plan": {"run-tokens"},
 	"envelope": {"run-tokens", "envelope-area", "envelope-duration"},
+	"export": {"session-exports-day"},
 }
 
 # A count of what has already happened, as [count, limit]. It is used up
@@ -174,6 +174,10 @@ used["address-briefings-hour"] := [input.counts.address.briefings_hour, limits.a
 
 used["address-briefings-day"] := [input.counts.address.briefings_day, limits.address.briefings_per_day] if {
 	input.stage == "request"
+}
+
+used["session-exports-day"] := [input.counts.session.exports_day, limits.session.exports_per_day] if {
+	input.stage == "export"
 }
 
 used["run-tokens"] := [input.counts.run.tokens, limits.run.tokens_per_run] if {
@@ -359,6 +363,8 @@ retry_ns["session-briefings-day"] := now_ns + units.day_ns
 
 retry_ns["address-briefings-day"] := now_ns + units.day_ns
 
+retry_ns["session-exports-day"] := now_ns + units.day_ns
+
 retry_ns["daily-budget"] := (now_ns - (now_ns % units.day_ns)) + units.day_ns
 
 retry_part(reason) := {"retry_at": time.format(retry_ns[reason])} if {
@@ -385,6 +391,15 @@ guidance(first) := {
 	],
 	"numbers": numbers,
 }
+
+# What each later stage returns when it admits. A stage whose return cannot
+# be built, such as a plan with a profile the tables do not have, is not
+# judged.
+returns["plan"] := for_the_plan
+
+returns["envelope"] := {}
+
+returns["export"] := for_the_export
 
 # ---- What the plan stage returns ------------------------------------------------------
 #
@@ -418,3 +433,13 @@ leg(table, mode) := {
 	"delay_hours": table.modes[mode].delay_hours,
 	"speed_kmh": table.modes[mode].speed_kmh,
 }
+
+# ---- What the export stage returns ----------------------------------------------------
+#
+# How much map a download pack may hold (ADR 0037). Code cuts the highest
+# zoom, up to max_zoom, whose extract keeps within max_tiles. A large plan
+# gets a less detailed map; the pack is never refused for its size.
+for_the_export := {"export": {
+	"max_zoom": limits.export.max_zoom,
+	"max_tiles": limits.export.max_tiles,
+}}

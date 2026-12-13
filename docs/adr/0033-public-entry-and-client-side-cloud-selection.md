@@ -41,6 +41,8 @@ The sandbox is torn down between sessions. Public addresses change on rebuild, a
 
 The three addresses are built into the app. Each cloud's api allows requests from the other two origins.
 
+**On one machine** ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) only the client's part is built: the app's list of clouds has one entry, `local`; it follows a run by its thread's prefix; and it says plainly when the home cloud cannot be reached. The gateway, the certificates and the three names wait for the cloud test, and this record stays Proposed until then.
+
 **This amends [0009](0009-langgraph-app-shape.md):** the api is public, behind the gateway. "No global load balancer" and "no cross-cloud routing of requests" stand.
 
 ## Consequences

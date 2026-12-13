@@ -11,11 +11,14 @@ expected_limits := {
 	"session/briefings_per_hour": 2,
 	"session/briefings_per_day": 4,
 	"session/runs_at_once": 1,
+	"session/exports_per_day": 4,
 	"address/briefings_per_hour": 10,
 	"address/briefings_per_day": 30,
 	"cloud/tokens_per_day": 200000,
 	"run/tokens_per_run": 60000,
 	"run/deadline_seconds": 120,
+	"export/max_zoom": 15,
+	"export/max_tiles": 2000,
 	"summary/regenerations": 1,
 }
 

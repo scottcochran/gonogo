@@ -1,6 +1,6 @@
 # 0036. Maps: MapLibre with OpenStreetMap PMTiles
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -31,7 +31,9 @@ S3, Cloud Storage and Blob Storage all serve range requests.
 
 **The api serves the tiles.** The browser asks the api for byte ranges and the api reads them from the bucket. The buckets are private. This keeps one behaviour across three storage services, whose handling of ranges, compression and cross-origin requests differs in detail.
 
-**Two map styles, light and dark,** from the Protomaps flavours, following the app's theme ([0038](0038-accessible-themed-responsive-interface.md)).
+**Two map styles, light and dark,** from the Protomaps flavours, following the app's theme ([0038](0038-accessible-themed-responsive-interface.md)). The styles' fonts and icons are built into the web app, so the browser asks no third party for anything.
+
+**A place is marked without dragging.** A crosshair sits at the centre of the map. The user moves the map, by arrow keys, touch or mouse, and presses "Mark here". A route is drawn as a series of such marks. Coordinates can also be typed. No action needs a drag (WCAG 2.5.7).
 
 **Everything drawn on the basemap comes from the briefing,** as GeoJSON layers:
 
@@ -49,6 +51,8 @@ Severity is shown by pattern and label as well as colour.
 **Offline.** The map extract in the download pack ([0037](0037-downloads-and-offline-pack.md)) is the same format, cut to the envelope, and the installed web app reads it from the device.
 
 **Attribution** to OpenStreetMap is shown on the map, as its licence requires.
+
+**On one machine** ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) the api serves byte ranges of a PMTiles file named by `GONOGO_BASEMAP`, the stand-in for the bucket. `scripts/get-basemap.sh` cuts it from a Protomaps daily build for one region, after a dry run reports its size, into a folder outside the repository. The tests use a tiny extract kept in the repository and download nothing.
 
 ## Consequences
 
@@ -69,7 +73,7 @@ Severity is shown by pattern and label as well as colour.
 
 ## Open questions
 
-- The size of a United States extract at full detail. It is not published. Measure it with the cutting tool's dry run before choosing how much detail to keep.
+- The size of a United States extract at full detail. It is not published. Measure it with the cutting tool's dry run before choosing how much detail to keep. `scripts/get-basemap.sh` makes that dry run for any region.
 - Terrain: hillshade and contours for backcountry plans, and an open source for them.
 - How often the basemap is rebuilt, and whether its date belongs on the map.
 - How far the map itself can be made usable by keyboard and screen reader beyond pan and zoom ([0038](0038-accessible-themed-responsive-interface.md)).

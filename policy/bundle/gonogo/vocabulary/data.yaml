@@ -112,6 +112,7 @@ refusals:
   - "run-tokens"
   - "envelope-area"
   - "envelope-duration"
+  - "session-exports-day"
 
 # Where a briefing was made: the cloud aliases (ADR 0006), and local for a
 # run on one machine, as its thread ids say (ADR 0045). Then the seven
@@ -128,7 +129,7 @@ decision_points:
 
 # Model roles (ADR 0018), admission stages (ADR 0026), release outcomes (ADR 0028).
 roles: ["intake", "extract", "classify", "narrate"]
-admission_stages: ["request", "plan", "envelope"]
+admission_stages: ["request", "plan", "envelope", "export"]
 release_outcomes: ["release", "regenerate", "release-without-summary", "withhold"]
 
 # What release is told about a finished briefing (ADR 0028), in the order

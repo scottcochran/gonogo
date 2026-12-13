@@ -48,6 +48,7 @@ expected_refusals := {
 	"run-tokens": "This request needed more work than one briefing allows.",
 	"envelope-area": "The plan covers too large an area to assess. Shorten the route or choose a smaller destination.",
 	"envelope-duration": "The plan covers too long a time to assess. Shorten the stay.",
+	"session-exports-day": "You have reached the limit of downloads for one day. Try again later.",
 }
 
 test_each_refusal_sentence_is_as_expected[reason] if {

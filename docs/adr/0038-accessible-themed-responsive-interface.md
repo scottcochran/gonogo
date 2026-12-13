@@ -1,6 +1,6 @@
 # 0038. Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -33,6 +33,7 @@ The app is used in the field: on a phone, in sunlight or at night, sometimes wit
 | Progress | Run progress and results are announced without moving focus | 4.1.3 |
 | Motion | Reduced-motion preference is honoured | 2.3.3 (AAA, adopted) |
 | Targets | At least 24 by 24 CSS pixels; 44 where space allows | 2.5.8 |
+| Dragging | Nothing needs a drag. A place is marked with a crosshair and a button ([0036](0036-maps-maplibre-and-pmtiles.md)) | 2.5.7 |
 | Voice | Never the only way in or out ([0035](0035-speech-whisper-and-kokoro-in-each-cluster.md)) | 1.1.1, 1.2.1 |
 | Map | Everything on the map is also in text and tables ([0036](0036-maps-maplibre-and-pmtiles.md)) | 1.1.1 |
 | Downloads | The PDF is tagged to PDF/UA ([0037](0037-downloads-and-offline-pack.md)) | |
@@ -55,7 +56,7 @@ The app is used in the field: on a phone, in sunlight or at night, sometimes wit
 
 **An accessibility statement is published in the app.** It says which standard is targeted, what was tested and when, what is known not to conform, and how to report a barrier.
 
-**It is checked** ([0040](0040-evaluation-scenarios-and-policy-tests.md)): an automated scan of every screen in both themes at three widths, and a manual checklist before each release.
+**It is checked** ([0040](0040-evaluation-scenarios-and-policy-tests.md)): an automated scan of every screen in both themes at three widths, and a manual checklist before each release. The scan is axe-core, run by Playwright in Chromium and WebKit at 320, 768 and 1280 CSS pixels, in `scripts/check.sh`. The checklist is `docs/accessibility-checklist.md`, and covers what a scan cannot: keyboard order, a screen reader, zoom and text spacing, and the PDF.
 
 ## Consequences
 

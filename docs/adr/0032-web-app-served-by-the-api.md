@@ -1,6 +1,6 @@
 # 0032. Web app: a static progressive web app served by the api
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -31,7 +31,19 @@ The platform has decided some things already. There is one app image with `api` 
 
 **A briefing shows its age.** Every view of a briefing shows when it was generated and when it stops being valid. A saved briefing opened after that time is marked out of date before anything else is shown.
 
-**The component framework is chosen in the phase that builds it,** against two tests: its components can meet [0038](0038-accessible-themed-responsive-interface.md) without being fought, and the built app is small enough to load on a poor connection.
+**The component framework is Svelte 5, built by Vite.** It was chosen in phase 11 against two tests: its components can meet [0038](0038-accessible-themed-responsive-interface.md) without being fought, and the built app is small enough to load on a poor connection. Svelte compiles each component to plain DOM code with a small runtime, and its compiler warns of accessibility mistakes as the app is built. SvelteKit is not used, because nothing is rendered on a server. TypeScript is strict. The versions are exact, in `package-lock.json`, installed with `npm ci`. The image's Node stage uses Node 24, the long-term release.
+
+**The design tokens are CSS custom properties, in one file.** No token tool: the tokens are few, and one file is the list.
+
+**Types come from the contract.** The TypeScript types of the plan and the briefing are generated from their JSON Schemas in `app/schemas/`, so the web app cannot drift from the documents it renders.
+
+**The fixed emergency text is generated from the policy bundle when the app is built.** Policy stays its one source ([0031](0031-emergency-planning-policy.md)), and a check fails if the app's copy differs.
+
+**Saved briefings live in IndexedDB on the device, up to 20.** Past that the user is asked which to drop. The briefing screen offers to save it for offline use, and says that the service deletes its own copy on a schedule ([0039](0039-privacy-and-retention.md)).
+
+**The api sends strict security headers with the app.** A Content-Security-Policy with no inline script and nothing from another origin (`worker-src blob:` for the map), no referrer, and no framing.
+
+**On one machine** ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) the api serves the built app from `web/dist`, and the app's list of clouds has one entry, `local`.
 
 ## Consequences
 
@@ -51,9 +63,9 @@ The platform has decided some things already. There is one app image with `api` 
 
 ## Open questions
 
-- The component framework and the design token tooling.
-- How much a saved briefing may store in the browser before the user is asked.
-- Whether the app should prompt the user to save a briefing before they leave, given that the home cloud may be torn down ([0039](0039-privacy-and-retention.md)).
+- The component framework and the design token tooling. Svelte 5 on Vite, and CSS custom properties in one file, settled in phase 11.
+- How much a saved briefing may store in the browser before the user is asked. Twenty briefings, settled in phase 11.
+- Whether the app should prompt the user to save a briefing before they leave, given that the home cloud may be torn down ([0039](0039-privacy-and-retention.md)). It offers, on the briefing screen, and does not stop the user leaving.
 
 ## References
 

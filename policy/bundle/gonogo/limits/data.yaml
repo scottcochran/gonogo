@@ -15,6 +15,9 @@
 #   session.briefings_per_hour    briefings one session may start in an hour
 #   session.briefings_per_day     and in 24 hours
 #   session.runs_at_once          runs one session may have in progress
+#   session.exports_per_day       download packs one session may ask for in
+#                                 24 hours (ADR 0037). Separate from the
+#                                 briefings: a pack costs no model call
 #   address.briefings_per_hour    briefings one network address may start in
 #   address.briefings_per_day     an hour, and in 24 hours. Generous: many
 #                                 people share an address
@@ -26,6 +29,13 @@
 #                                 not answered by then is unreachable, and the
 #                                 run goes on with what it has (ADR 0018).
 #                                 Time spent waiting for the user is not in it
+#   export.max_zoom               the most detailed zoom a pack's map extract
+#                                 is cut at. 15 is the basemap's own limit
+#   export.max_tiles              the most tiles a map extract may hold, over
+#                                 all its zooms. Code cuts the highest zoom
+#                                 that keeps within it, so a large plan gets a
+#                                 less detailed map and is never refused for
+#                                 its size (ADR 0037)
 #   summary.regenerations         times a summary that failed its checks is
 #                                 written again. ADR 0028 says once
 request:
@@ -35,6 +45,7 @@ session:
   briefings_per_hour: 2
   briefings_per_day: 4
   runs_at_once: 1
+  exports_per_day: 4
 address:
   briefings_per_hour: 10
   briefings_per_day: 30
@@ -43,5 +54,8 @@ cloud:
 run:
   tokens_per_run: 60000
   deadline_seconds: 120
+export:
+  max_zoom: 15
+  max_tiles: 2000
 summary:
   regenerations: 1

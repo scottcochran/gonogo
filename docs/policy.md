@@ -13,7 +13,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 3. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, and to 3 on 2026-12-13, when each leg's margins gained an assumed speed |
+| The contract version | Built, at 4. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, and to 4 the same day, when admission gained the export stage |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
@@ -22,7 +22,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Source requirements for the five profiles, the lead-time horizons, and the registry of sources, written from [`sources/`](../sources/README.md) by a script | Built. The values are provisional. Every source that is asked has its licence read; the readings are the project owner's to confirm |
 | The verdict, with its schemas and golden cases | Built |
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
-| Admission, at its three stages, with its schemas and golden cases | Built |
+| Admission, at its four stages, with its schemas and golden cases | Built |
 | The label table, the quotas and sizes, the margins and envelope limits for the five profiles, and the refusal sentences | Built. The values and the wording are provisional |
 | The prompt for each model role, with its schemas and golden cases | Built |
 | The prompts table: one shared part, one part for each role, and additions by profile | Built. The wording is a first draft. Only the selection and the joining are tested here; the wording is judged by the model suite, against a real model ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)) |
@@ -78,7 +78,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 
 | Point | Package | Decides | Answer when no rule gives one |
 | --- | --- | --- | --- |
-| Admission | `gonogo.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known | Refuse, with the emergency guidance |
+| Admission | `gonogo.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known, and once for each download pack | Refuse, with the emergency guidance |
 | Prompt | `gonogo.prompt` | The prompt text for a model role and, once the plan has one, a profile | No prompt. The step fails |
 | Source plan | `gonogo.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
 | Sufficiency | `gonogo.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
@@ -135,13 +135,14 @@ The digest is the SHA-256 of the bundle's source files, with tests left out. [`s
 
 ## How admission works
 
-Admission is asked up to three times in a run, and the input names the stage ([0026](adr/0026-policy-engine-opa-sidecar.md), [0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). Each limit is checked at the first stage that knows the number.
+Admission is asked up to three times in a run, and once for each download pack the user asks for, and the input names the stage ([0026](adr/0026-policy-engine-opa-sidecar.md), [0034](adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)). Each limit is checked at the first stage that knows the number.
 
 | Stage | Checks | Returns when it admits |
 | --- | --- | --- |
 | `request` | The emergency check, the two stops, the daily budget, the size of the text and of the recording, the quotas of the session and of the network address, and the labels admission owns | The labels that were only counted |
 | `plan` | The tokens the run has spent | The margins for the profile and the mode of each leg ([0017](adr/0017-plan-model-and-assessment-envelope.md)), the envelope and run limits, and what the profile's emergency plan must contain |
 | `envelope` | The envelope's area and duration against the profile's limits, and the run's tokens again | Nothing more |
+| `export` | The download packs the session asked for in the last day, counted apart from its briefings. A pack costs no model call, so no other limit and neither stop applies ([0037](adr/0037-downloads-and-offline-pack.md)) | How much map the pack may hold: the highest zoom, and the most tiles. Code cuts the highest zoom that keeps within the tiles, so a large plan gets a less detailed map and is never refused for its size |
 
 **The order is fixed.**
 

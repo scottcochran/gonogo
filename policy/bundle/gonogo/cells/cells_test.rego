@@ -71,7 +71,7 @@ expected_vocabulary := {
 	"verdicts": ["proceed", "insufficient-information", "do-not-proceed"],
 	"outcomes": ["assessed", "emergency", "not-assessed"],
 	"roles": ["intake", "extract", "classify", "narrate"],
-	"admission_stages": ["request", "plan", "envelope"],
+	"admission_stages": ["request", "plan", "envelope", "export"],
 	"release_outcomes": ["release", "regenerate", "release-without-summary", "withhold"],
 	"briefing_checks": ["notices", "emergency-plan", "triggers", "links"],
 	"summary_checks": ["complete", "verdict", "cited", "citations", "links"],
@@ -147,6 +147,7 @@ expected_vocabulary := {
 		"run-tokens",
 		"envelope-area",
 		"envelope-duration",
+		"session-exports-day",
 	],
 	"clouds": ["aws", "gcp", "azure", "local"],
 	"decision_points": [
@@ -180,7 +181,7 @@ test_a_role_may_suggest_every_label_but_one if {
 }
 
 test_the_contract_version_is_stated if {
-	contract.version == 3
+	contract.version == 4
 }
 
 # ---- Source requirements (ADR 0029) --------------------------------------------
@@ -389,7 +390,7 @@ test_every_fixed_sentence_is_tested_and_the_reverse if {
 # Every reason for refusal has a sentence, and every sentence a reason.
 test_every_refusal_has_a_sentence_and_the_reverse if {
 	reasons := {reason | some reason in vocabulary.refusals}
-	count(reasons) == 16
+	count(reasons) == 17
 	object.keys(text.refusals) == reasons
 	object.keys(text_test.expected_refusals) == reasons
 }
