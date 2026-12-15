@@ -25,6 +25,8 @@ Once, for the interface checks: `npx playwright install chromium webkit`.
 | `npm run e2e` | The interface checks on the built app (Playwright with axe-core) |
 | `npm run policy -- <data.json>` | Writes `src/generated/policy.json` from a built policy bundle |
 | `node scripts/types.mjs ../app/schemas` | Writes `src/generated/plan.ts`, the plan's types, from its schema |
+| `node scripts/checker.mjs ../app/schemas` | Writes `src/generated/checker.js`, which checks an opened pack's briefing against its schema |
+| `node scripts/icons.mjs` | Draws the installed app's icons in `public/icons/` from `public/favicon.svg`. Run by hand when the mark changes |
 | `scripts/map-assets.sh` | Fetches the map's fonts and sprites into `public/map/`, at a pinned commit, with their checksums. Run by hand, once |
 
 The unit tests check the plans the Confirm screen builds against `app/schemas`. Run outside the tree, set `GONOGO_SCHEMAS` to that directory.
@@ -41,7 +43,7 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 | `src/lib/tokens.css` | The design tokens: every colour, size and space, each colour written once for both themes |
 | `src/lib/` | The api client, the session token, the theme, the routes, and what the app carries from policy |
 | `src/generated/` | Files written by scripts, never by hand |
-| `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api, the marks, routes and areas a screen gives it, and the crosshair for marking by keyboard |
+| `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api or from an opened pack, the marks, routes and areas a screen gives it, and the crosshair for marking by keyboard |
 | `src/components/Briefing.svelte` | A briefing, rendered from the document alone: the verdict, the findings, the emergency plan, the routes, the sources and the map |
 | `src/lib/briefing.ts` | Reading a briefing: the verdict's shape, whether it is out of date, and the plain words for the names policy uses |
 | `src/lib/drawing.ts` | How the map draws each kind of area and route, which the map's key and the findings table share |
@@ -52,11 +54,15 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 | `src/components/Download.svelte` | Under a briefing: making its download pack, its size, what it leaves out, and downloading it |
 | `src/lib/pack.ts` | A pack's size in words, and handing the file to the browser to save |
 | `src/screens/Saved.svelte` | The saved briefings, and one opened with no connection |
-| `src/testing/` | What the unit tests share: the briefing schema's examples |
+| `src/screens/Open.svelte` | A download pack opened from the device, with its own map and what it leaves out |
+| `src/lib/opened.ts` | Opening a pack: finding its files, checking its briefing, and reading what was left out |
+| `src/lib/zip.ts` | Reads a zip on the device, a file at a time, trusting nothing it says of itself |
+| `src/testing/` | What the unit tests share: the briefing schema's examples, and small zips, whole and faulty |
 | `public/theme.js` | Applies a kept theme before the first paint |
 | `public/map/` | The map's fonts (Noto Sans, OFL) and sprites, from Protomaps' basemaps-assets; its README names the commit and licences |
+| `public/icons/` | The installed app's icons |
 | `headers.json` | The headers every response carries, the api's and the preview server's alike |
-| `tests/` | The interface checks |
+| `tests/` | The interface checks. `fixtures/pack.zip` is a pack the service's code made; `app/tests/test_pack.py` fails if that code would now make another, and says how to write it again |
 
 ## Rules
 
@@ -66,7 +72,7 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 
 **Components use tokens, never raw values.** A colour is written once in `tokens.css`, with `light-dark()`, and meets the contrast rules in both themes.
 
-**Every screen is checked.** A new screen joins the list in `tests/interface.spec.ts`, which scans it with axe-core for WCAG 2.2 AA in Chromium and WebKit, in both themes, at 320, 768 and 1280 pixels, and checks that nothing scrolls sideways and the browser reports no error. A scan finds only part of the problems; the manual checklist covers the rest.
+**Every screen is checked.** A new screen joins the list in `tests/interface.spec.ts`, which scans it with axe-core for WCAG 2.2 AA in Chromium and WebKit, in both themes, at 320, 768 and 1280 pixels, and checks that nothing scrolls sideways and the browser reports no error. A scan finds only part of the problems; [the manual checklist](../docs/accessibility-checklist.md) covers the rest.
 
 **The map is never the only way.** Every mark, route and area is also written in text beside the map, and every place can be typed as coordinates. Severity is drawn by a line pattern and a label as well as a colour, and the key under the map names each pattern. Marking needs no drag: the user moves the map by keys, touch or mouse until the crosshair is over the place, and presses a button. The map itself is a separate chunk, loaded only when a run asks the user to mark the plan or a briefing is shown. It asks this origin for everything: tiles, fonts and sprites ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
 
@@ -84,6 +90,12 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 
 **A saved briefing is the user's.** "Save on this device" keeps the briefing and how the run ended in IndexedDB, nothing else. At most 20 are kept; past that the user chooses one to delete, and nothing is dropped without asking. A saved copy is not updated: it says when it was saved, and marks itself out of date as any briefing does. Deleting it leaves the service's copy as it is.
 
-**The app opens with no connection.** A service worker, generated by vite-plugin-pwa, precaches the built app with its map fonts and sprites, and answers a navigation with the app. It never answers the api's paths and caches nothing the api sends. It is built only for production, and the browser checks block it except in the test that takes the browser offline. Installing the app waits for opening a pack ([0037](../docs/adr/0037-downloads-and-offline-pack.md)), so there is no manifest yet.
+**The app opens with no connection.** A service worker, generated by vite-plugin-pwa, precaches the built app with its map fonts and sprites, and answers a navigation with the app. It never answers the api's paths and caches nothing the api sends. It is built only for production, and the browser checks block it except in the tests that take the browser offline. A manifest lets a browser install the app, from `https` or from this machine itself.
+
+**A pack opens with no service** ([0037](../docs/adr/0037-downloads-and-offline-pack.md)). "Open a pack" reads the zip in the browser. Nothing in it is sent, and nothing is kept: the file is already the user's copy. The map is read from the file a piece at a time, so a large one does not fill the memory, and the service's basemap is never asked for.
+
+**A pack is not trusted.** It may be cut short, old or made by someone else. Each file's size is bounded and its checksum must match; only the map's is not worked out. The briefing must meet the whole schema, or none of it is shown, because the part left out could be the warning. The app cannot tell whether someone changed a pack with care after it was made, and the screen says so.
+
+**What a pack leaves out is said before its verdict.** The list is read from the pack's read-me, in the form `app/src/agents/pack/build.py` writes. When the verdict cites a finding the pack does not hold, or the list cannot be read, the screen says results are missing even though it cannot name them.
 
 **Tokens stay on the device.** The session token and each run's token are kept in local storage. The session token names no one and is used only to count ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)).

@@ -253,6 +253,8 @@ One zip for one briefing, complete in itself ([0037](../docs/adr/0037-downloads-
 
 **The words are the web app's.** `pack/words.py` holds the same words as `web/src/lib/briefing.ts`, and a test fails if they differ.
 
+**The web app opens a pack** with no connection, and reads what was left out from the read-me's "Not in this pack" section. So that section's form is a contract too. `web/tests/fixtures/pack.zip` is a pack this code made, for the web app's tests; `tests/test_pack.py` fails if the code would now make another, and says how to write it again.
+
 **The exporter builds it** (`runs/exporter.py`), one at a time, in a thread. It asks admission at the `export` stage, which refuses or says how much map the pack may hold. The extract goes to the highest zoom that keeps within that count of tiles. With no decision there is no pack. A pack is counted when it is asked for, and taken back out of the count when policy refuses it.
 
 **A pack is kept in `GONOGO_DOWNLOADS`** (`runs/packs.py`), by default `~/.local/state/gonogo/downloads`, never inside the repository, readable by its owner only. It goes when its run is deleted or swept ([0046](../docs/adr/0046-briefings-are-kept-seven-days.md)).

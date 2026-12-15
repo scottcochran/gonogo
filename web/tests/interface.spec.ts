@@ -186,6 +186,16 @@ const PACK = {
   left: [{ name: "Wildfire perimeter history", link: "https://nifc-fire-history.example/" }],
 };
 
+// A pack the service's own code made (app/tests/test_pack.py keeps it so),
+// from the assessed-proceed example, with a map and one source left out.
+const PACK_FILE = new URL("./fixtures/pack.zip", import.meta.url).pathname;
+
+async function openPack(page: Page): Promise<void> {
+  await page.getByLabel("Download pack").setInputFiles(PACK_FILE);
+  await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
+  await expect(page.locator("[data-drawn]")).not.toHaveAttribute("data-drawn", "0");
+}
+
 const GUIDANCE = {
   instructions: [{ key: "act-now", text: "If you or anyone with you is in danger, call for help now." }],
   numbers: [{ service: "Emergency services (United States)", number: "911" }],
@@ -287,6 +297,28 @@ const SCREENS: Screen[] = [
       await page.goto(`/#/saved/${savedRun(1)}`);
       await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
       await expect(page.locator("[data-drawn]")).not.toHaveAttribute("data-drawn", "0");
+    },
+  },
+  {
+    name: "open a pack, none chosen",
+    open: async (page) => {
+      await page.goto("/#/open");
+      await expect(page.getByLabel("Download pack")).toBeVisible();
+    },
+  },
+  {
+    name: "open a pack, one opened",
+    open: async (page) => {
+      await page.goto("/#/open");
+      await openPack(page);
+    },
+  },
+  {
+    name: "open a pack, not a pack",
+    open: async (page) => {
+      await page.goto("/#/open");
+      await page.getByLabel("Download pack").setInputFiles({ name: "letter.zip", mimeType: "application/zip", buffer: Buffer.from("a letter home") });
+      await expect(page.getByRole("alert")).toContainText("not a gonogo download pack");
     },
   },
   { name: "accessibility", open: (page) => page.goto("/#/accessibility").then(() => undefined) },
@@ -649,6 +681,52 @@ test("a briefing the service no longer has offers the copy saved on this device"
   await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
 });
 
+test("an opened pack shows its briefing and its own map, names what it leaves out, and asks the service nothing", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (/^\/(runs|threads|tiles)(\/|$)/.test(new URL(request.url()).pathname)) asked.push(request.url());
+  });
+  await page.goto("/#/open");
+  await openPack(page);
+  await expect(page.getByRole("status").first()).toHaveText("The pack is open. It is out of date: get a new briefing before you go.");
+  // First the list of what is missing, then the verdict that still counts it.
+  const left = page.getByRole("region", { name: "Not in this pack" });
+  await expect(left.getByRole("link", { name: "Wildfire perimeter history" })).toBeVisible();
+  await expect(left).toContainText("1 finding");
+  await expect(page.getByText("No summary is in this pack")).toBeVisible();
+  // The example is from July 2026, so it says it is out of date.
+  await expect(page.getByText("Out of date.")).toBeVisible();
+  await expect(page.getByText(/no base map/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+  expect(asked).toEqual([]);
+  expect(errors).toEqual([]);
+
+  // Another file takes its place, and a bad one leaves nothing of the first.
+  await page.getByLabel("Download pack").setInputFiles({ name: "x.zip", mimeType: "application/zip", buffer: Buffer.from("x") });
+  await expect(page.getByRole("alert")).toContainText("not a gonogo download pack");
+  await expect(page.locator(".briefing")).toHaveCount(0);
+});
+
+test("the app can be installed", async ({ page, browserName }) => {
+  await page.goto("/#/");
+  const address = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const manifest = (await (await page.request.get(address ?? "")).json()) as {
+    start_url: string;
+    icons: { src: string; sizes: string }[];
+  };
+  expect(manifest.start_url).toBe("/");
+  const icons = [...manifest.icons.map((each) => each.src), "/icons/apple-touch-icon.png"];
+  for (const icon of icons) expect((await page.request.get(icon)).headers()["content-type"]).toBe("image/png");
+  if (browserName !== "chromium") return;
+  const devtools = await page.context().newCDPSession(page);
+  const { installabilityErrors } = await devtools.send("Page.getInstallabilityErrors");
+  // Playwright's pages are private ones, where nothing can be installed.
+  expect(installabilityErrors.map((each) => each.errorId).filter((id) => id !== "in-incognito")).toEqual([]);
+});
+
 test.describe("with the service worker", () => {
   test.use({ serviceWorkers: "allow" });
 
@@ -668,6 +746,27 @@ test.describe("with the service worker", () => {
     await page.reload();
     await expect(page.getByRole("heading", { level: 2, name: "Not recommended" })).toBeVisible();
     await expect(page.getByRole("region", { name: "In an emergency" })).toBeVisible();
+    await context.setOffline(false);
+  });
+
+  test("a pack opens with no connection, with its briefing and its map", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "offline is tested in Chromium");
+    const errors = watchErrors(page);
+    await page.goto("/#/");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    await context.setOffline(true);
+    // Started with no connection, as the installed app would be.
+    await page.reload();
+    await page.getByRole("link", { name: "Open a pack" }).click();
+    await openPack(page);
+    await expect(page.getByRole("region", { name: "Not in this pack" })).toBeVisible();
+    await expect(page.getByText(/no base map/)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+    expect(errors).toEqual([]);
     await context.setOffline(false);
   });
 });

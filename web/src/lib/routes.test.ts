@@ -10,6 +10,7 @@ describe("routes", () => {
     ["#", { screen: "ask" }],
     ["#/", { screen: "ask" }],
     ["#/accessibility", { screen: "accessibility" }],
+    ["#/open", { screen: "open" }],
     [`#/runs/${RUN}`, { screen: "run", run: RUN }],
     ["#/runs/not-a-run", { screen: "missing" }],
     [`#/runs/mars-${RUN.slice(6)}`, { screen: "missing" }],
@@ -19,7 +20,7 @@ describe("routes", () => {
   });
 
   it("writes the address of each screen it reads", () => {
-    for (const target of [{ screen: "ask" }, { screen: "accessibility" }, { screen: "run", run: RUN }] as const) {
+    for (const target of [{ screen: "ask" }, { screen: "open" }, { screen: "accessibility" }, { screen: "run", run: RUN }] as const) {
       expect(route(href(target))).toEqual(target);
     }
   });

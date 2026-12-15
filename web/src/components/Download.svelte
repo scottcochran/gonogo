@@ -120,8 +120,8 @@
     <h2 id="download-heading">Taking it with you</h2>
     <p>
       The download pack is one zip file that needs no connection: the briefing as a PDF, with the emergency plan on a page
-      to print and carry, the routes for a GPS device, and a map of the area. It holds your plan, so keep it somewhere
-      private.
+      to print and carry, the routes for a GPS device, and a map of the area. <a href="#/open">Open a pack</a> reads it
+      here with no connection. It holds your plan, so keep it somewhere private.
     </p>
 
     {#if pack.state === "refused"}

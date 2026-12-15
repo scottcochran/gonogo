@@ -43,7 +43,18 @@
   import Swatch from "./Swatch.svelte";
   import Verdict from "./Verdict.svelte";
 
-  let { briefing, ended, now = new Date() }: { briefing: Briefing; ended?: Ended | undefined; now?: Date } = $props();
+  let {
+    briefing,
+    ended,
+    now = new Date(),
+    from = "service",
+  }: {
+    briefing: Briefing;
+    ended?: Ended | undefined;
+    now?: Date;
+    // Where the map's basemap is: the service, or the pack this came from.
+    from?: Blob | "service" | "none";
+  } = $props();
 
   // The map is large, so it loads after the text.
   const mapping = () => import("./BriefingMap.svelte");
@@ -54,6 +65,9 @@
   const stale = $derived(outOfDate(briefing, now));
   const findings = $derived(new Map(briefing.findings.map((each) => [each.id, each])));
   const headline = (id: string) => findings.get(id)?.headline;
+  // A pack leaves out what may not be passed on, and its verdict still counts
+  // it (ADR 0037). Anywhere else, every finding cited is here.
+  const cited = (id: string) => headline(id) ?? "A finding that is not in this copy of the briefing";
   const plan = $derived(briefing.emergency_plan);
   const allRoutes = $derived([...(briefing.routes?.ingress ?? []), ...(briefing.routes?.egress ?? [])]);
 
@@ -178,8 +192,8 @@
             {#each reached.blockers as entry, index (index)}
               <li>
                 {blocker(entry.rule)}
-                {#if entry.finding !== undefined && headline(entry.finding) !== undefined}
-                  <br /><span class="cited">{headline(entry.finding)}</span>
+                {#if entry.finding !== undefined}
+                  <br /><span class="cited">{cited(entry.finding)}</span>
                 {/if}
               </li>
             {/each}
@@ -207,7 +221,7 @@
           <ul>
             {#each reached.conditions as entry (entry.finding)}
               <li>
-                <span class="cited">{headline(entry.finding) ?? entry.finding}</span><br />
+                <span class="cited">{cited(entry.finding)}</span><br />
                 {condition(entry.rule)}
                 {#if trigger(entry.finding) !== undefined}
                   <strong>If it comes about, leave by the {trigger(entry.finding)}.</strong>
@@ -460,7 +474,7 @@
     {#await mapping()}
       <p>Loading the map.</p>
     {:then { default: BriefingMap }}
-      <BriefingMap {briefing} />
+      <BriefingMap {briefing} {from} />
     {:catch}
       <p>The map could not be loaded. Everything it shows is listed on this page.</p>
     {/await}
