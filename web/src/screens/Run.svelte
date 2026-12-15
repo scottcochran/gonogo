@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import Download from "../components/Download.svelte";
   import Keeping from "../components/Keeping.svelte";
   import Progress from "../components/Progress.svelte";
   import Result from "../components/Result.svelte";
@@ -63,6 +64,8 @@
   // Whether this device holds a saved copy, to offer when the service cannot
   // give the briefing.
   let savedCopy = $state(false);
+  // Deleted from the service on this page, and its download pack with it.
+  let deleted = $state(false);
   let last: string | undefined;
   let stopped = false;
   const controller = new AbortController();
@@ -218,7 +221,10 @@
       <p>Loading the briefing.</p>
     {:then { default: Briefing }}
       <Briefing {briefing} {ended} />
-      <Keeping {run} {briefing} {ended} api={service} {shelf} />
+      {#if service !== undefined && !deleted}
+        <Download {run} api={service} />
+      {/if}
+      <Keeping {run} {briefing} {ended} api={service} {shelf} ondeleted={() => (deleted = true)} />
     {:catch}
       <p class="error" role="alert">The briefing could not be shown. Check your connection and reload the page.</p>
     {/await}

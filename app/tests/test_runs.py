@@ -9,7 +9,9 @@ way is checked against its schema and for anything a user wrote.
 
 import asyncio
 import datetime
+import io
 import json
+import zipfile
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -24,13 +26,15 @@ from agents.graph.build import graph, thread_id
 from agents.graph.services import Documents, Services
 from agents.models.answer import ModelFailure
 from agents.models.fake import FakeModel
-from agents.policy.client import Policy
+from agents.policy.client import Policy, Unavailable
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import COMPLETED, FAILED, INTERRUPTED, STARTED, STEP, Events, Unsendable
+from agents.runs.exporter import Exporter
+from agents.runs.packs import Packs
 from agents.runs.readmodel import ReadModel
 from agents.runs.retention import made, sweep
-from agents.runs.serve import ROOT, checkpoints
+from agents.runs.serve import ROOT, checkpoints, downloads
 from agents.runs.worker import BEGIN, Request, Worker
 from agents.sources.outlines import Outlines
 from agents.sources.registry import Registry
@@ -56,14 +60,16 @@ SAID = narration("insufficient-information", ["nws-flood-watch"], ["nws-flood-wa
 class App:
     """The api and the worker, over one graph, as serve.py joins them."""
 
-    def __init__(self, built: Services, documents: Documents) -> None:
+    def __init__(self, built: Services, documents: Documents, downloads: Path) -> None:
         self.graph = graph(InMemorySaver())
         self.queue: asyncio.Queue[Request] = asyncio.Queue()
         self.read_model = ReadModel()
         self.counts = Counts(Clock())
         self.events = Events(documents, "local", "worker", Clock())
         self.worker = Worker(self.graph, built, self.events, self.read_model.add, self.counts)
-        self.runs = Runs(self.graph, self.queue, self.read_model, Tokens(), self.counts, "local")
+        self.packs = Packs(downloads)
+        self.exporter = Exporter(self.graph, built, self.packs, self.counts, 7)
+        self.runs = Runs(self.graph, self.queue, self.read_model, Tokens(), self.counts, "local", self.packs)
         self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=create(self.runs)), base_url="http://gonogo")
 
     async def start(self, request: str = REQUEST) -> tuple[str, dict[str, str]]:
@@ -80,13 +86,35 @@ class App:
         assert answer.headers["content-type"].startswith("text/event-stream")
         return [json.loads(line[len("data: ") :]) for line in answer.text.splitlines() if line.startswith("data: ")]
 
+    async def brief(self, plan: Mapping[str, Any]) -> tuple[str, dict[str, str]]:
+        """A run taken to its briefing."""
+        thread, held = await self.start()
+        await self.follow(thread, held)
+        await self.http.post(f"/threads/{thread}/resume", headers=held, json={"answer": {"plan": plan}})
+        await self.follow(thread, held)
+        return thread, held
+
+    async def pack(self, thread: str, held: Mapping[str, str], session: str = SESSION) -> dict[str, Any]:
+        """Ask for the run's pack, and wait until it is made or is not."""
+        asked = await self.http.post(f"/runs/{thread}/pack", headers=held, json={"session": session})
+        assert asked.status_code == 202, asked.text
+        await self.packs.queue.join()
+        found: dict[str, Any] = (await self.http.get(f"/runs/{thread}/pack", headers=held)).json()
+        return found
+
 
 type Work[T] = Callable[[App], Awaitable[T]]
 
 
 class Setting:
     def __init__(
-        self, opa: RunningOPA, schemas: Path, registry: Registry, outlines: Outlines, repository: Path
+        self,
+        opa: RunningOPA,
+        schemas: Path,
+        registry: Registry,
+        outlines: Outlines,
+        repository: Path,
+        downloads: Path,
     ) -> None:
         self.opa, self.schemas, self.registry, self.outlines, self.repository = (
             opa,
@@ -96,6 +124,7 @@ class Setting:
             repository,
         )
         self.documents = Documents(repository / "app" / "schemas")
+        self.downloads = downloads
 
     def run[T](self, work: Work[T], narrate: list[Mapping[str, Any] | ModelFailure] | None = None) -> T:
         model = FakeModel(shapes(self.repository), recordings([SAID] if narrate is None else narrate))
@@ -110,20 +139,27 @@ class Setting:
     @asynccontextmanager
     async def _app(self, policy: Policy, model: FakeModel, asker: FakeAsker) -> AsyncIterator[App]:
         built = services(policy, model, asker, self.registry, self.outlines, self.repository, self.opa.digest)
-        app = App(built, self.documents)
+        app = App(built, self.documents, self.downloads)
         working = asyncio.create_task(app.worker.serve(app.queue))
+        exporting = asyncio.create_task(app.exporter.serve())
         try:
             yield app
         finally:
             working.cancel()
+            exporting.cancel()
             await app.http.aclose()
 
 
 @pytest.fixture
 def setting(
-    opa: RunningOPA, decision_schemas: Path, registry: Registry, outlines: Outlines, repository: Path
+    opa: RunningOPA,
+    decision_schemas: Path,
+    registry: Registry,
+    outlines: Outlines,
+    repository: Path,
+    tmp_path: Path,
 ) -> Setting:
-    return Setting(opa, decision_schemas, registry, outlines, repository)
+    return Setting(opa, decision_schemas, registry, outlines, repository, tmp_path / "downloads")
 
 
 # A run over HTTP
@@ -322,6 +358,196 @@ def test_the_counts_reach_admission(setting: Setting) -> None:
     counts = setting.run(work)
     assert counts["session"] == {"briefings_hour": 1, "briefings_day": 1, "runs_in_progress": 1}
     assert counts["address"] == {"briefings_hour": 1, "briefings_day": 1}
+
+
+# The download pack
+
+
+def test_a_pack_is_asked_for_made_and_downloaded(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[dict[str, Any], dict[str, Any], httpx.Response, int]:
+        thread, held = await app.brief(plan)
+        before = (await app.http.get(f"/runs/{thread}/pack", headers=held)).json()
+        early = await app.http.get(f"/runs/{thread}/pack.zip", headers=held)
+        ready = await app.pack(thread, held)
+        return before, ready, await app.http.get(f"/runs/{thread}/pack.zip", headers=held), early.status_code
+
+    before, ready, file, early = setting.run(work)
+    assert before["state"] == "none" and early == 404
+    assert ready["state"] == "ready" and ready["map"] is False
+    # The size is known before the download starts.
+    assert ready["bytes"] == len(file.content)
+    assert file.headers["content-type"] == "application/zip"
+    assert file.headers["cache-control"] == "no-store"
+    assert ready["name"] in file.headers["content-disposition"]
+    with zipfile.ZipFile(io.BytesIO(file.content)) as archive:
+        assert any(name.endswith("/briefing.pdf") for name in archive.namelist())
+
+
+def test_a_pack_needs_the_run_s_token_and_a_briefing(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> list[int]:
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        body = {"session": SESSION}
+        waiting = await app.http.post(f"/runs/{thread}/pack", headers=held, json=body)
+        await app.http.post(f"/threads/{thread}/resume", headers=held, json={"answer": {"plan": plan}})
+        await app.follow(thread, held)
+        await app.pack(thread, held)
+        wrong = {"Authorization": "Bearer " + "A" * 43}
+        return [
+            waiting.status_code,
+            (await app.http.post(f"/runs/{thread}/pack", headers=wrong, json=body)).status_code,
+            (await app.http.get(f"/runs/{thread}/pack", headers=wrong)).status_code,
+            (await app.http.get(f"/runs/{thread}/pack.zip", headers=wrong)).status_code,
+            (await app.http.post(f"/runs/{thread}/pack", headers=held, json={"session": "short"})).status_code,
+        ]
+
+    assert setting.run(work) == [409, 404, 404, 404, 422]
+
+
+def test_a_pack_asked_for_again_is_the_same_one(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[list[str], int, dict[str, Any], dict[str, Any], Mapping[str, Any]]:
+        thread, held = await app.brief(plan)
+        twice = await asyncio.gather(
+            *(app.http.post(f"/runs/{thread}/pack", headers=held, json={"session": SESSION}) for _ in range(2))
+        )
+        queued = app.packs.queue.qsize()
+        first = await app.pack(thread, held)
+        return (
+            [each.json()["state"] for each in twice],
+            queued,
+            first,
+            await app.pack(thread, held),
+            app.counts.exports(SESSION),
+        )
+
+    states, queued, first, again, counts = setting.run(work)
+    assert states == ["building", "building"] and queued <= 1
+    assert first["state"] == "ready" and first == again
+    assert counts == {"session": {"exports_day": 1}}
+
+
+def test_past_the_day_s_limit_a_pack_is_refused_with_its_reason(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[dict[str, Any], dict[str, Any], Mapping[str, Any], list[Path]]:
+        thread, held = await app.brief(plan)
+        for _ in range(4):
+            app.counts.exported(SESSION)
+        refused = await app.pack(thread, held)
+        counts = app.counts.exports(SESSION)
+        kept = list(setting.downloads.iterdir())
+        # Another device's session has its own count.
+        return refused, await app.pack(thread, held, "another-session-of-the-app"), counts, kept
+
+    refused, other, counts, kept = setting.run(work)
+    assert refused["state"] == "refused"
+    (reason,) = refused["refusals"]
+    assert reason["rule"] == "admission.refuse.session-exports-day"
+    assert reason["text"] and reason["retry_at"]
+    assert refused["guidance"]["numbers"]
+    # A refusal is not a pack, so trying again does not move the limit.
+    assert counts == {"session": {"exports_day": 4}}
+    assert kept == []
+    assert other["state"] == "ready"
+
+
+def test_with_no_policy_there_is_no_pack(setting: Setting, monkeypatch: pytest.MonkeyPatch) -> None:
+    plan = the_plan(setting.repository)
+
+    async def silent(*_: object) -> None:
+        raise Unavailable("OPA was not reached about admission")
+
+    async def work(app: App) -> tuple[dict[str, Any], Mapping[str, Any]]:
+        thread, held = await app.brief(plan)
+        monkeypatch.setattr(Policy, "decide", silent)
+        return await app.pack(thread, held), app.counts.exports(SESSION)
+
+    found, counts = setting.run(work)
+    assert found["state"] == "failed"
+    assert counts == {"session": {"exports_day": 0}}
+
+
+def test_a_pack_that_cannot_be_built_fails_and_the_next_is_made(
+    setting: Setting, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = the_plan(setting.repository)
+
+    def broken(*_: object) -> None:
+        raise RuntimeError("no pango")
+
+    async def work(app: App) -> tuple[str, str]:
+        thread, held = await app.brief(plan)
+        with monkeypatch.context() as patched:
+            patched.setattr("agents.runs.exporter.build", broken)
+            first = await app.pack(thread, held)
+        return first["state"], (await app.pack(thread, held))["state"]
+
+    assert setting.run(work) == ("failed", "ready")
+
+
+def test_a_pack_goes_with_its_run(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[list[int], list[Path]]:
+        thread, held = await app.brief(plan)
+        await app.pack(thread, held)
+        modes = [setting.downloads.stat().st_mode & 0o777, next(setting.downloads.iterdir()).stat().st_mode & 0o777]
+        await app.http.delete(f"/runs/{thread}", headers=held)
+        return modes, list(setting.downloads.iterdir())
+
+    modes, after = setting.run(work)
+    # Only its owner may read a pack: it holds the plan.
+    assert modes == [0o700, 0o600]
+    assert after == []
+
+
+def test_a_pack_whose_run_was_deleted_meanwhile_is_not_kept(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[int, list[Path]]:
+        thread, held = await app.brief(plan)
+        await app.http.post(f"/runs/{thread}/pack", headers=held, json={"session": SESSION})
+        deleted = await app.http.delete(f"/runs/{thread}", headers=held)
+        await app.packs.queue.join()
+        return deleted.status_code, list(setting.downloads.iterdir())
+
+    assert setting.run(work) == (204, [])
+
+
+def test_a_pack_an_earlier_process_left_is_swept(setting: Setting) -> None:
+    """Its run is not in memory or in the checkpoints. Its name dates it."""
+
+    async def work(app: App) -> tuple[int, bool, int, bool]:
+        thread = thread_id("local")
+        left = setting.downloads / f"{thread}.zip"
+        left.write_bytes(b"a plan")
+        started = made(thread)
+        assert started is not None
+        early = await sweep(app.runs, 7, started + datetime.timedelta(days=6))
+        kept = left.exists()
+        late = await sweep(app.runs, 7, started + datetime.timedelta(days=8))
+        return early, kept, late, left.exists()
+
+    assert setting.run(work) == (0, True, 1, False)
+
+
+def test_a_half_written_pack_is_cleared_at_start(tmp_path: Path) -> None:
+    (tmp_path / "local-x.part").write_bytes(b"half")
+    Packs(tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_downloads_are_never_kept_in_the_repository(tmp_path: Path) -> None:
+    for inside in (ROOT, ROOT / "app" / "downloads"):
+        with pytest.raises(ValueError, match="inside the repository"):
+            downloads({"GONOGO_DOWNLOADS": str(inside)})
+    assert downloads({"GONOGO_DOWNLOADS": str(tmp_path)}) == tmp_path.resolve()
 
 
 # The parts

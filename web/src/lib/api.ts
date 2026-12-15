@@ -35,6 +35,19 @@ export interface Thread {
   briefing?: Record<string, unknown>;
 }
 
+// A run's download pack (ADR 0037): whether it is made, how large it is, and
+// the sources whose results it leaves out. A refusal says why and when to
+// try again (app/src/agents/runs/packs.py).
+export interface PackStatus {
+  run: string;
+  state: "none" | "building" | "ready" | "refused" | "failed";
+  bytes?: number;
+  name?: string;
+  map?: boolean;
+  left?: { name: string; link: string }[];
+  refusals?: NonNullable<Ended["refusals"]>;
+}
+
 export class Unreachable extends Error {
   override name = "Unreachable";
 }
@@ -109,6 +122,39 @@ export class Api {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
+  }
+
+  // Asks for the run's pack. The session is sent only to be counted.
+  async askForPack(run: string, token: string, session: string): Promise<PackStatus> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/pack`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ session }),
+    });
+    return this.json<PackStatus>(response);
+  }
+
+  async pack(run: string, token: string): Promise<PackStatus> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/pack`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return this.json<PackStatus>(response);
+  }
+
+  // The pack itself. A link cannot carry the token, so the app fetches the
+  // file and hands it to the browser to save.
+  async packFile(run: string, token: string): Promise<Blob> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/pack.zip`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!(response.headers.get("Content-Type") ?? "").includes("application/zip")) {
+      throw new Unexpected(`the api answered with ${response.headers.get("Content-Type") ?? "no type"}`);
+    }
+    try {
+      return await response.blob();
+    } catch {
+      throw new Unreachable("the download stopped part way");
+    }
   }
 
   eventsUrl(run: string): string {

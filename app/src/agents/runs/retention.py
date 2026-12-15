@@ -5,8 +5,8 @@ A run's age is the age of its id: the cloud, then a UUID version 7, whose
 first 48 bits are the time it was made in milliseconds (RFC 9562). The
 period is policy data, read from OPA at start. A sweep lists the runs the
 checkpointer holds and deletes each one that is too old, as a deletion by
-the holder of its token does: its checkpoints, its events, its token and its
-counts. It runs at start and then every hour.
+the holder of its token does: its checkpoints, its events, its download pack,
+its token and its counts. It runs at start and then every hour.
 
 In the clouds a job in each cluster does the same over Postgres and the
 download bucket; on one machine this is it, so that what the web app says
@@ -41,11 +41,11 @@ def made(thread: str) -> datetime.datetime | None:
 
 
 async def threads(runs: Runs) -> set[str]:
-    """Every run the checkpointer holds."""
+    """Every run the checkpointer holds, or that has a download pack."""
+    found = runs.packs.threads()
     checkpointer = runs.app.checkpointer
     if checkpointer is None or isinstance(checkpointer, bool):
-        return set()
-    found: set[str] = set()
+        return found
     async for saved in checkpointer.alist(None):
         thread = saved.config.get("configurable", {}).get("thread_id")
         if isinstance(thread, str):

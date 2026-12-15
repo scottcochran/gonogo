@@ -7,7 +7,8 @@ be used to learn which runs exist.
 
 Admission keeps no state. The api counts, and hands the counts in with the
 request: briefings per session and per network address in the last hour and
-day, runs in progress per session, and the cloud's tokens today. A network
+day, runs in progress per session, download packs per session in the last
+day, and the cloud's tokens today. A network
 address is kept only as a keyed hash, with a key made when the process
 starts, and only for a day (ADR 0039). It never leaves this module.
 
@@ -56,6 +57,7 @@ class Tokens:
 class _Session:
     briefings: list[datetime.datetime] = field(default_factory=list)
     running: set[str] = field(default_factory=set)
+    exports: list[datetime.datetime] = field(default_factory=list)
 
 
 class Counts:
@@ -100,6 +102,28 @@ class Counts:
         held.running.add(thread)
         self._addresses.setdefault(self._address(address), []).append(now)
 
+    def exports(self, session: str) -> dict[str, Any]:
+        """The counts for a download pack this session asks for, before it is
+        counted (ADR 0037)."""
+        now = self._clock()
+        self._prune(now)
+        return {"session": {"exports_day": _within(self._sessions.get(session, _Session()).exports, now, DAY)}}
+
+    def exported(self, session: str) -> datetime.datetime:
+        """Count a pack when it is asked for, so two asked for at once are two.
+        Returns the time it is counted under."""
+        now = self._clock()
+        self._sessions.setdefault(session, _Session()).exports.append(now)
+        return now
+
+    def not_exported(self, session: str, at: datetime.datetime) -> None:
+        """Take a pack back out of the count: policy did not admit it. A
+        refusal here costs nothing, and one that counted would move the time
+        to try again further away at each try."""
+        held = self._sessions.get(session)
+        if held is not None and at in held.exports:
+            held.exports.remove(at)
+
     def spent(self, tokens: int) -> None:
         """Add a run's tokens to the cloud's total for today."""
         today = self._clock().date()
@@ -117,6 +141,7 @@ class Counts:
         """Forget what is more than a day old."""
         for held in self._sessions.values():
             held.briefings[:] = [at for at in held.briefings if now - at < DAY]
+            held.exports[:] = [at for at in held.exports if now - at < DAY]
         for key in list(self._addresses):
             self._addresses[key] = [at for at in self._addresses[key] if now - at < DAY]
             if not self._addresses[key]:

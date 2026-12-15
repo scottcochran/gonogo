@@ -2,7 +2,7 @@
 
   python -m agents serve [--host 127.0.0.1] [--port 8000]
 
-One process runs the api and the worker. Between them is a queue in memory,
+One process runs the api, the worker and the exporter. Between them is a queue in memory,
 standing in for the run-requests topic; their events go to a read model in
 memory, standing in for the run-events topic and Postgres. Policy is the
 pinned OPA, started here on the built bundle and checked for its digest and
@@ -18,6 +18,9 @@ It reads:
   GONOGO_CHECKPOINTS    the SQLite file. Default ~/.local/state/gonogo/
                         checkpoints.sqlite. Never inside the repository: it
                         holds users' plans
+  GONOGO_DOWNLOADS      the folder download packs are kept in. Default
+                        ~/.local/state/gonogo/downloads. Never inside the
+                        repository, for the same reason
   GONOGO_BASEMAP        the map's basemap, cut by scripts/get-basemap.sh.
                         Optional; never inside the repository
   MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
@@ -50,6 +53,8 @@ from agents.policy.local import LocalOPA
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import Events
+from agents.runs.exporter import Exporter
+from agents.runs.packs import Packs
 from agents.runs.readmodel import ReadModel
 from agents.runs.retention import keep_sweeping
 from agents.runs.worker import Request, Worker
@@ -70,6 +75,16 @@ def checkpoints(environment: Mapping[str, str]) -> Path:
     path = path.expanduser().resolve()
     if ROOT in path.parents:
         raise ValueError(f"{path} is inside the repository; checkpoints hold users' plans")
+    return path
+
+
+def downloads(environment: Mapping[str, str]) -> Path:
+    """Where download packs are kept: never in the repository."""
+    named = environment.get("GONOGO_DOWNLOADS")
+    path = Path(named) if named else Path.home() / ".local" / "state" / "gonogo" / "downloads"
+    path = path.expanduser().resolve()
+    if path == ROOT or ROOT in path.parents:
+        raise ValueError(f"{path} is inside the repository; download packs hold users' plans")
     return path
 
 
@@ -130,14 +145,19 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         read_model = ReadModel()
         counts = Counts(utc_now)
         worker = Worker(app, services, Events(documents, CLOUD, "worker", utc_now), read_model.add, counts)
-        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD)
-        api = create(runs, ROOT / "web", basemap(environment))
+        tiles = basemap(environment)
+        packs = Packs(downloads(environment))
+        exporter = Exporter(app, services, packs, counts, days, tiles)
+        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs)
+        api = create(runs, ROOT / "web", tiles)
         working = asyncio.create_task(worker.serve(queue))
+        exporting = asyncio.create_task(exporter.serve())
         sweeping = asyncio.create_task(keep_sweeping(runs, days, utc_now))
         try:
             await uvicorn.Server(uvicorn.Config(api, host=host, port=port, access_log=False)).serve()
         finally:
             working.cancel()
+            exporting.cancel()
             sweeping.cancel()
 
 

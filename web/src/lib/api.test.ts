@@ -52,6 +52,28 @@ describe("api", () => {
     expect(tokenFor(storage, "local-other")).toBe("u".repeat(32));
   });
 
+  it("asks for a pack with the token, and the session to count it by", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(202, { run: RUN, state: "building" }, seen));
+    expect((await api.askForPack(RUN, "t".repeat(32), "s".repeat(32))).state).toBe("building");
+    expect(seen[0]?.method).toBe("POST");
+    expect(new URL(seen[0]?.url ?? "").pathname).toBe(`/runs/${RUN}/pack`);
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+    expect(await seen[0]?.json()).toEqual({ session: "s".repeat(32) });
+  });
+
+  it("fetches a pack with its token, never in the address, and takes nothing but a zip", async () => {
+    const seen: Request[] = [];
+    const zip = (type: string) => new Api("", async (input, init) => {
+      seen.push(new Request(new URL(String(input), "http://app.test"), init));
+      return new Response("PK", { status: 200, headers: { "Content-Type": type } });
+    });
+    expect((await zip("application/zip").packFile(RUN, "t".repeat(32))).size).toBe(2);
+    expect(seen[0]?.url).toBe(`http://app.test/runs/${RUN}/pack.zip`);
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+    await expect(zip("text/html").packFile(RUN, "t".repeat(32))).rejects.toBeInstanceOf(Unexpected);
+  });
+
   it("answers what the run asks, with its token", async () => {
     const seen: Request[] = [];
     const api = new Api("", answering(202, { run: RUN }, seen));
