@@ -27,7 +27,8 @@
 #   8. App (ADR 0009): the Python project in app/ is formatted, passes the
 #      linter and the type checker in strict mode, and its tests pass
 #   9. Web (ADR 0032, 0038): the web app in web/ carries the policy bundle's
-#      emergency text unchanged and the plan types app/schemas give, passes the type and accessibility checks of
+#      emergency text unchanged and the plan and briefing types app/schemas give,
+#      passes the type and accessibility checks of
 #      svelte-check and its unit tests, builds, and passes the interface
 #      checks in Chromium and WebKit
 #  10. GitHub Actions workflows (actionlint)
@@ -292,15 +293,18 @@ if [ -f web/package.json ]; then
     echo "policy text ok"
     mkdir -p "$scratch/web-types"
     node scripts/types.mjs "$ROOT/app/schemas" "$scratch/web-types/"
-    if ! cmp -s src/generated/plan.ts "$scratch/web-types/plan.ts"; then
-      echo "web/src/generated/plan.ts differs from app/schemas; run in web/:" >&2
-      echo "  node scripts/types.mjs ../app/schemas" >&2
-      diff src/generated/plan.ts "$scratch/web-types/plan.ts" >&2 || true
-      exit 1
-    fi
-    echo "plan types ok"
+    for typed in plan briefing; do
+      if ! cmp -s "src/generated/$typed.ts" "$scratch/web-types/$typed.ts"; then
+        echo "web/src/generated/$typed.ts differs from app/schemas; run in web/:" >&2
+        echo "  node scripts/types.mjs ../app/schemas" >&2
+        diff "src/generated/$typed.ts" "$scratch/web-types/$typed.ts" >&2 || true
+        exit 1
+      fi
+    done
+    echo "plan and briefing types ok"
     npm run --silent check
-    GONOGO_SCHEMAS="$ROOT/app/schemas" npm run --silent test
+    export GONOGO_SCHEMAS="$ROOT/app/schemas"
+    npm run --silent test
     npm run --silent build
     PLAYWRIGHT_OUTPUT="$scratch/web-results" npx playwright test --reporter=dot
   )

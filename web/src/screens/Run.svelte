@@ -3,27 +3,57 @@
   0018). The events say which stages have finished; when the stream ends the
   run is waiting or has ended, and the thread says what it asks or how it
   ended. A plan question opens the Confirm screen; the answer resumes the
-  run, and following picks up after the last event seen.
+  run, and following picks up after the last event seen. A run that ends with
+  a briefing shows it; one that ends without says how it ended.
+
+  A run lives in one cloud, named in its id, and only that cloud can continue
+  it or give its briefing (ADR 0010, 0033). The app goes straight there, and
+  says plainly when that cloud cannot be reached.
 -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import Progress from "../components/Progress.svelte";
   import Result from "../components/Result.svelte";
   import { Api, tokenFor, Unreachable, Refused, Unexpected, type Ended } from "../lib/api";
+  import type { Briefing } from "../lib/briefing";
+  import { CLOUDS, cloudOf, home, WHERE, type Cloud } from "../lib/clouds";
   import { follow, STEP } from "../lib/events";
   import type { Plan } from "../generated/plan";
   import type { Question } from "../lib/plan";
-  // The map is large, so Confirm and the map load only when a run asks.
+  // The map is large, so Confirm and the map load only when a run asks, and
+  // the briefing when there is one.
   const confirming = () => import("./Confirm.svelte");
+  const briefed = () => import("../components/Briefing.svelte");
 
-  let { run, api = new Api(), retry = 3000 }: { run: string; api?: Api; retry?: number } = $props();
+  let {
+    run,
+    api,
+    clouds = CLOUDS,
+    retry = 3000,
+  }: { run: string; api?: Api; clouds?: readonly Cloud[]; retry?: number } = $props();
 
-  type Phase = "following" | "asking" | "ended" | "lost" | "unreachable" | "unreadable" | "elsewhere";
+  type Phase =
+    | "following"
+    | "asking"
+    | "ended"
+    | "lost"
+    | "unreachable"
+    | "unreadable"
+    | "elsewhere"
+    | "unknown-cloud";
   let phase: Phase = $state("following");
   let finished: string[] = $state([]);
   let question: Question | undefined = $state();
   let asked = $state(0);
   let ended: Ended | undefined = $state();
+  let briefing: Briefing | undefined = $state();
+  // The run's home cloud, from its id, and the api there.
+  const where = $derived(WHERE[home(run) ?? "local"]);
+  const service = $derived.by(() => {
+    if (api !== undefined) return api;
+    const cloud = cloudOf(run, clouds);
+    return cloud === undefined ? undefined : new Api(cloud.base);
+  });
   let answerFailed = $state("");
   let last: string | undefined;
   let stopped = false;
@@ -33,8 +63,8 @@
     return value !== null && typeof value === "object" && (value as { ask?: unknown }).ask === "plan";
   }
 
-  async function read(token: string): Promise<boolean> {
-    const thread = await api.thread(run, token);
+  async function read(service: Api, token: string): Promise<boolean> {
+    const thread = await service.thread(run, token);
     const asking = thread.asking?.find(isQuestion);
     if (thread.state === "waiting" && asking !== undefined) {
       question = asking;
@@ -44,6 +74,7 @@
     }
     if (thread.state === "ended") {
       ended = thread.ended ?? { kind: "failed" };
+      briefing = thread.briefing as Briefing | undefined;
       phase = "ended";
       return true;
     }
@@ -58,11 +89,15 @@
       phase = "elsewhere";
       return;
     }
+    if (service === undefined) {
+      phase = "unknown-cloud";
+      return;
+    }
     phase = "following";
     while (!stopped) {
       try {
         last = await follow(
-          api.eventsUrl(run),
+          service.eventsUrl(run),
           token,
           last,
           (event) => {
@@ -70,7 +105,7 @@
           },
           { signal: controller.signal },
         );
-        if (await read(token)) return;
+        if (await read(service, token)) return;
       } catch (error) {
         if (stopped) return;
         if (error instanceof Refused && (error.status === 404 || error.status === 401 || error.status === 403)) {
@@ -92,10 +127,10 @@
 
   async function confirm(plan: Plan): Promise<void> {
     const token = tokenFor(localStorage, run);
-    if (token === undefined) return;
+    if (token === undefined || service === undefined) return;
     answerFailed = "";
     try {
-      await api.answer(run, token, { plan });
+      await service.answer(run, token, { plan });
     } catch (error) {
       answerFailed =
         error instanceof Unreachable
@@ -123,10 +158,15 @@
 
 {#if phase === "elsewhere"}
   <p>This briefing was not started on this device, so it cannot be read here.</p>
+{:else if phase === "unknown-cloud"}
+  <p>
+    This briefing is kept {where}, which this copy of the app cannot reach. A briefing can only be read in the cloud that
+    made it. <a href="#/">Start a new briefing</a> here instead.
+  </p>
 {:else if phase === "lost"}
   <p>This briefing could not be found. It may have been deleted.</p>
 {:else}
-  <Progress {finished} {going} over={phase === "ended"} folded={phase === "asking"} />
+  <Progress {finished} {going} over={phase === "ended"} folded={phase === "asking" || briefing !== undefined} />
 
   {#if phase === "unreadable"}
     <p class="error" role="alert">
@@ -134,7 +174,10 @@
       app yourself, check that the api is running.
     </p>
   {:else if phase === "unreachable"}
-    <p class="error" role="alert">The service could not be reached. Check your connection and try again.</p>
+    <p class="error" role="alert">
+      The service {where}, where this briefing is kept, could not be reached. A briefing can only be read in the cloud
+      that made it. Check your connection and try again, or <a href="#/">start a new briefing</a>.
+    </p>
     <button type="button" class="secondary" onclick={() => void go()}>Try again</button>
   {:else if phase === "asking" && question !== undefined}
     {#if answerFailed}
@@ -149,6 +192,14 @@
         <p class="error" role="alert">The map could not be loaded. Check your connection and reload the page.</p>
       {/await}
     {/key}
+  {:else if phase === "ended" && briefing !== undefined}
+    {#await briefed()}
+      <p>Loading the briefing.</p>
+    {:then { default: Briefing }}
+      <Briefing {briefing} {ended} />
+    {:catch}
+      <p class="error" role="alert">The briefing could not be shown. Check your connection and reload the page.</p>
+    {/await}
   {:else if phase === "ended" && ended !== undefined}
     <Result {ended} />
   {/if}

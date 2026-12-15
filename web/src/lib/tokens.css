@@ -22,6 +22,12 @@
   --color-focus: light-dark(#b3006b, #ffd24d);
   --color-danger: light-dark(#b3261e, #ff8a80);
   --color-danger-surface: light-dark(#fdecea, #2a1614);
+  /* The verdicts' colours. Never the only carrier: each verdict has a word
+     and an icon as well. */
+  --color-proceed: light-dark(#1d6b35, #7fdc9b);
+  --color-proceed-surface: light-dark(#e9f6ed, #13251a);
+  --color-caution: light-dark(#8a4b00, #ffc56b);
+  --color-caution-surface: light-dark(#fdf3e3, #2a2111);
 
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-size-small: 0.875rem;
