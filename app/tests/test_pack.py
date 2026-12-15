@@ -9,6 +9,7 @@ import copy
 import datetime
 import io
 import json
+import os
 import re
 import zipfile
 from pathlib import Path
@@ -87,6 +88,41 @@ def test_without_a_basemap_the_pack_says_it_has_no_map(repository: Path, registr
     held = files(made(example(repository, "assessed-proceed"), registry))
     assert "map.pmtiles" not in held
     assert "No map extract" in held["READ-ME.txt"].decode()
+
+
+def test_the_web_app_s_pack_is_one_this_code_makes(repository: Path, registry: Registry, basemap: Path) -> None:
+    """The web app's tests open a real pack, web/tests/fixtures/pack.zip. If
+    the pack's form changes, this fails until the pack is written again, and
+    then the web app's tests say whether the app can still open it. The PDF is
+    not compared, for its bytes follow the fonts of the machine that made it,
+    and the map is compared by what it says, for its index is compressed.
+
+    To write it again: GONOGO_WRITE_FIXTURES=1 uv run pytest tests/test_pack.py
+    """
+    path = repository / "web" / "tests" / "fixtures" / "pack.zip"
+    # Few tiles, so the file stays small.
+    limits = Limits(max_zoom=15, max_tiles=40)
+    pack = build(example(repository, "assessed-proceed"), registry, limits, NOW, EXPIRES, basemap)
+    if os.environ.get("GONOGO_WRITE_FIXTURES"):
+        path.write_bytes(pack.data)
+
+    def said(name: str, held: bytes) -> Any:
+        if name.endswith(".pdf"):
+            return None
+        if name.endswith(".pmtiles"):
+            reader = Reader(MemorySource(held))
+            header = reader.header()
+            return reader.metadata(), [header[key] for key in ("min_zoom", "max_zoom", "addressed_tiles_count")]
+        return held.decode()
+
+    def told(data: bytes) -> list[Any]:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            return [
+                (each.filename, each.compress_type, said(each.filename, archive.read(each)))
+                for each in archive.infolist()
+            ]
+
+    assert told(path.read_bytes()) == told(pack.data)
 
 
 # What is left out

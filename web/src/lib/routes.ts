@@ -6,6 +6,7 @@ export type Route =
   | { screen: "ask" }
   | { screen: "run"; run: string }
   | { screen: "saved"; run?: string }
+  | { screen: "open" }
   | { screen: "accessibility" }
   | { screen: "missing" };
 
@@ -16,6 +17,7 @@ export function route(hash: string): Route {
   const path = hash.replace(/^#/, "") || "/";
   if (path === "/") return { screen: "ask" };
   if (path === "/accessibility") return { screen: "accessibility" };
+  if (path === "/open") return { screen: "open" };
   if (path === "/saved") return { screen: "saved" };
   const saved = /^\/saved\/([^/]+)$/.exec(path)?.[1];
   if (saved !== undefined && RUN.test(saved)) return { screen: "saved", run: saved };
@@ -28,6 +30,8 @@ export function href(target: Route): string {
   switch (target.screen) {
     case "ask":
       return "#/";
+    case "open":
+      return "#/open";
     case "accessibility":
       return "#/accessibility";
     case "run":

@@ -23,7 +23,7 @@
   </li>
   <li>
     A manual checklist covers what a scan cannot: the order of focus with a keyboard, a screen reader, text at 200% and
-    with wider spacing, and the downloaded briefing.
+    with wider spacing, the downloaded briefing, and the app with no connection.
   </li>
 </ul>
 

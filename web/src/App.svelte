@@ -13,6 +13,7 @@
   import Accessibility from "./screens/Accessibility.svelte";
   import Ask from "./screens/Ask.svelte";
   import Missing from "./screens/Missing.svelte";
+  import Open from "./screens/Open.svelte";
   import Run from "./screens/Run.svelte";
   import Saved from "./screens/Saved.svelte";
 
@@ -20,6 +21,7 @@
     ask: "Check a plan",
     run: "Your briefing",
     saved: "Saved briefings",
+    open: "Open a pack",
     accessibility: "Accessibility",
     missing: "Page not found",
   };
@@ -58,6 +60,7 @@
       <ul>
         <li><a href="#/" aria-current={current.screen === "ask" ? "page" : undefined}>Check a plan</a></li>
         <li><a href="#/saved" aria-current={current.screen === "saved" ? "page" : undefined}>Saved briefings</a></li>
+        <li><a href="#/open" aria-current={current.screen === "open" ? "page" : undefined}>Open a pack</a></li>
         <li>
           <a href="#/accessibility" aria-current={current.screen === "accessibility" ? "page" : undefined}
             >Accessibility</a
@@ -80,6 +83,8 @@
     {#key current.run}
       <Saved run={current.run} />
     {/key}
+  {:else if current.screen === "open"}
+    <Open />
   {:else if current.screen === "accessibility"}
     <Accessibility />
   {:else}

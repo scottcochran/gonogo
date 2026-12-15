@@ -111,6 +111,27 @@ input[type="text"] {
   background: var(--color-background);
 }
 
+input[type="file"] {
+  display: block;
+  width: 100%;
+  max-width: var(--measure);
+  min-height: var(--target-size);
+  padding: var(--space-2) 0;
+}
+
+input[type="file"]::file-selector-button {
+  min-height: var(--target-size);
+  margin-right: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 textarea[aria-invalid="true"] {
   border-color: var(--color-danger);
   border-width: 2px;

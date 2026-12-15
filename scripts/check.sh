@@ -28,6 +28,7 @@
 #      linter and the type checker in strict mode, and its tests pass
 #   9. Web (ADR 0032, 0038): the web app in web/ carries the policy bundle's
 #      emergency text unchanged and the plan and briefing types app/schemas give,
+#      with the code that checks an opened pack's briefing against them,
 #      passes the type and accessibility checks of
 #      svelte-check and its unit tests, builds, and passes the interface
 #      checks in Chromium and WebKit
@@ -304,6 +305,16 @@ if [ -f web/package.json ]; then
       fi
     done
     echo "plan and briefing types ok"
+    # The code that checks a briefing read from a pack is the schemas'.
+    node scripts/checker.mjs "$ROOT/app/schemas" "$scratch/web-types/"
+    for written in checker.js checker.d.ts; do
+      if ! cmp -s "src/generated/$written" "$scratch/web-types/$written"; then
+        echo "web/src/generated/$written differs from app/schemas; run in web/:" >&2
+        echo "  node scripts/checker.mjs ../app/schemas" >&2
+        exit 1
+      fi
+    done
+    echo "briefing checker ok"
     npm run --silent check
     export GONOGO_SCHEMAS="$ROOT/app/schemas"
     npm run --silent test

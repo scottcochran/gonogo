@@ -14,7 +14,7 @@
   import { extent, FACILITY_WORDS, routeName, type Briefing } from "../lib/briefing";
   import { COLOURS, EDGES, LINES, type Line, type Tone } from "../lib/drawing";
 
-  let { briefing }: { briefing: Briefing } = $props();
+  let { briefing, from = "service" }: { briefing: Briefing; from?: Blob | "service" | "none" } = $props();
 
   const areas: Shaded[] = $derived.by(() => {
     const shaded: Shaded[] = [];
@@ -124,7 +124,7 @@
   );
 </script>
 
-<MapView {label} {marks} {routes} {areas} {bounds} crosshair={false} />
+<MapView {label} {marks} {routes} {areas} {bounds} {from} crosshair={false} />
 
 <h3 class="key-heading" id="map-key">Key</h3>
 <ul class="key" aria-labelledby="map-key">

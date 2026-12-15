@@ -1,8 +1,9 @@
 <!--
   MapView: the map (ADR 0036). MapLibre draws the OpenStreetMap basemap from
-  a PMTiles file the api serves, in the light or dark Protomaps style to match
-  the theme, with marks, routes and areas from the plan or the briefing on
-  top. On the Confirm screen a crosshair sits at the centre: the user moves
+  a PMTiles file, in the light or dark Protomaps style to match the theme,
+  with marks, routes and areas from the plan or the briefing on top. The file
+  is the one the api serves, or the extract in a download pack opened from
+  the device, which needs no connection (ADR 0037). On the Confirm screen a crosshair sits at the centre: the user moves
   the map, by keyboard, touch or mouse, and the screen reads the centre to
   mark a place. Nothing needs a drag (WCAG 2.5.7).
 
@@ -14,7 +15,7 @@
 -->
 <script lang="ts" module>
   import * as maplibregl from "maplibre-gl";
-  import { PMTiles, Protocol } from "pmtiles";
+  import { PMTiles, Protocol, type RangeResponse, type Source } from "pmtiles";
   // MapLibre looks for its worker beside its own module, which a bundle
   // moves; Vite builds the worker as its own file, from this origin.
   import worker from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
@@ -55,6 +56,20 @@
     maplibregl.addProtocol("pmtiles", protocol.tile);
     return protocol;
   }
+
+  // A basemap file on the device, read a piece at a time. Each has a name of
+  // its own, because what was read is remembered by name.
+  let packs = 0;
+  function held(file: Blob): Source {
+    packs += 1;
+    const name = `pack-${packs}`;
+    return {
+      getKey: () => name,
+      getBytes: async (offset, length): Promise<RangeResponse> => ({
+        data: await file.slice(offset, offset + length).arrayBuffer(),
+      }),
+    };
+  }
 </script>
 
 <script lang="ts">
@@ -72,6 +87,7 @@
     bounds,
     zoom = 12,
     crosshair = true,
+    from = "service",
   }: {
     label: string;
     marks?: Marked[];
@@ -82,6 +98,8 @@
     bounds?: [Position, Position] | undefined;
     zoom?: number;
     crosshair?: boolean;
+    // Where the basemap is: the service, a file on the device, or nowhere.
+    from?: Blob | "service" | "none";
   } = $props();
 
   // With no place to start from, the map shows the region the basemap
@@ -92,6 +110,8 @@
   ];
 
   const BASEMAP = "/tiles/basemap.pmtiles";
+  // The basemap, once it is known to be there.
+  let archive: PMTiles | undefined;
   let container: HTMLDivElement | undefined = $state();
   let map: maplibregl.Map | undefined;
   // Whether the current style has loaded. isStyleLoaded() is false too
@@ -137,14 +157,14 @@
       sources: {},
       layers: [{ id: "background", type: "background", paint: { "background-color": token("--color-surface") } }],
     };
-    if (basemap !== "shown") return base;
+    if (basemap !== "shown" || archive === undefined) return base;
     return {
       ...base,
       sprite: `${origin}/map/sprites/${flavour}`,
       sources: {
         protomaps: {
           type: "vector",
-          url: `pmtiles://${origin}${BASEMAP}`,
+          url: `pmtiles://${archive.source.getKey()}`,
           attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         },
       },
@@ -328,16 +348,14 @@
     map.setStyle(style(), { diff: false });
   }
 
-  // The region the basemap covers, from its header.
-  async function covered(handler: Protocol): Promise<[Position, Position] | undefined> {
+  // Looks for the basemap. The service is asked for two bytes first, since it
+  // may have no basemap; a file on the device is there to be read.
+  async function look(): Promise<PMTiles | undefined> {
+    if (from === "none") return undefined;
+    if (from !== "service") return new PMTiles(held(from));
     try {
-      const archive = new PMTiles(`${location.origin}${BASEMAP}`);
-      handler.add(archive);
-      const header = await archive.getHeader();
-      return [
-        [header.minLon, header.minLat],
-        [header.maxLon, header.maxLat],
-      ];
+      const probe = await fetch(BASEMAP, { headers: { Range: "bytes=0-1" } });
+      return probe.ok ? new PMTiles(`${location.origin}${BASEMAP}`) : undefined;
     } catch {
       return undefined;
     }
@@ -346,13 +364,22 @@
   onMount(async () => {
     const handler = register();
     let region: [Position, Position] = NOWHERE;
-    try {
-      const probe = await fetch(BASEMAP, { headers: { Range: "bytes=0-1" } });
-      basemap = probe.ok ? "shown" : "missing";
-    } catch {
-      basemap = "missing";
+    const found = await look();
+    if (found !== undefined) {
+      try {
+        // The region the basemap covers, from its header.
+        const header = await found.getHeader();
+        region = [
+          [header.minLon, header.minLat],
+          [header.maxLon, header.maxLat],
+        ];
+        handler.add(found);
+        archive = found;
+      } catch {
+        archive = undefined;
+      }
     }
-    if (basemap === "shown") region = (await covered(handler)) ?? NOWHERE;
+    basemap = archive === undefined ? "missing" : "shown";
     if (container === undefined) return;
     const where =
       start !== undefined
@@ -384,6 +411,8 @@
     observer?.disconnect();
     scheme?.removeEventListener("change", restyle);
     map?.remove();
+    // A pack's map is let go with the screen that showed it.
+    if (from !== "service" && archive !== undefined) protocol?.tiles.delete(archive.source.getKey());
   });
 
   $effect(() => {
@@ -402,7 +431,10 @@
   {/if}
 </div>
 {#if basemap === "missing"}
-  <p class="hint">The base map is not available, so what the map shows is drawn on a plain background.</p>
+  <p class="hint">
+    {from === "service" ? "The base map is not available" : "This pack has no base map that can be read"}, so what the map
+    shows is drawn on a plain background.
+  </p>
 {/if}
 
 <style>
