@@ -131,7 +131,7 @@
           "description": "The quotas that apply to every request, whatever its profile (ADR 0034).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["request", "session", "address", "cloud", "run", "export", "summary"],
+          "required": ["request", "session", "address", "cloud", "run", "export", "summary", "retention"],
           "properties": {
             "request": {
               "type": "object",
@@ -213,6 +213,15 @@
                   "type": "integer",
                   "minimum": 0
                 }
+              }
+            },
+            "retention": {
+              "description": "How long a run's plan and briefing are kept, then deleted (ADR 0039, 0046).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["days"],
+              "properties": {
+                "days": { "description": "Days after the run started.", "$ref": "#/$defs/whole" }
               }
             }
           }

@@ -8,10 +8,12 @@
 
   A run lives in one cloud, named in its id, and only that cloud can continue
   it or give its briefing (ADR 0010, 0033). The app goes straight there, and
-  says plainly when that cloud cannot be reached.
+  says plainly when that cloud cannot be reached. A copy saved on this device
+  is offered then, and when the service no longer has the run (ADR 0032).
 -->
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import Keeping from "../components/Keeping.svelte";
   import Progress from "../components/Progress.svelte";
   import Result from "../components/Result.svelte";
   import { Api, tokenFor, Unreachable, Refused, Unexpected, type Ended } from "../lib/api";
@@ -20,6 +22,8 @@
   import { follow, STEP } from "../lib/events";
   import type { Plan } from "../generated/plan";
   import type { Question } from "../lib/plan";
+  import { href } from "../lib/routes";
+  import { Shelf } from "../lib/saved";
   // The map is large, so Confirm and the map load only when a run asks, and
   // the briefing when there is one.
   const confirming = () => import("./Confirm.svelte");
@@ -30,7 +34,8 @@
     api,
     clouds = CLOUDS,
     retry = 3000,
-  }: { run: string; api?: Api; clouds?: readonly Cloud[]; retry?: number } = $props();
+    shelf = new Shelf(),
+  }: { run: string; api?: Api; clouds?: readonly Cloud[]; retry?: number; shelf?: Shelf } = $props();
 
   type Phase =
     | "following"
@@ -55,6 +60,9 @@
     return cloud === undefined ? undefined : new Api(cloud.base);
   });
   let answerFailed = $state("");
+  // Whether this device holds a saved copy, to offer when the service cannot
+  // give the briefing.
+  let savedCopy = $state(false);
   let last: string | undefined;
   let stopped = false;
   const controller = new AbortController();
@@ -144,6 +152,10 @@
 
   onMount(() => {
     void go();
+    shelf.get(run).then(
+      (found) => (savedCopy = found !== undefined),
+      () => undefined,
+    );
   });
 
   onDestroy(() => {
@@ -156,15 +168,23 @@
 
 <h1 tabindex="-1">Your briefing</h1>
 
+{#snippet copy()}
+  {#if savedCopy}
+    <p>A copy is saved on this device: <a href={href({ screen: "saved", run })}>open the saved copy</a>.</p>
+  {/if}
+{/snippet}
+
 {#if phase === "elsewhere"}
-  <p>This briefing was not started on this device, so it cannot be read here.</p>
+  <p>This briefing was not started on this device, or was deleted from the service from here, so it cannot be read from the service.</p>
+  {@render copy()}
 {:else if phase === "unknown-cloud"}
   <p>
     This briefing is kept {where}, which this copy of the app cannot reach. A briefing can only be read in the cloud that
     made it. <a href="#/">Start a new briefing</a> here instead.
   </p>
 {:else if phase === "lost"}
-  <p>This briefing could not be found. It may have been deleted.</p>
+  <p>This briefing could not be found. The service deletes a briefing after a few days, or it may have been deleted sooner.</p>
+  {@render copy()}
 {:else}
   <Progress {finished} {going} over={phase === "ended"} folded={phase === "asking" || briefing !== undefined} />
 
@@ -178,6 +198,7 @@
       The service {where}, where this briefing is kept, could not be reached. A briefing can only be read in the cloud
       that made it. Check your connection and try again, or <a href="#/">start a new briefing</a>.
     </p>
+    {@render copy()}
     <button type="button" class="secondary" onclick={() => void go()}>Try again</button>
   {:else if phase === "asking" && question !== undefined}
     {#if answerFailed}
@@ -197,6 +218,7 @@
       <p>Loading the briefing.</p>
     {:then { default: Briefing }}
       <Briefing {briefing} {ended} />
+      <Keeping {run} {briefing} {ended} api={service} {shelf} />
     {:catch}
       <p class="error" role="alert">The briefing could not be shown. Check your connection and reload the page.</p>
     {/await}

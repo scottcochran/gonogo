@@ -125,6 +125,45 @@ async function briefed(page: Page, name: Example, heading: string, ended: Record
   await expect(page.locator("[data-drawn]")).not.toHaveAttribute("data-drawn", "0");
 }
 
+// Briefings saved on the device, written to IndexedDB as the app writes them.
+interface SavedEntry {
+  run: string;
+  saved: string;
+  briefing: Record<string, unknown>;
+  ended?: Record<string, unknown>;
+}
+
+function savedRun(index: number): string {
+  return `local-019c1a2b-3c4d-7e5f-8a9b-${String(index).padStart(12, "0")}`;
+}
+
+async function seed(page: Page, entries: SavedEntry[]): Promise<void> {
+  await page.goto("/#/accessibility");
+  await page.evaluate(
+    (all) =>
+      new Promise<void>((resolve, reject) => {
+        const opened = indexedDB.open("gonogo", 1);
+        opened.onupgradeneeded = () => opened.result.createObjectStore("briefings", { keyPath: "run" });
+        opened.onerror = () => reject(opened.error);
+        opened.onsuccess = () => {
+          const transaction = opened.result.transaction("briefings", "readwrite");
+          for (const entry of all) transaction.objectStore("briefings").put(entry);
+          transaction.oncomplete = () => (opened.result.close(), resolve());
+          transaction.onerror = () => reject(transaction.error);
+        };
+      }),
+    entries,
+  );
+  // A document of the same origin that is not the app, so the next page.goto
+  // loads the app afresh rather than changing its hash.
+  await page.goto("/favicon.svg");
+}
+
+const SAVED: SavedEntry[] = [
+  { run: savedRun(1), saved: "2026-12-14T09:00:00Z", briefing: example("assessed-proceed"), ended: { kind: "assessed" } },
+  { run: savedRun(2), saved: "2026-12-15T09:00:00Z", briefing: example("assessed-do-not-proceed"), ended: { kind: "assessed" } },
+];
+
 const GUIDANCE = {
   instructions: [{ key: "act-now", text: "If you or anyone with you is in danger, call for help now." }],
   numbers: [{ service: "Emergency services (United States)", number: "911" }],
@@ -184,6 +223,31 @@ const SCREENS: Screen[] = [
     name: "briefing, an emergency",
     open: (page) =>
       briefed(page, "emergency", "If anyone is in danger now", { kind: "emergency", guidance: GUIDANCE }),
+  },
+  {
+    name: "saved, none",
+    open: async (page) => {
+      await page.goto("/#/saved");
+      await expect(page.getByText("No briefings are saved on this device.")).toBeVisible();
+    },
+  },
+  {
+    name: "saved, a list",
+    open: async (page) => {
+      await seed(page, SAVED);
+      await page.goto("/#/saved");
+      await expect(page.locator(".saved li")).toHaveCount(2);
+    },
+  },
+  {
+    name: "saved, one opened",
+    open: async (page) => {
+      await withRun(page);
+      await seed(page, SAVED);
+      await page.goto(`/#/saved/${savedRun(1)}`);
+      await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
+      await expect(page.locator("[data-drawn]")).not.toHaveAttribute("data-drawn", "0");
+    },
   },
   { name: "accessibility", open: (page) => page.goto("/#/accessibility").then(() => undefined) },
   { name: "missing", open: (page) => page.goto("/#/elsewhere").then(() => undefined) },
@@ -443,4 +507,94 @@ test("a briefing's home cloud that cannot be reached is named, and the run is no
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("The service on this machine, where this briefing is kept, could not be reached.");
   await expect(alert.getByRole("link", { name: "start a new briefing" })).toHaveAttribute("href", "#/");
+});
+
+test("before the first request, the app says how long the service keeps a plan", async ({ page }) => {
+  await page.goto("/#/");
+  await expect(page.getByText(/keeps your plan and its briefing for 7 days after you ask, then deletes them/)).toBeVisible();
+});
+
+test("a briefing says when the service deletes it, and saves a copy that opens from Saved", async ({ page }) => {
+  await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+  const keeping = page.getByRole("region", { name: "Keeping this briefing" });
+  // The run's id was made on 1 February 2026, so the service deletes it a week later.
+  await expect(keeping).toContainText("for 7 days, then deletes them, on Sunday, February 8, 2026");
+  await keeping.getByRole("button", { name: "Save on this device" }).click();
+  await expect(keeping.getByRole("status")).toHaveText("Saved on this device.");
+  await keeping.getByRole("link", { name: "Saved briefings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Saved briefings" })).toBeFocused();
+  await page.getByRole("link", { name: /No reason found not to go/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete from this device" }).click();
+  await expect(page.getByText("No briefings are saved on this device.")).toBeVisible();
+});
+
+test("a device that holds the most saved briefings asks which to drop, and drops only that one", async ({ page }) => {
+  const full = Array.from({ length: 20 }, (_, index) => ({
+    run: savedRun(100 + index),
+    saved: `2026-12-${String(10 + (index % 5)).padStart(2, "0")}T09:00:00Z`,
+    briefing: example("assessed-do-not-proceed"),
+  }));
+  await seed(page, full);
+  await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+  await page.getByRole("button", { name: "Save on this device" }).click();
+  const choice = page.getByRole("group", { name: /holds 20 saved briefings/ });
+  await expect(choice.getByRole("radio")).toHaveCount(20);
+  await expect(page.getByRole("button", { name: "Delete it and save this one" })).toBeDisabled();
+  await choice.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Delete it and save this one" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved on this device." })).toBeVisible();
+  await page.goto("/#/saved");
+  await expect(page.locator(".saved li")).toHaveCount(20);
+  await expect(page.getByRole("link", { name: /No reason found not to go/ })).toHaveCount(1);
+});
+
+test("a briefing deleted from the service is gone from it, and its token is forgotten", async ({ page }) => {
+  let deleted = "";
+  await page.route(`**/runs/${RUN}`, (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    deleted = route.request().headers()["authorization"] ?? "";
+    return route.fulfill({ status: 204 });
+  });
+  await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+  await page.getByRole("button", { name: "Delete from the service now" }).click();
+  await expect(page.getByText("This cannot be undone.")).toBeVisible();
+  await page.getByRole("button", { name: "Delete them now" }).click();
+  await expect(page.getByText("You deleted this briefing and your plan from the service.")).toBeVisible();
+  expect(deleted).toBe(`Bearer ${TOKEN}`);
+  const runs = await page.evaluate(() => localStorage.getItem("gonogo.runs"));
+  expect(JSON.parse(runs ?? "{}")).toEqual({});
+});
+
+test("a briefing the service no longer has offers the copy saved on this device", async ({ page }) => {
+  await withRun(page);
+  await seed(page, [{ ...SAVED[0]!, run: RUN }]);
+  await page.route(`**/runs/${RUN}/events`, (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
+  await page.goto(`/#/runs/${RUN}`);
+  await expect(page.getByText(/could not be found/)).toBeVisible();
+  await page.getByRole("link", { name: "open the saved copy" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
+});
+
+test.describe("with the service worker", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("the app and a saved briefing open with no connection", async ({ page, context, browserName }) => {
+    // WebKit in Playwright cannot take a context offline with a service worker.
+    test.skip(browserName !== "chromium", "offline is tested in Chromium");
+    await seed(page, SAVED);
+    await page.goto("/#/saved");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    // The worker controls the page once it is reloaded.
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    await context.setOffline(true);
+    await page.goto(`/#/saved/${savedRun(2)}`);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2, name: "Not recommended" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "In an emergency" })).toBeVisible();
+    await context.setOffline(false);
+  });
 });

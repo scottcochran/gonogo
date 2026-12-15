@@ -18,7 +18,8 @@ each question:
     no fallback to a cached decision or to a model.
   - At start, the app checks that OPA serves the policy it was given: the
     digest it was told to expect, and the contract version it was built for.
-    A pod that fails this does not become ready (ADR 0027).
+    A pod that fails this does not become ready (ADR 0027). It reads the
+    retention period the same way, as a value and not a decision (ADR 0046).
 
 A failure's message names the point and the place in the schema, never a
 value: a question holds the plan, which never goes into a log (ADR 0039).
@@ -36,7 +37,7 @@ from jsonschema import Draft202012Validator
 
 # The version of the decision schemas this app is written for. It must equal
 # data.gonogo.contract.version in the bundle (policy/bundle/gonogo/contract).
-CONTRACT = 4
+CONTRACT = 5
 
 # How long one decision may take. OPA answers from memory, on the same
 # machine, in well under a millisecond, so a slow answer means something is
@@ -141,6 +142,14 @@ class Policy:
             raise NotReady(f"OPA serves the policy {served!r}, not {digest!r}")
         if contract != CONTRACT:
             raise NotReady(f"OPA serves contract version {contract!r}; this app is written for {CONTRACT}")
+
+    async def retention(self) -> int:
+        """The days a run is kept after it started (ADR 0046). Raises
+        Unavailable if policy holds no such whole number."""
+        _, days = await self._ask("limits/retention/days", {}, "the retention period")
+        if not isinstance(days, int) or isinstance(days, bool) or days < 1:
+            raise Unavailable("the retention period is not a whole number of days")
+        return days
 
     async def _ask(self, path: str, question: Mapping[str, Any], what: str) -> tuple[str, Any]:
         """POST one question and return the decision id and the result."""

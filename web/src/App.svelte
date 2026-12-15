@@ -14,10 +14,12 @@
   import Ask from "./screens/Ask.svelte";
   import Missing from "./screens/Missing.svelte";
   import Run from "./screens/Run.svelte";
+  import Saved from "./screens/Saved.svelte";
 
   const titles: Record<Route["screen"], string> = {
     ask: "Check a plan",
     run: "Your briefing",
+    saved: "Saved briefings",
     accessibility: "Accessibility",
     missing: "Page not found",
   };
@@ -55,6 +57,7 @@
     <nav aria-label="Main">
       <ul>
         <li><a href="#/" aria-current={current.screen === "ask" ? "page" : undefined}>Check a plan</a></li>
+        <li><a href="#/saved" aria-current={current.screen === "saved" ? "page" : undefined}>Saved briefings</a></li>
         <li>
           <a href="#/accessibility" aria-current={current.screen === "accessibility" ? "page" : undefined}
             >Accessibility</a
@@ -72,6 +75,10 @@
   {:else if current.screen === "run"}
     {#key current.run}
       <Run run={current.run} />
+    {/key}
+  {:else if current.screen === "saved"}
+    {#key current.run}
+      <Saved run={current.run} />
     {/key}
   {:else if current.screen === "accessibility"}
     <Accessibility />

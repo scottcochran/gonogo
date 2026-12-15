@@ -13,7 +13,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 4. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, and to 4 the same day, when admission gained the export stage |
+| The contract version | Built, at 5. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)) |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |

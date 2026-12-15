@@ -83,5 +83,8 @@
   },
   "request": {
     "max_bytes": 4000
+  },
+  "retention": {
+    "days": 7
   }
 }

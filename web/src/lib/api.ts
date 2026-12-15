@@ -102,6 +102,15 @@ export class Api {
     });
   }
 
+  // Deletes the run from the service now: its plan, briefing, events and
+  // token (ADR 0039).
+  async delete(run: string, token: string): Promise<void> {
+    await this.call(`/runs/${encodeURIComponent(run)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+
   eventsUrl(run: string): string {
     return `${this.base}/runs/${encodeURIComponent(run)}/events`;
   }
@@ -124,6 +133,13 @@ export function keep(storage: Pick<Storage, "getItem" | "setItem">, started: Sta
 
 export function tokenFor(storage: Pick<Storage, "getItem">, run: string): string | undefined {
   return held(storage)[run];
+}
+
+// The token of a deleted run is no use, so it is not kept.
+export function forget(storage: Pick<Storage, "getItem" | "setItem">, run: string): void {
+  const runs = held(storage);
+  delete runs[run];
+  storage.setItem(RUNS_KEY, JSON.stringify(runs));
 }
 
 function held(storage: Pick<Storage, "getItem">): Record<string, string> {

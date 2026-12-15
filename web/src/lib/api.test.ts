@@ -1,6 +1,6 @@
 // api.test.ts: what the web app sends the api, and how it reads the answers.
 import { describe, expect, it } from "vitest";
-import { Api, keep, Refused, tokenFor, Unexpected, Unreachable } from "./api";
+import { Api, forget, keep, Refused, tokenFor, Unexpected, Unreachable } from "./api";
 
 const RUN = "local-019c1a2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 
@@ -28,6 +28,28 @@ describe("api", () => {
     const api = new Api("", answering(200, { run: RUN, state: "running", events: 3 }, seen));
     expect((await api.status(RUN, "t".repeat(32))).state).toBe("running");
     expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
+  it("deletes a run with its token", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", async (input, init) => {
+      seen.push(new Request(new URL(String(input), "http://app.test"), init));
+      return new Response(null, { status: 204 });
+    });
+    await api.delete(RUN, "t".repeat(32));
+    expect(seen[0]?.method).toBe("DELETE");
+    expect(new URL(seen[0]?.url ?? "").pathname).toBe(`/runs/${RUN}`);
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
+  it("forgets the token of a deleted run and keeps the others", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
+    keep(storage, { run: RUN, token: "t".repeat(32) });
+    keep(storage, { run: "local-other", token: "u".repeat(32) });
+    forget(storage, RUN);
+    expect(tokenFor(storage, RUN)).toBeUndefined();
+    expect(tokenFor(storage, "local-other")).toBe("u".repeat(32));
   });
 
   it("answers what the run asks, with its token", async () => {
