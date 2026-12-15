@@ -116,7 +116,11 @@ fi
 
 # The basemap is data for this machine, not source: only the test fixture may
 # be written inside the repository.
-case "$(cd "$(dirname "$output")" 2>/dev/null && pwd || dirname "$output")/" in
+folder="$(dirname "$output")"
+if [ -d "$folder" ]; then
+  folder="$(cd "$folder" && pwd)"
+fi
+case "$folder/" in
   "$ROOT"/*)
     if ! $fixture; then
       echo "write the basemap outside the repository, such as ~/.local/share/gonogo/basemap.pmtiles" >&2
