@@ -41,7 +41,12 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 | `src/lib/tokens.css` | The design tokens: every colour, size and space, each colour written once for both themes |
 | `src/lib/` | The api client, the session token, the theme, the routes, and what the app carries from policy |
 | `src/generated/` | Files written by scripts, never by hand |
-| `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api, the plan's marks and routes, and the crosshair for marking by keyboard |
+| `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api, the marks, routes and areas a screen gives it, and the crosshair for marking by keyboard |
+| `src/components/Briefing.svelte` | A briefing, rendered from the document alone: the verdict, the findings, the emergency plan, the routes, the sources and the map |
+| `src/lib/briefing.ts` | Reading a briefing: the verdict's shape, whether it is out of date, and the plain words for the names policy uses |
+| `src/lib/drawing.ts` | How the map draws each kind of area and route, which the map's key and the findings table share |
+| `src/lib/clouds.ts` | The clouds this copy of the app can reach, and the cloud a run lives in |
+| `src/testing/` | What the unit tests share: the briefing schema's examples |
 | `public/theme.js` | Applies a kept theme before the first paint |
 | `public/map/` | The map's fonts (Noto Sans, OFL) and sprites, from Protomaps' basemaps-assets; its README names the commit and licences |
 | `headers.json` | The headers every response carries, the api's and the preview server's alike |
@@ -57,7 +62,11 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 
 **Every screen is checked.** A new screen joins the list in `tests/interface.spec.ts`, which scans it with axe-core for WCAG 2.2 AA in Chromium and WebKit, in both themes, at 320, 768 and 1280 pixels, and checks that nothing scrolls sideways and the browser reports no error. A scan finds only part of the problems; the manual checklist covers the rest.
 
-**The map is never the only way.** Every mark and route is also written in text beside the map, and every place can be typed as coordinates. Marking needs no drag: the user moves the map by keys, touch or mouse until the crosshair is over the place, and presses a button. The map itself is a separate chunk, loaded only when a run asks the user to mark the plan. It asks this origin for everything: tiles, fonts and sprites ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
+**The map is never the only way.** Every mark, route and area is also written in text beside the map, and every place can be typed as coordinates. Severity is drawn by a line pattern and a label as well as a colour, and the key under the map names each pattern. Marking needs no drag: the user moves the map by keys, touch or mouse until the crosshair is over the place, and presses a button. The map itself is a separate chunk, loaded only when a run asks the user to mark the plan or a briefing is shown. It asks this origin for everything: tiles, fonts and sprites ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
+
+**A briefing is rendered from the document alone** ([0020](../docs/adr/0020-briefing-contract.md)). Its types are generated from `app/schemas/briefing`. The class of the verdict never changes what is shown: every briefing lists every finding, the whole ledger and the emergency plan. The verdict has a word, an icon and a colour, never colour alone. A briefing past its time is marked out of date before anything else. An emergency puts the fixed emergency text first, with no verdict. A briefing policy could not assess says so first, in words held in `src/lib/briefing.ts`, because the bundle may be what failed. The words for the policy's rule names are there too; a rule with no words yet is shown by its name.
+
+**The client chooses the cloud** ([0033](../docs/adr/0033-public-entry-and-client-side-cloud-selection.md)). The clouds the app can reach are listed in `src/lib/clouds.ts`; on one machine there is one, `local`. A run starts in the current cloud, and when that cloud does not answer the next is offered. A run is followed in the cloud its id names, and when that cloud cannot be reached the app says so: a run cannot be moved.
 
 **A run is followed, not polled.** The screen reads the run's events as they arrive (`src/lib/events.ts`; `EventSource` cannot send the token). When the stream ends the run is waiting or has ended, and the thread says which. A plan question opens Confirm; the answer resumes the run, and following picks up after the last event seen.
 

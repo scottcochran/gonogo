@@ -4,7 +4,8 @@
   on colour or an icon alone. A short message is announced as each stage
   finishes, without moving focus (WCAG 4.1.3). Once the run has ended,
   the stages it did not reach say they were not needed. While the run waits
-  for the user, the list folds to one line, so the question comes first.
+  for the user, or once its briefing is shown, the list folds to one line, so
+  the question or the briefing comes first.
 -->
 <script lang="ts">
   import { GROUPS, progress } from "../lib/stages";
@@ -21,6 +22,7 @@
   // plan that cannot be assessed, ends it early.
   const words = $derived({ done: "Done", now: "In progress", "to come": over ? "Not needed" : "To come" } as const);
   const at = $derived(Math.max(0, states.indexOf("to come")));
+  const done = $derived(states.filter((each) => each === "done").length);
   const latest = $derived.by(() => {
     const done = states.lastIndexOf("done");
     return done >= 0 ? `${GROUPS[done]?.label ?? ""}: done.` : "";
@@ -42,7 +44,13 @@
 
 {#if folded}
   <details class="folded">
-    <summary>Step {at + 1} of {GROUPS.length}: {GROUPS[at]?.label}</summary>
+    <summary>
+      {#if over}
+        The run has finished: {done} of {GROUPS.length} steps done
+      {:else}
+        Step {at + 1} of {GROUPS.length}: {GROUPS[at]?.label}
+      {/if}
+    </summary>
     {@render stages()}
   </details>
 {:else}

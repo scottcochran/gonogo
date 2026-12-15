@@ -1,22 +1,34 @@
 <!--
   Ask: the user describes a plan in words (ADR 0032). The request goes to
-  the api, which queues a run and returns its id and token. Nothing is
-  judged here: admission is policy's, in the run.
+  the api of the app's current cloud, which queues a run and returns its id
+  and token. If that cloud does not answer, the next one is offered (ADR
+  0033). Nothing is judged here: admission is policy's, in the run.
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import EmergencyGuidance from "../components/EmergencyGuidance.svelte";
   import { Api, keep, Refused, type Started } from "../lib/api";
+  import { CLOUDS, current, next, WHERE, type Cloud } from "../lib/clouds";
   import { bytes, maxRequestBytes } from "../lib/policy";
   import { href } from "../lib/routes";
   import { session } from "../lib/session";
 
-  let { api = new Api(), onstarted }: { api?: Api; onstarted?: (started: Started) => void } = $props();
+  let {
+    clouds = CLOUDS,
+    connect = (cloud: Cloud) => new Api(cloud.base),
+    onstarted,
+  }: { clouds?: readonly Cloud[]; connect?: (cloud: Cloud) => Api; onstarted?: (started: Started) => void } = $props();
 
   let request = $state("");
   let problem = $state("");
   let failed = $state("");
   let sending = $state(false);
   let field: HTMLTextAreaElement | undefined = $state();
+  let form: HTMLFormElement | undefined = $state();
+  // The cloud a run starts in, and the one to offer when it did not answer.
+  // The list is fixed when the app is built, so it is read once.
+  let cloud: Cloud = $state(untrack(() => current(clouds)));
+  let offer: Cloud | undefined = $state();
 
   const used = $derived(bytes(request));
   const over = $derived(used > maxRequestBytes);
@@ -24,6 +36,7 @@
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     failed = "";
+    offer = undefined;
     if (request.trim() === "") {
       problem = "Describe your plan first.";
     } else if (over) {
@@ -37,15 +50,16 @@
     }
     sending = true;
     try {
-      const started = await api.start(request.trim(), session(localStorage));
+      const started = await connect(cloud).start(request.trim(), session(localStorage));
       keep(localStorage, started);
       onstarted?.(started);
       location.hash = href({ screen: "run", run: started.run });
     } catch (error) {
-      failed =
-        error instanceof Refused
-          ? "The service did not take the request. Try again in a few minutes."
-          : "The service could not be reached. Check your connection and try again.";
+      const answered = error instanceof Refused && error.status < 500 && error.status !== 429;
+      failed = answered
+        ? "The service did not take the request. Try again in a few minutes."
+        : "The service could not be reached. Check your connection and try again.";
+      if (!answered) offer = next(cloud, clouds);
     } finally {
       sending = false;
     }
@@ -58,7 +72,7 @@
   sources and says what they report.
 </p>
 
-<form onsubmit={submit} novalidate>
+<form onsubmit={submit} novalidate bind:this={form}>
   <label for="request">Your plan</label>
   <p class="hint" id="request-hint">
     For example: camping at Turquoise Lake near Leadville, Colorado, from 14 to 16 August, driving in from Denver.
@@ -86,6 +100,18 @@
     <p class="error">{failed}</p>
   {/if}
 </div>
+
+{#if offer !== undefined}
+  {@const other = offer}
+  <button
+    type="button"
+    class="secondary"
+    onclick={() => {
+      cloud = other;
+      form?.requestSubmit();
+    }}>Send it to the service {WHERE[other.alias]} instead</button
+  >
+{/if}
 
 {#if failed}
   <EmergencyGuidance />

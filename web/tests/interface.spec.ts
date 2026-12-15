@@ -6,12 +6,24 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const RUN = "local-019c1a2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 const TOKEN = "t".repeat(32);
 const WIDTHS = [320, 768, 1280] as const;
 const THEMES = ["light", "dark"] as const;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+// The briefing schema's own valid examples. Outside the tree, set
+// GONOGO_SCHEMAS to app/schemas.
+const SCHEMAS = process.env.GONOGO_SCHEMAS ?? new URL("../../app/schemas", import.meta.url).pathname;
+type Example = "assessed-proceed" | "assessed-do-not-proceed" | "emergency" | "not-assessed";
+function example(name: Example): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(SCHEMAS, "briefing/examples/v1/valid", `${name}.json`), "utf8")) as Record<
+    string,
+    unknown
+  >;
+}
 
 interface Screen {
   name: string;
@@ -92,11 +104,25 @@ async function typeAt(page: Page, key: "start" | "destination" | "end", text: st
   await stop.getByRole("button", { name: /^Use these/ }).click();
 }
 
-async function ending(page: Page, ended: Record<string, unknown>, steps: string[]): Promise<void> {
+async function ending(
+  page: Page,
+  ended: Record<string, unknown>,
+  steps: string[],
+  briefing?: Record<string, unknown>,
+): Promise<void> {
   await withRun(page);
   await events(page, [stream(steps, { type: "agent.run.completed.v1", data: { ending: ended.kind } })]);
-  await threads(page, [{ run: RUN, state: "ended", ended }]);
+  await threads(page, [{ run: RUN, state: "ended", ended, ...(briefing === undefined ? {} : { briefing }) }]);
   await page.goto(`/#/runs/${RUN}`);
+}
+
+const ALL = ["admit-request", "intake", "complete-plan", "admit-plan", "envelope", "source-plan", "specialist", "sufficiency", "emergency", "verdict", "narrate", "release"];
+
+// A briefing's screen, once its map has drawn what the briefing holds.
+async function briefed(page: Page, name: Example, heading: string, ended: Record<string, unknown>): Promise<void> {
+  await ending(page, ended, ALL, example(name));
+  await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+  await expect(page.locator("[data-drawn]")).not.toHaveAttribute("data-drawn", "0");
 }
 
 const GUIDANCE = {
@@ -141,6 +167,23 @@ const SCREENS: Screen[] = [
       await ending(page, { kind: "emergency", reason: "distress", guidance: GUIDANCE }, ["admit-request", "intake", "emergency-briefing"]);
       await expect(page.getByRole("heading", { name: "What to do now" })).toBeVisible();
     },
+  },
+  {
+    name: "briefing, not recommended",
+    open: (page) => briefed(page, "assessed-do-not-proceed", "Not recommended", { kind: "assessed" }),
+  },
+  {
+    name: "briefing, no reason found not to go",
+    open: (page) => briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" }),
+  },
+  {
+    name: "briefing, not assessed",
+    open: (page) => briefed(page, "not-assessed", "Not recommended", { kind: "not-assessed" }),
+  },
+  {
+    name: "briefing, an emergency",
+    open: (page) =>
+      briefed(page, "emergency", "If anyone is in danger now", { kind: "emergency", guidance: GUIDANCE }),
   },
   { name: "accessibility", open: (page) => page.goto("/#/accessibility").then(() => undefined) },
   { name: "missing", open: (page) => page.goto("/#/elsewhere").then(() => undefined) },
@@ -275,7 +318,7 @@ test("a plan marked by typed coordinates and the map's centre is sent, and the r
   ]);
   await threads(page, [
     { run: RUN, state: "waiting", asking: [QUESTION] },
-    { run: RUN, state: "ended", ended: { kind: "assessed" } },
+    { run: RUN, state: "ended", ended: { kind: "assessed" }, briefing: example("assessed-proceed") },
   ]);
   await page.goto(`/#/runs/${RUN}`);
 
@@ -293,8 +336,9 @@ test("a plan marked by typed coordinates and the map's centre is sent, and the r
   await expect(page.getByText("Point 1: 39.7392, -104.9903")).toBeVisible();
 
   await page.getByRole("button", { name: "Confirm the plan" }).click();
-  await expect(page.getByText("The briefing is ready.")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Writing the briefing" })).toContainText("Done");
+  await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
+  // Progress folds away under the briefing, and still says it is done.
+  await expect(page.getByText(/^The run has finished: \d+ of \d+ steps done$/)).toBeVisible();
 
   const plan = (sent as { answer: { plan: Record<string, unknown> } }).answer.plan;
   expect(plan).toMatchObject({
@@ -363,4 +407,40 @@ test("the emergency guidance is on every page, with the numbers for an unknown p
   const guidance = page.getByRole("region", { name: "In an emergency" });
   await expect(guidance.getByRole("link", { name: "112" })).toHaveAttribute("href", "tel:112");
   await expect(guidance.getByRole("link", { name: "911" })).toHaveAttribute("href", "tel:911");
+});
+
+test("the briefing's map draws every layer it holds, with a key in words", async ({ page }) => {
+  const errors = watchErrors(page);
+  const briefing = example("assessed-proceed") as {
+    envelope: object;
+    findings: unknown[];
+    routes: { ingress: unknown[]; egress: unknown[] };
+    emergency_plan: { facilities: unknown[]; communications: { gaps: unknown[] } };
+  };
+  await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+  // The three parts of the area assessed, the gaps, the findings, the
+  // routes, the destination and start, and the emergency points.
+  const expected =
+    3 +
+    briefing.emergency_plan.communications.gaps.length +
+    briefing.findings.length +
+    briefing.routes.ingress.length +
+    briefing.routes.egress.length +
+    2 +
+    briefing.emergency_plan.facilities.length;
+  await expect(page.locator("[data-drawn]")).toHaveAttribute("data-drawn", String(expected));
+  const key = page.getByRole("list", { name: "Key" });
+  await expect(key).toContainText("Area assessed");
+  await expect(key).toContainText("Alternate way in or out");
+  await expect(key).toContainText("Emergency point");
+  expect(errors.filter((text) => !text.includes("404"))).toEqual([]);
+});
+
+test("a briefing's home cloud that cannot be reached is named, and the run is not moved", async ({ page }) => {
+  await withRun(page);
+  await page.route(`**/runs/${RUN}/events`, (route) => route.abort("failed"));
+  await page.goto(`/#/runs/${RUN}`);
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("The service on this machine, where this briefing is kept, could not be reached.");
+  await expect(alert.getByRole("link", { name: "start a new briefing" })).toHaveAttribute("href", "#/");
 });

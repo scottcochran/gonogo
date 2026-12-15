@@ -14,7 +14,7 @@ Decisions are recorded as ADRs in [docs/adr/](docs/adr/README.md). This file kee
 
 ## Progress
 
-Updated 2026-12-13. Phases are described under [Phases](#phases). A phase is **built** when it works on one machine with a stand-in for each cloud part, and **done** when its test passes in the clouds. Plan numbers are the order of work within a phase; GitHub numbers are the pull requests that carried it.
+Updated 2026-12-15. Phases are described under [Phases](#phases). A phase is **built** when it works on one machine with a stand-in for each cloud part, and **done** when its test passes in the clouds. Plan numbers are the order of work within a phase; GitHub numbers are the pull requests that carried it.
 
 | Phase | Name | State | GitHub pull requests |
 | --- | --- | --- | --- |
@@ -41,8 +41,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | --- | --- | --- | --- |
 | 1 | Confirm the phase 11 ADRs; the export stage of admission | Merged | #39 |
 | 2 | The web app's frame: tokens, themes, layout, the Ask screen, the checks | Merged | #40 |
-| 3 | Progress and Confirm, with the map | In review | |
-| 4 | The briefing | Not started | |
+| 3 | Progress and Confirm, with the map | Merged | #41 |
+| 4 | The briefing, and the client's choice of cloud | In review | |
 | 5 | Saved briefings and offline | Not started | |
 | 6 | The download pack | Not started | |
 | 7 | Opening a pack offline, and the interface checks. Phase 11 built | Not started | |

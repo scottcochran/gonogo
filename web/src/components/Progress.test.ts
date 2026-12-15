@@ -33,6 +33,11 @@ describe("Progress", () => {
     expect(document.querySelector("details")?.open).toBe(false);
   });
 
+  it("folds to how many steps were done once the run has finished", () => {
+    render(Progress, { finished: ["admit-request", "intake", "emergency-briefing"], going: false, over: true, folded: true });
+    expect(screen.getByText("The run has finished: 1 of 7 steps done")).toBeTruthy();
+  });
+
   it("says the stages an early ending did not reach were not needed", () => {
     render(Progress, { finished: ["admit-request", "intake", "emergency-briefing"], going: false, over: true });
     expect(said().at(-1)).toBe("Writing the briefing Not needed");
