@@ -40,7 +40,7 @@
       <path d="M13 24 h22" />
     {/if}
   </svg>
-  <div>
+  <div class="words">
     <h2 id="verdict-word">{word}</h2>
     <p class="sentence">{sentence}</p>
     <p class="times">
@@ -78,8 +78,18 @@
     --tone-surface: var(--color-danger-surface);
   }
 
+  /* The words may shrink below their longest word, which then breaks, so
+     nothing scrolls sideways at 320 pixels or with text enlarged. */
+  .words {
+    min-width: 0;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
   .icon {
     flex: none;
+    width: clamp(2.25rem, 1rem + 4vw, 3rem);
+    height: auto;
     fill: none;
     stroke: var(--tone);
     stroke-width: 4;
@@ -95,7 +105,7 @@
   h2 {
     margin: 0;
     color: var(--tone);
-    font-size: var(--font-size-title);
+    font-size: clamp(var(--font-size-large), 1rem + 2.5vw, var(--font-size-title));
     line-height: 1.2;
   }
 
