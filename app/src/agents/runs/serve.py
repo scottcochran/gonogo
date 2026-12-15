@@ -16,6 +16,8 @@ It reads:
   GONOGO_CHECKPOINTS    the SQLite file. Default ~/.local/state/gonogo/
                         checkpoints.sqlite. Never inside the repository: it
                         holds users' plans
+  GONOGO_BASEMAP        the map's basemap, cut by scripts/get-basemap.sh.
+                        Optional; never inside the repository
   MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
   SOURCES_LIVE          1 to ask the live sources, with SOURCES_CONTACT set.
                         Otherwise the sources answer from the recordings
@@ -30,6 +32,7 @@ import argparse
 import asyncio
 import contextlib
 import os
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -64,6 +67,20 @@ def checkpoints(environment: Mapping[str, str]) -> Path:
     path = path.expanduser().resolve()
     if ROOT in path.parents:
         raise ValueError(f"{path} is inside the repository; checkpoints hold users' plans")
+    return path
+
+
+def basemap(environment: Mapping[str, str]) -> Path | None:
+    """The basemap file the map reads, from GONOGO_BASEMAP, or None. It is
+    data for this machine, cut by scripts/get-basemap.sh, and never inside
+    the repository."""
+    given = environment.get("GONOGO_BASEMAP")
+    if not given:
+        sys.stderr.write("GONOGO_BASEMAP is not set: the map has no basemap (scripts/get-basemap.sh)\n")
+        return None
+    path = Path(given).expanduser().resolve()
+    if ROOT in path.parents:
+        raise SystemExit("GONOGO_BASEMAP must be outside the repository")
     return path
 
 
@@ -106,7 +123,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         read_model = ReadModel()
         counts = Counts(utc_now)
         worker = Worker(app, services, Events(documents, CLOUD, "worker", utc_now), read_model.add, counts)
-        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD), ROOT / "web")
+        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD), ROOT / "web", basemap(environment))
         working = asyncio.create_task(worker.serve(queue))
         try:
             await uvicorn.Server(uvicorn.Config(api, host=host, port=port, access_log=False)).serve()

@@ -5,6 +5,7 @@
 // which is where a Content-Security-Policy violation would show.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const RUN = "local-019c1a2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 const TOKEN = "t".repeat(32);
@@ -23,10 +24,85 @@ async function withRun(page: Page): Promise<void> {
     ([run, token]) => localStorage.setItem("gonogo.runs", JSON.stringify({ [run as string]: token })),
     [RUN, TOKEN],
   );
-  await page.route(`**/runs/${RUN}`, (route) =>
-    route.fulfill({ json: { run: RUN, state: "running", events: 2 } }),
-  );
+  // With no basemap the map draws on a plain background. Vite's preview
+  // answers any path with the app, so the api's 404 is given here.
+  await page.route("**/tiles/basemap.pmtiles", (route) => route.fulfill({ status: 404, body: "no basemap" }));
 }
+
+let sequence = 0;
+
+// Server-sent events, as the api frames them, one CloudEvent each.
+function stream(steps: string[], end?: { type: string; data: Record<string, unknown> }): string {
+  const events = steps.map((step) => ({ type: "agent.run.step-completed.v1", data: { step } }));
+  if (end !== undefined) events.push(end as (typeof events)[number]);
+  return events
+    .map((event) => {
+      sequence += 1;
+      const id = `${RUN}-${String(sequence).padStart(4, "0")}`;
+      return `id: ${id}\ndata: ${JSON.stringify({ id, time: "2026-12-13T10:00:00Z", ...event })}\n\n`;
+    })
+    .join("");
+}
+
+async function events(page: Page, bodies: string[]): Promise<void> {
+  let call = 0;
+  await page.route(`**/runs/${RUN}/events`, (route) => {
+    const body = bodies[Math.min(call, bodies.length - 1)] ?? "";
+    call += 1;
+    return route.fulfill({ headers: { "Content-Type": "text/event-stream" }, body });
+  });
+}
+
+async function threads(page: Page, answers: Record<string, unknown>[]): Promise<void> {
+  let call = 0;
+  await page.route(`**/threads/${RUN}`, (route) => {
+    const json = answers[Math.min(call, answers.length - 1)];
+    call += 1;
+    return route.fulfill({ json });
+  });
+}
+
+const ASKED = ["admit-request", "intake"];
+const WAITING = { type: "agent.run.interrupted.v1", data: { step: "complete-plan" } };
+const QUESTION = {
+  ask: "plan",
+  draft: {
+    profile: "camping",
+    destination: [{ name: "Turquoise Lake" }],
+    ingress: { place: { name: "Denver" }, mode: "drive" },
+    window: { arrive: "2027-08-14T16:00:00Z", depart: "2027-08-16T18:00:00Z", time_zone: "America/Denver" },
+  },
+  missing: ["destination.location", "ingress.location", "ingress.route", "egress.route"],
+};
+
+async function asking(page: Page): Promise<void> {
+  await withRun(page);
+  await events(page, [stream(ASKED, WAITING)]);
+  await threads(page, [{ run: RUN, state: "waiting", asking: [QUESTION] }]);
+  await page.goto(`/#/runs/${RUN}`);
+  await expect(page.getByRole("heading", { name: "Confirm your plan" })).toBeVisible();
+  await expect(page.getByText(/base map is not available/)).toBeVisible();
+}
+
+// Types a place's coordinates, behind its "Change" disclosure.
+async function typeAt(page: Page, key: "start" | "destination" | "end", text: string): Promise<void> {
+  const stop = page.locator("li").filter({ has: page.locator(`#${key}-where`) });
+  await stop.locator("summary").click();
+  await stop.locator(`#${key}-typed`).fill(text);
+  await stop.getByRole("button", { name: /^Use these/ }).click();
+}
+
+async function ending(page: Page, ended: Record<string, unknown>, steps: string[]): Promise<void> {
+  await withRun(page);
+  await events(page, [stream(steps, { type: "agent.run.completed.v1", data: { ending: ended.kind } })]);
+  await threads(page, [{ run: RUN, state: "ended", ended }]);
+  await page.goto(`/#/runs/${RUN}`);
+}
+
+const GUIDANCE = {
+  instructions: [{ key: "act-now", text: "If you or anyone with you is in danger, call for help now." }],
+  numbers: [{ service: "Emergency services (United States)", number: "911" }],
+};
 
 const SCREENS: Screen[] = [
   { name: "ask", open: (page) => page.goto("/#/").then(() => undefined) },
@@ -41,11 +117,29 @@ const SCREENS: Screen[] = [
     },
   },
   {
-    name: "run",
+    name: "run, following",
     open: async (page) => {
       await withRun(page);
+      await events(page, [stream(ASKED)]);
+      await threads(page, [{ run: RUN, state: "running" }]);
       await page.goto(`/#/runs/${RUN}`);
-      await expect(page.getByText("Being prepared.")).toBeVisible();
+      await expect(page.getByRole("listitem").filter({ hasText: "Checking the request" })).toContainText("Done");
+    },
+  },
+  { name: "run, confirming the plan", open: asking },
+  {
+    name: "run, refused",
+    open: async (page) => {
+      const refusals = [{ rule: "session-runs-day", text: "This device has asked for its briefings for today.", retry_at: "2026-12-14T10:00:00Z" }];
+      await ending(page, { kind: "refused", refusals, guidance: GUIDANCE }, ["admit-request"]);
+      await expect(page.getByText("The request was not taken.")).toBeVisible();
+    },
+  },
+  {
+    name: "run, an emergency",
+    open: async (page) => {
+      await ending(page, { kind: "emergency", reason: "distress", guidance: GUIDANCE }, ["admit-request", "intake", "emergency-briefing"]);
+      await expect(page.getByRole("heading", { name: "What to do now" })).toBeVisible();
     },
   },
   { name: "accessibility", open: (page) => page.goto("/#/accessibility").then(() => undefined) },
@@ -80,9 +174,12 @@ for (const screen of SCREENS) {
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(sideways).toBeLessThanOrEqual(0);
 
-        expect(errors.filter((text) => !text.includes("net::ERR_FAILED") && !text.includes("Load failed"))).toEqual(
-          [],
-        );
+        // The basemap's 404 is meant too: it is how the map learns there is none.
+        expect(
+          errors.filter(
+            (text) => !text.includes("net::ERR_FAILED") && !text.includes("Load failed") && !text.includes("404"),
+          ),
+        ).toEqual([]);
       });
     }
   }
@@ -132,13 +229,134 @@ test("moving to another screen puts focus on its heading and names it in the tit
 
 test("a started run opens its screen", async ({ page }) => {
   await page.route("**/runs", (route) => route.fulfill({ status: 202, json: { run: RUN, token: TOKEN } }));
-  await page.route(`**/runs/${RUN}`, (route) => route.fulfill({ json: { run: RUN, state: "queued", events: 0 } }));
+  await events(page, [stream([])]);
+  await threads(page, [{ run: RUN, state: "queued" }]);
   await page.goto("/#/");
   await page.getByLabel("Your plan").fill("Camping near Leadville");
   await page.getByRole("button", { name: "Get a briefing" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your briefing" })).toBeFocused();
-  await expect(page.getByText("Waiting to start.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Checking the request" })).toContainText("In progress");
 });
+
+test("a page answering in place of the api is said plainly, not followed forever", async ({ page }) => {
+  await withRun(page);
+  const html = { status: 200, contentType: "text/html", body: "<!doctype html><title>gonogo</title>" };
+  await page.route(`**/runs/${RUN}/events`, (route) => route.fulfill(html));
+  await page.route(`**/threads/${RUN}`, (route) => route.fulfill(html));
+  await page.goto(`/#/runs/${RUN}`);
+  await expect(page.getByRole("alert")).toContainText("cannot read");
+});
+
+test("a plan confirmed with nothing marked says what is missing, and sends nothing", async ({ page }) => {
+  let answered = 0;
+  await page.route(`**/threads/${RUN}/resume`, (route) => (answered++, route.fulfill({ status: 202, json: {} })));
+  await asking(page);
+  await page.getByRole("button", { name: "Confirm the plan" }).click();
+  const summary = page.getByRole("alert").filter({ hasText: "Check these before you confirm" });
+  await expect(summary).toBeFocused();
+  await expect(summary).toContainText("Mark the destination on the map.");
+  await expect(summary).toContainText("Mark where you start on the map.");
+  expect(answered).toBe(0);
+});
+
+test("a plan marked by typed coordinates and the map's centre is sent, and the run goes on to its end", async ({
+  page,
+}) => {
+  let sent: unknown;
+  await page.route(`**/threads/${RUN}/resume`, (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 202, json: { run: RUN } });
+  });
+  await withRun(page);
+  const rest = ["complete-plan", "admit-plan", "envelope", "source-plan", "specialist", "sufficiency", "emergency", "verdict", "narrate", "release"];
+  await events(page, [
+    stream(ASKED, WAITING),
+    stream(rest, { type: "agent.run.completed.v1", data: { ending: "assessed", verdict: "go" } }),
+  ]);
+  await threads(page, [
+    { run: RUN, state: "waiting", asking: [QUESTION] },
+    { run: RUN, state: "ended", ended: { kind: "assessed" } },
+  ]);
+  await page.goto(`/#/runs/${RUN}`);
+
+  // The start is chosen first; typing the destination leaves it chosen.
+  await expect(page.getByRole("radio", { name: /Start/ })).toBeChecked();
+  await typeAt(page, "destination", "39.2508, -106.2925");
+  await expect(page.locator("#destination-where")).toHaveText("39.2508, -106.2925");
+  await typeAt(page, "start", "39.7392 -104.9903");
+  // Marked again by the map's button: the map is centred on the start.
+  await page.getByRole("radio", { name: /Start/ }).check();
+  await page.getByRole("button", { name: "Mark the start here: Denver" }).click();
+  await expect(page.locator("#start-where")).toHaveText("39.7392, -104.9903");
+  // The map now centres on the start; a point marked here is on it.
+  await page.getByRole("button", { name: "Add a point on the way there at the cross" }).click();
+  await expect(page.getByText("Point 1: 39.7392, -104.9903")).toBeVisible();
+
+  await page.getByRole("button", { name: "Confirm the plan" }).click();
+  await expect(page.getByText("The briefing is ready.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Writing the briefing" })).toContainText("Done");
+
+  const plan = (sent as { answer: { plan: Record<string, unknown> } }).answer.plan;
+  expect(plan).toMatchObject({
+    profile: "camping",
+    destination: [{ name: "Turquoise Lake", geometry: { type: "Point", coordinates: [-106.2925, 39.2508] } }],
+    ingress: {
+      place: { name: "Denver", geometry: { type: "Point", coordinates: [-104.9903, 39.7392] } },
+      mode: "drive",
+      route: { type: "LineString", coordinates: [[-104.9903, 39.7392], [-104.9903, 39.7392], [-106.2925, 39.2508]] },
+    },
+    egress: { route: { coordinates: [[-106.2925, 39.2508], [-104.9903, 39.7392], [-104.9903, 39.7392]] } },
+    window: { arrive: "2027-08-14T16:00:00Z", depart: "2027-08-16T18:00:00Z", time_zone: "America/Denver" },
+  });
+});
+
+// The tiny extract scripts/get-basemap.sh --test-fixture cut, served by
+// byte ranges as the api serves the real one.
+const FIXTURE = readFileSync(new URL("./fixtures/basemap.pmtiles", import.meta.url));
+
+async function withBasemap(page: Page): Promise<number[]> {
+  const asked: number[] = [];
+  await page.route("**/tiles/basemap.pmtiles", (route) => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers()["range"] ?? "");
+    if (range === null) return route.fulfill({ status: 200, body: FIXTURE });
+    const first = Number(range[1]);
+    const last = Math.min(range[2] ? Number(range[2]) : FIXTURE.length - 1, FIXTURE.length - 1);
+    asked.push(first);
+    return route.fulfill({
+      status: 206,
+      headers: { "Content-Range": `bytes ${first}-${last}/${FIXTURE.length}`, "Accept-Ranges": "bytes" },
+      body: FIXTURE.subarray(first, last + 1),
+    });
+  });
+  return asked;
+}
+
+for (const theme of THEMES) {
+  test(`the map draws the basemap by byte ranges, ${theme}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ colorScheme: theme });
+    await page.addInitScript(
+      ([run, token]) => localStorage.setItem("gonogo.runs", JSON.stringify({ [run as string]: token })),
+      [RUN, TOKEN],
+    );
+    // Routes added later win, so this replaces the 404 withRun would give.
+    const asked = await withBasemap(page);
+    await events(page, [stream(ASKED, WAITING)]);
+    const question = { ...QUESTION, draft: { ...QUESTION.draft, destination: [{ name: "Turquoise Lake" }] } };
+    await threads(page, [{ run: RUN, state: "waiting", asking: [question] }]);
+    await page.goto(`/#/runs/${RUN}`);
+    await typeAt(page, "destination", "39.2550, -106.2900");
+    // The header, the root directory, then tiles: more than the probe.
+    await expect.poll(() => asked.length, { timeout: 10000 }).toBeGreaterThan(2);
+    await expect(page.getByText(/base map is not available/)).toHaveCount(0);
+    // The destination's mark is drawn over the basemap.
+    await expect(page.locator("[data-drawn]")).toHaveAttribute("data-drawn", "1");
+    await expect(page.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+    const scan = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(scan.violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("the emergency guidance is on every page, with the numbers for an unknown place", async ({ page }) => {
   await page.goto("/#/accessibility");

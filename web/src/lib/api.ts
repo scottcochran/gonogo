@@ -17,8 +17,32 @@ export interface RunStatus {
   verdict?: string;
 }
 
+// What a run asks, or how it ended, from its checkpoints
+// (app/src/agents/runs/api.py).
+export interface Ended {
+  kind: "assessed" | "emergency" | "not-assessed" | "refused" | "withheld" | "failed";
+  refusals?: { rule: string; text: string; limit?: number; retry_at?: string }[];
+  // The graph sends {} when policy gave no guidance.
+  guidance?: { instructions?: { key: string; text: string }[]; numbers?: { service: string; number: string }[] };
+  reason?: string;
+}
+
+export interface Thread {
+  run: string;
+  state: State;
+  asking?: unknown[];
+  ended?: Ended;
+  briefing?: Record<string, unknown>;
+}
+
 export class Unreachable extends Error {
   override name = "Unreachable";
+}
+
+// The api answered, but not with what the app reads: another server is
+// answering in its place. Trying again will not help.
+export class Unexpected extends Error {
+  override name = "Unexpected";
 }
 
 export class Refused extends Error {
@@ -47,6 +71,13 @@ export class Api {
     return response;
   }
 
+  private async json<T>(response: Response): Promise<T> {
+    if (!(response.headers.get("Content-Type") ?? "").includes("application/json")) {
+      throw new Unexpected(`the api answered with ${response.headers.get("Content-Type") ?? "no type"}`);
+    }
+    return (await response.json()) as T;
+  }
+
   async start(request: string, session: string): Promise<Started> {
     const response = await this.call("/runs", {
       method: "POST",
@@ -54,6 +85,25 @@ export class Api {
       body: JSON.stringify({ request, session }),
     });
     return (await response.json()) as Started;
+  }
+
+  async thread(run: string, token: string): Promise<Thread> {
+    const response = await this.call(`/threads/${encodeURIComponent(run)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return this.json<Thread>(response);
+  }
+
+  async answer(run: string, token: string, answer: Record<string, unknown>): Promise<void> {
+    await this.call(`/threads/${encodeURIComponent(run)}/resume`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ answer }),
+    });
+  }
+
+  eventsUrl(run: string): string {
+    return `${this.base}/runs/${encodeURIComponent(run)}/events`;
   }
 
   async status(run: string, token: string): Promise<RunStatus> {

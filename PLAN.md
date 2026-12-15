@@ -40,8 +40,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | Plan | Contains | State | GitHub |
 | --- | --- | --- | --- |
 | 1 | Confirm the phase 11 ADRs; the export stage of admission | Merged | #39 |
-| 2 | The web app's frame: tokens, themes, layout, the Ask screen, the checks | In review | |
-| 3 | Progress and Confirm, with the map | Not started | |
+| 2 | The web app's frame: tokens, themes, layout, the Ask screen, the checks | Merged | #40 |
+| 3 | Progress and Confirm, with the map | In review | |
 | 4 | The briefing | Not started | |
 | 5 | Saved briefings and offline | Not started | |
 | 6 | The download pack | Not started | |

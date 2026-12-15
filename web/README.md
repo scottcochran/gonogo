@@ -10,8 +10,10 @@ Node is pinned in `.nvmrc` (24, the long-term release). Every package is pinned 
 nvm use
 npm ci
 npm run build            # dist/, which the api serves (app/README.md)
-npm run dev              # a development server on its own, with no api
+npm run dev              # a development server, at http://localhost:5173/
 ```
+
+The development server passes the api's paths (`/runs`, `/threads`, `/tiles`) to `python -m agents serve`, at `GONOGO_API` or `http://127.0.0.1:8000`. Start the api first (app/README.md). Without it, a run cannot be followed, and the app says so.
 
 Once, for the interface checks: `npx playwright install chromium webkit`.
 
@@ -22,6 +24,10 @@ Once, for the interface checks: `npx playwright install chromium webkit`.
 | `npm run build` | Builds `dist/` |
 | `npm run e2e` | The interface checks on the built app (Playwright with axe-core) |
 | `npm run policy -- <data.json>` | Writes `src/generated/policy.json` from a built policy bundle |
+| `node scripts/types.mjs ../app/schemas` | Writes `src/generated/plan.ts`, the plan's types, from its schema |
+| `scripts/map-assets.sh` | Fetches the map's fonts and sprites into `public/map/`, at a pinned commit, with their checksums. Run by hand, once |
+
+The unit tests check the plans the Confirm screen builds against `app/schemas`. Run outside the tree, set `GONOGO_SCHEMAS` to that directory.
 
 `scripts/check.sh` runs all of them on a copy outside the tree.
 
@@ -35,7 +41,9 @@ Once, for the interface checks: `npx playwright install chromium webkit`.
 | `src/lib/tokens.css` | The design tokens: every colour, size and space, each colour written once for both themes |
 | `src/lib/` | The api client, the session token, the theme, the routes, and what the app carries from policy |
 | `src/generated/` | Files written by scripts, never by hand |
+| `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api, the plan's marks and routes, and the crosshair for marking by keyboard |
 | `public/theme.js` | Applies a kept theme before the first paint |
+| `public/map/` | The map's fonts (Noto Sans, OFL) and sprites, from Protomaps' basemaps-assets; its README names the commit and licences |
 | `headers.json` | The headers every response carries, the api's and the preview server's alike |
 | `tests/` | The interface checks |
 
@@ -48,6 +56,10 @@ Once, for the interface checks: `npx playwright install chromium webkit`.
 **Components use tokens, never raw values.** A colour is written once in `tokens.css`, with `light-dark()`, and meets the contrast rules in both themes.
 
 **Every screen is checked.** A new screen joins the list in `tests/interface.spec.ts`, which scans it with axe-core for WCAG 2.2 AA in Chromium and WebKit, in both themes, at 320, 768 and 1280 pixels, and checks that nothing scrolls sideways and the browser reports no error. A scan finds only part of the problems; the manual checklist covers the rest.
+
+**The map is never the only way.** Every mark and route is also written in text beside the map, and every place can be typed as coordinates. Marking needs no drag: the user moves the map by keys, touch or mouse until the crosshair is over the place, and presses a button. The map itself is a separate chunk, loaded only when a run asks the user to mark the plan. It asks this origin for everything: tiles, fonts and sprites ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
+
+**A run is followed, not polled.** The screen reads the run's events as they arrive (`src/lib/events.ts`; `EventSource` cannot send the token). When the stream ends the run is waiting or has ended, and the thread says which. A plan question opens Confirm; the answer resumes the run, and following picks up after the last event seen.
 
 **The address names the screen.** Routes are written after `#`, so any path the api serves opens the app, and a saved copy needs no server. When the screen changes, focus moves to its heading and the page title names it.
 

@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from agents.runs.api import Runs, create
-from agents.runs.serve import ROOT
+from agents.runs.serve import ROOT, basemap
 from agents.runs.web import FOREVER, headers
 from support import run
 
@@ -89,3 +89,41 @@ def test_headers_must_be_names_and_values(tmp_path: Path) -> None:
     (tmp_path / "headers.json").write_text('{"X-Count": 3}', encoding="utf-8")
     with pytest.raises(ValueError, match="header names"):
         headers(tmp_path)
+
+
+def test_the_basemap_is_served_a_range_at_a_time(tmp_path: Path) -> None:
+    tiles = tmp_path / "basemap.pmtiles"
+    tiles.write_bytes(bytes(range(256)) * 4)
+    api = create(cast(Runs, object()), None, tiles)
+
+    async def asking() -> list[httpx.Response]:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api), base_url="http://gonogo") as http:
+            return [
+                await http.get("/tiles/basemap.pmtiles", headers={"Range": "bytes=0-126"}),
+                await http.get("/tiles/basemap.pmtiles", headers={"Range": "bytes=1000-1023"}),
+            ]
+
+    first, last = run(asking())
+    assert first.status_code == 206
+    assert first.content == bytes(range(127))
+    assert first.headers["Content-Range"] == "bytes 0-126/1024"
+    assert last.content == bytes(range(232, 256))
+
+
+def test_with_no_basemap_the_route_says_where_to_get_one() -> None:
+    api = create(cast(Runs, object()), None, None)
+
+    async def asking() -> httpx.Response:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api), base_url="http://gonogo") as http:
+            return await http.get("/tiles/basemap.pmtiles")
+
+    missing = run(asking())
+    assert missing.status_code == 404
+    assert "get-basemap.sh" in missing.json()["detail"]
+
+
+def test_the_basemap_must_be_outside_the_repository(tmp_path: Path) -> None:
+    assert basemap({"GONOGO_BASEMAP": str(tmp_path / "b.pmtiles")}) == (tmp_path / "b.pmtiles").resolve()
+    assert basemap({}) is None
+    with pytest.raises(SystemExit, match="outside the repository"):
+        basemap({"GONOGO_BASEMAP": str(ROOT / "web" / "tests" / "fixtures" / "basemap.pmtiles")})
