@@ -8,7 +8,9 @@ memory, standing in for the run-events topic and Postgres. Policy is the
 pinned OPA, started here on the built bundle and checked for its digest and
 contract version before anything is served (ADR 0026, 0027). The graph's
 checkpoints are kept in SQLite, so a run waiting for its plan survives a
-restart; its events and token do not, since they are in memory.
+restart; its events and token do not, since they are in memory. Runs older
+than the retention period policy gives are deleted at start and then every
+hour (ADR 0046).
 
 It reads:
 
@@ -43,12 +45,13 @@ from agents.graph.build import graph
 from agents.graph.services import About, Adapters, Documents, Services, fetcher, sources_client
 from agents.models.claude import from_environment
 from agents.models.roles import Shapes
-from agents.policy.client import CONTRACT, Policy
+from agents.policy.client import CONTRACT, Policy, Unavailable
 from agents.policy.local import LocalOPA
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import Events
 from agents.runs.readmodel import ReadModel
+from agents.runs.retention import keep_sweeping
 from agents.runs.worker import Request, Worker
 from agents.sources.clock import utc_now
 from agents.sources.outlines import Outlines, load_outlines
@@ -106,6 +109,10 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         )
         policy = await stack.enter_async_context(Policy(opa.address, ROOT / "policy" / "schemas" / "decisions"))
         await policy.check(digest)
+        try:
+            days = await policy.retention()
+        except Unavailable as error:
+            raise SystemExit(f"policy gives no retention period: {error}") from error
         client = await stack.enter_async_context(sources_client(environment, ROOT / "app" / "tests" / "recordings"))
         saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(store)))
         documents = Documents(schemas)
@@ -123,12 +130,15 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         read_model = ReadModel()
         counts = Counts(utc_now)
         worker = Worker(app, services, Events(documents, CLOUD, "worker", utc_now), read_model.add, counts)
-        api = create(Runs(app, queue, read_model, Tokens(), counts, CLOUD), ROOT / "web", basemap(environment))
+        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD)
+        api = create(runs, ROOT / "web", basemap(environment))
         working = asyncio.create_task(worker.serve(queue))
+        sweeping = asyncio.create_task(keep_sweeping(runs, days, utc_now))
         try:
             await uvicorn.Server(uvicorn.Config(api, host=host, port=port, access_log=False)).serve()
         finally:
             working.cancel()
+            sweeping.cancel()
 
 
 def main(arguments: list[str] | None = None) -> None:

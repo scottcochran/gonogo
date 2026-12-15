@@ -24,6 +24,9 @@ export const unknownPlaceNumbers: readonly EmergencyNumber[] = carried.numbers.u
 
 export const maxRequestBytes: number = carried.request.max_bytes;
 
+// How many days the service keeps a plan and its briefing (ADR 0046).
+export const retentionDays: number = carried.retention.days;
+
 export function bytes(text: string): number {
   return new TextEncoder().encode(text).length;
 }

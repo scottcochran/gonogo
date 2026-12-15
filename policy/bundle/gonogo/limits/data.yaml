@@ -38,6 +38,10 @@
 #                                 its size (ADR 0037)
 #   summary.regenerations         times a summary that failed its checks is
 #                                 written again. ADR 0028 says once
+#   retention.days                days a run's plan, checkpoints, events and
+#                                 briefing are kept after the run started,
+#                                 then deleted (ADR 0039, 0046). The app reads
+#                                 it at start and the web app says it
 request:
   max_bytes: 4000
   max_audio_seconds: 60
@@ -59,3 +63,5 @@ export:
   max_tiles: 2000
 summary:
   regenerations: 1
+retention:
+  days: 7

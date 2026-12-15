@@ -20,6 +20,7 @@ expected_limits := {
 	"export/max_zoom": 15,
 	"export/max_tiles": 2000,
 	"summary/regenerations": 1,
+	"retention/days": 7,
 }
 
 actual_limits[sprintf("%s/%s", [part, key])] := value if {

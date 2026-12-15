@@ -202,6 +202,8 @@ Then open `http://127.0.0.1:8000/`. The web app is served from `web/dist` with t
 
 It starts the pinned OPA on the built bundle and checks its digest and contract before serving. It reaches Claude as `MODEL_PROVIDER` says, and asks the sources from the recordings unless `SOURCES_LIVE=1` ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). It listens on `127.0.0.1:8000`. The graph's checkpoints are kept in SQLite at `GONOGO_CHECKPOINTS`, by default `~/.local/state/gonogo/checkpoints.sqlite`, never inside the repository. Events, tokens and counts are in memory and go with the process.
 
+**A run is deleted when it is older than the retention period** ([0046](../docs/adr/0046-briefings-are-kept-seven-days.md)). The period, `limits.retention.days`, is read from policy at start; the process will not serve without it. `runs/retention.py` dates each run by its id, a UUID version 7, and deletes every run older than the period as `DELETE /runs/{id}` does. It sweeps at start and then every hour, and writes only a count to its log.
+
 The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `scripts/get-basemap.sh`, kept outside the repository. Without it the map draws the plan on a plain background ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
 
 | Route | Does |
@@ -223,7 +225,7 @@ The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `sc
 
 **Nothing is logged that names a person.** Uvicorn's access log, which writes each client's address, is off. FastAPI's own telemetry is off; observability comes with phase 6 ([0014](../docs/adr/0014-observability-baseline.md)).
 
-**The tests** (`tests/test_runs.py`) drive the api over HTTP with the worker beside it: a run to its interrupt, answered, and on to its briefing; every event checked against its schema and for words of the request and the plan; a refusal; a fault; the token; the session; deletion; the counts; and a request delivered twice.
+**The tests** (`tests/test_runs.py`) drive the api over HTTP with the worker beside it: a run to its interrupt, answered, and on to its briefing; every event checked against its schema and for words of the request and the plan; a refusal; a fault; the token; the session; deletion; a run kept for the retention period and swept after it; the counts; and a request delivered twice.
 
 ## Working on the code
 

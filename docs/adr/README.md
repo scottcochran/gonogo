@@ -42,20 +42,21 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0036](0036-maps-maplibre-and-pmtiles.md) | Maps: MapLibre with OpenStreetMap PMTiles | Accepted |
 | [0037](0037-downloads-and-offline-pack.md) | Downloads and the offline pack | Accepted |
 | [0038](0038-accessible-themed-responsive-interface.md) | Interface standard: WCAG 2.2 AA, light and dark themes, responsive layout | Accepted |
-| [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Accepted |
+| [0039](0039-privacy-and-retention.md) | Privacy and retention: plans stay in the home cloud | Accepted; retention period settled by 0046 |
 | [0040](0040-evaluation-scenarios-and-policy-tests.md) | Evaluation: policy tests, recorded scenarios and interface checks | Accepted |
 | [0041](0041-licence-apache-2-and-cc-by-4.md) | Licence: Apache-2.0 for code, CC BY 4.0 for documentation | Accepted |
 | [0042](0042-the-project-is-named-gonogo.md) | The project is named gonogo | Accepted |
 | [0043](0043-weather-zone-outlines-kept-in-the-repository.md) | Weather zone outlines kept in the repository | Accepted |
 | [0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md) | Build the app locally before the rest of the sources | Accepted; sources on a local run narrowed by 0045 |
 | [0045](0045-a-local-run-may-ask-the-live-sources.md) | A local run may ask the live sources | Accepted |
+| [0046](0046-briefings-are-kept-seven-days.md) | Plans and briefings are kept seven days | Accepted |
 
 ## How the decisions fit together
 
 - **Platform.** 0002, 0003 and 0015 decide where things run.
 - **Data plane.** 0004 to 0008: Kafka in each cloud, which topics cross clouds, how they cross, over what network, and in what format.
 - **Application.** 0009 to 0011: the app, its state and its model.
-- **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation.
+- **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation. 0046 sets how long a plan and its briefing are kept.
 - **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).
 - **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.

@@ -29,6 +29,7 @@ from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import COMPLETED, FAILED, INTERRUPTED, STARTED, STEP, Events, Unsendable
 from agents.runs.readmodel import ReadModel
+from agents.runs.retention import made, sweep
 from agents.runs.serve import ROOT, checkpoints
 from agents.runs.worker import BEGIN, Request, Worker
 from agents.sources.outlines import Outlines
@@ -265,6 +266,33 @@ def test_a_deleted_run_is_gone_with_its_checkpoints(setting: Setting) -> None:
         return deleted.status_code, after.status_code, snapshot.values
 
     assert setting.run(work) == (204, 404, {})
+
+
+def test_a_run_is_kept_for_the_period_and_then_swept(setting: Setting) -> None:
+    async def work(app: App) -> tuple[int, int, int, Any]:
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        started = made(thread)
+        assert started is not None
+        early = await sweep(app.runs, 7, started + datetime.timedelta(days=7) - datetime.timedelta(minutes=1))
+        kept = (await app.http.get(f"/runs/{thread}", headers=held)).status_code
+        late = await sweep(app.runs, 7, started + datetime.timedelta(days=7, minutes=1))
+        snapshot = await app.graph.aget_state({"configurable": {"thread_id": thread}})
+        return early, kept, late, snapshot.values
+
+    assert setting.run(work) == (0, 200, 1, {})
+
+
+def test_a_run_s_time_is_read_from_its_id() -> None:
+    thread = thread_id("local")
+    when = made(thread)
+    assert when is not None
+    assert abs(when - datetime.datetime.now(datetime.UTC)) < datetime.timedelta(seconds=5)
+    assert made("local-0189b9f8-7c6e-7d1e-9b1a-2f3c4d5e6f70") == datetime.datetime(
+        2023, 8, 3, 5, 56, 57, 70000, tzinfo=datetime.UTC
+    )
+    for odd in ["local", "local-not-a-uuid", "local-6ba7b810-9dad-11d1-80b4-00c04fd430c8"]:
+        assert made(odd) is None
 
 
 def test_a_request_needs_a_session_that_names_no_one(setting: Setting) -> None:

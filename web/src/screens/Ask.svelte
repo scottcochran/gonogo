@@ -9,7 +9,7 @@
   import EmergencyGuidance from "../components/EmergencyGuidance.svelte";
   import { Api, keep, Refused, type Started } from "../lib/api";
   import { CLOUDS, current, next, WHERE, type Cloud } from "../lib/clouds";
-  import { bytes, maxRequestBytes } from "../lib/policy";
+  import { bytes, maxRequestBytes, retentionDays } from "../lib/policy";
   import { href } from "../lib/routes";
   import { session } from "../lib/session";
 
@@ -70,6 +70,11 @@
 <p>
   Describe where you are going, how you will get there and back, and when. The app checks the plan against official
   sources and says what they report.
+</p>
+
+<p id="kept">
+  The service keeps your plan and its briefing for {retentionDays} days after you ask, then deletes them. You can delete them
+  sooner from the briefing, or save the briefing on this device.
 </p>
 
 <form onsubmit={submit} novalidate bind:this={form}>

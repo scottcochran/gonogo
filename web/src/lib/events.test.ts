@@ -1,6 +1,6 @@
 // events.test.ts: the stream of a run's events, parsed as the api frames it.
 import { describe, expect, it } from "vitest";
-import { Unexpected } from "./api";
+import { Refused, Unexpected } from "./api";
 import { follow, Parser, STEP, type RunEvent } from "./events";
 
 function event(id: string, step: string): RunEvent {
@@ -54,12 +54,12 @@ describe("follow", () => {
     expect(last).toBe("z");
   });
 
-  it("fails on a refused stream", async () => {
-    await expect(
-      follow("http://app.test/e", "t".repeat(32), undefined, () => undefined, {
-        send: async () => new Response("", { status: 404 }),
-      }),
-    ).rejects.toThrow("404");
+  it("fails on a refused stream with the status, so a deleted run is not followed forever", async () => {
+    const refused = await follow("http://app.test/e", "t".repeat(32), undefined, () => undefined, {
+      send: async () => new Response("", { status: 404 }),
+    }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(Refused);
+    expect((refused as Refused).status).toBe(404);
   });
 
   it("stops when a page answers in place of the event stream", async () => {

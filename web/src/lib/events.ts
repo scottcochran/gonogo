@@ -2,7 +2,7 @@
 // The browser's EventSource cannot send the run's token, so the stream is
 // read with fetch and parsed here. The api ends the stream when the run waits
 // or ends; Last-Event-ID resumes after the last event seen.
-import { Unexpected } from "./api";
+import { Refused, Unexpected } from "./api";
 
 export const STARTED = "agent.run.started.v1";
 export const STEP = "agent.run.step-completed.v1";
@@ -65,7 +65,10 @@ export async function follow(
   const init: RequestInit = { headers };
   if (options.signal !== undefined) init.signal = options.signal;
   const response = await send(url, init);
-  if (!response.ok || response.body === null) throw new Error(`the events could not be read: ${response.status}`);
+  // A run the service no longer holds answers 404, which the caller must
+  // not take for a dropped connection (ADR 0046).
+  if (!response.ok) throw new Refused(response.status);
+  if (response.body === null) throw new Error("the events could not be read");
   // Anything but an event stream is another server answering in the api's place.
   if (!(response.headers.get("Content-Type") ?? "").includes("text/event-stream")) {
     throw new Unexpected(`the events came as ${response.headers.get("Content-Type") ?? "no type"}`);

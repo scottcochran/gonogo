@@ -129,6 +129,29 @@ def test_the_digest_and_contract_are_checked(
         check(opa.address, decision_schemas, opa.digest)
 
 
+def test_the_retention_period_is_read_from_policy(opa: RunningOPA, decision_schemas: Path, repository: Path) -> None:
+    limits = yaml.safe_load((repository / "policy/bundle/gonogo/limits/data.yaml").read_text(encoding="utf-8"))
+
+    async def work() -> int:
+        async with Policy(opa.address, decision_schemas) as policy:
+            return await policy.retention()
+
+    assert run(work()) == limits["retention"]["days"]
+
+
+@pytest.mark.parametrize("answer", [0, -1, 7.5, "7", True, None])
+def test_a_retention_period_that_is_not_whole_days_is_refused(decision_schemas: Path, answer: Any) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"result": answer, "decision_id": "d"})
+
+    async def work() -> int:
+        async with Policy("http://127.0.0.1:1", decision_schemas, transport=httpx.MockTransport(handler)) as policy:
+            return await policy.retention()
+
+    with pytest.raises(Unavailable, match="retention period"):
+        run(work())
+
+
 def test_nothing_can_change_the_policy(opa: RunningOPA) -> None:
     assert httpx.put(f"{opa.address}/v1/policies/x", content=b"package x").status_code == 401
     assert httpx.put(f"{opa.address}/v1/data/gonogo/limits", json={}).status_code == 401
