@@ -1,6 +1,6 @@
 // api.test.ts: what the web app sends the api, and how it reads the answers.
 import { describe, expect, it } from "vitest";
-import { Api, keep, Refused, tokenFor, Unreachable } from "./api";
+import { Api, keep, Refused, tokenFor, Unexpected, Unreachable } from "./api";
 
 const RUN = "local-019c1a2b-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 
@@ -30,6 +30,15 @@ describe("api", () => {
     expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
   });
 
+  it("answers what the run asks, with its token", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(202, { run: RUN }, seen));
+    await api.answer(RUN, "t".repeat(32), { plan: { profile: "travel" } });
+    expect(new URL(seen[0]?.url ?? "").pathname).toBe(`/threads/${RUN}/resume`);
+    expect(await seen[0]?.json()).toEqual({ answer: { plan: { profile: "travel" } } });
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
   it("says when the api refused", async () => {
     const api = new Api("", answering(404, { detail: "no such run" }));
     await expect(api.status(RUN, "t".repeat(32))).rejects.toBeInstanceOf(Refused);
@@ -48,6 +57,11 @@ describe("api", () => {
     keep(storage, { run: RUN, token: "t".repeat(32) });
     expect(tokenFor(storage, RUN)).toBe("t".repeat(32));
     expect(tokenFor(storage, "local-other")).toBeUndefined();
+  });
+
+  it("says when a page answers in place of the api", async () => {
+    const api = new Api("", async () => new Response("<!doctype html>", { headers: { "Content-Type": "text/html" } }));
+    await expect(api.thread(RUN, "t".repeat(32))).rejects.toBeInstanceOf(Unexpected);
   });
 
   it("treats a damaged store as empty", () => {

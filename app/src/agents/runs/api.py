@@ -6,6 +6,7 @@
   GET    /threads/{id}          what it is asking, or the briefing it made
   POST   /threads/{id}/resume   answer what it asked
   DELETE /runs/{id}             forget the run, its events and its checkpoints
+  GET    /tiles/basemap.pmtiles the map's basemap, in byte ranges, when one is set
   GET    /                      the web app, when web/dist is built (web.py)
 
 Every run route but the first needs the run's token, as `Authorization: Bearer
@@ -32,7 +33,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
@@ -119,9 +120,9 @@ class Runs:
         self.counts.ended(thread)
 
 
-def create(runs: Runs, web: Path | None = None) -> FastAPI:
-    """The api, over these runs, and the web app built in web/ when one is
-    given (ADR 0032)."""
+def create(runs: Runs, web: Path | None = None, basemap: Path | None = None) -> FastAPI:
+    """The api, over these runs; the web app built in web/ when one is
+    given (ADR 0032); and the basemap file when one is given (ADR 0036)."""
     api = FastAPI(
         title="gonogo",
         docs_url=None,
@@ -179,6 +180,15 @@ def create(runs: Runs, web: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail="the run is still going")
         await runs.delete(run)
         return Response(status_code=204)
+
+    @api.get("/tiles/basemap.pmtiles")
+    async def read_basemap() -> FileResponse:
+        # The stand-in for the tile bucket on one machine (ADR 0036, 0044). The
+        # map reads the file a range at a time; Starlette answers a Range
+        # header with the bytes asked for.
+        if basemap is None or not basemap.is_file():
+            raise HTTPException(status_code=404, detail="no basemap is set: see scripts/get-basemap.sh")
+        return FileResponse(basemap, media_type="application/vnd.pmtiles")
 
     if web is not None and not serve_web(api, web):
         sys.stderr.write(f"{web / 'dist'} is not built: run `npm run build` in web/ to serve the app\n")

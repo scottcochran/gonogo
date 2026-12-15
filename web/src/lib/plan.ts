@@ -1,0 +1,171 @@
+// plan.ts: the plan the user confirms (ADR 0017, 0044). The run asks for it
+// at an interrupt, with the draft intake made, the parts it lacks, and what
+// was wrong with the last answer. On one machine there is no router: the
+// user marks each place and the points a route passes through, and a route
+// runs from the start through those points to the destination.
+import type { Leg, Plan, Position } from "../generated/plan";
+import { toLocal, toUtc } from "./time";
+
+export type Profile = Plan["profile"];
+export type Mode = Leg["mode"];
+
+export const PROFILES: Record<Profile, string> = {
+  travel: "Travel",
+  camping: "Camping",
+  event: "An event",
+  mission: "A mission",
+  "emergency-response": "Emergency response",
+};
+
+export const MODES: Record<Mode, string> = { drive: "Driving", cycle: "Cycling", walk: "Walking" };
+
+// What the run asks (app/src/agents/graph/plan.py).
+export interface Question {
+  ask: "plan";
+  draft: Partial<Plan>;
+  missing: string[];
+  problem?: string;
+}
+
+const PARTS: Record<string, string> = {
+  profile: "what kind of plan this is",
+  destination: "where you are going",
+  "destination.location": "where the destination is on the map",
+  "ingress.place": "where you start",
+  "ingress.location": "where you start, on the map",
+  "ingress.mode": "how you travel there",
+  "ingress.route": "the way there",
+  "egress.place": "where you go afterwards",
+  "egress.location": "where you go afterwards, on the map",
+  "egress.mode": "how you travel back",
+  "egress.route": "the way back",
+  "window.arrive": "when you arrive",
+  "window.depart": "when you leave",
+  "window.time_zone": "the destination's time zone",
+};
+
+export function described(missing: readonly string[]): string[] {
+  return missing.map((part) => PARTS[part] ?? part);
+}
+
+export interface Mark {
+  name: string;
+  at?: Position;
+}
+
+export interface Form {
+  profile?: Profile;
+  destination: Mark;
+  start: Mark;
+  modeThere: Mode;
+  pointsThere: Position[];
+  sameWayBack: boolean;
+  end: Mark;
+  modeBack: Mode;
+  pointsBack: Position[];
+  arrive: string;
+  depart: string;
+  zone: string;
+}
+
+function point(place: { geometry?: { type: string; coordinates: unknown } } | undefined): Position | undefined {
+  const geometry = place?.geometry;
+  if (geometry?.type !== "Point" || !Array.isArray(geometry.coordinates)) return undefined;
+  const [lon, lat] = geometry.coordinates as unknown[];
+  return typeof lon === "number" && typeof lat === "number" ? [lon, lat] : undefined;
+}
+
+function mark(place: { name?: string; geometry?: { type: string; coordinates: unknown } } | undefined): Mark {
+  const at = point(place);
+  return at === undefined ? { name: place?.name ?? "" } : { name: place?.name ?? "", at };
+}
+
+// The form as the draft fills it. The way back starts as the way in
+// reversed, as the run's draft does.
+export function fromDraft(draft: Partial<Plan>, zone: string): Form {
+  const window = draft.window;
+  const timeZone = window?.time_zone ?? zone;
+  const form: Form = {
+    destination: mark(draft.destination?.[0]),
+    start: mark(draft.ingress?.place),
+    modeThere: draft.ingress?.mode ?? "drive",
+    pointsThere: [],
+    sameWayBack: true,
+    end: mark(draft.egress?.place ?? draft.ingress?.place),
+    modeBack: draft.egress?.mode ?? draft.ingress?.mode ?? "drive",
+    pointsBack: [],
+    arrive: window?.arrive ? toLocal(window.arrive, timeZone) : "",
+    depart: window?.depart ? toLocal(window.depart, timeZone) : "",
+    zone: timeZone,
+  };
+  if (draft.profile !== undefined) form.profile = draft.profile;
+  return form;
+}
+
+function place(each: Mark, at: Position): Plan["destination"][number] {
+  const name = each.name.trim();
+  return name === "" ? { geometry: { type: "Point", coordinates: at } } : { name, geometry: { type: "Point", coordinates: at } };
+}
+
+// The confirmed plan, or what is still wrong with the form, in plain words.
+export function toPlan(form: Form): { plan: Plan } | { problems: string[] } {
+  const problems: string[] = [];
+  const end = form.sameWayBack ? form.start : form.end;
+  if (form.profile === undefined) problems.push("Choose what kind of plan this is.");
+  if (form.destination.at === undefined) problems.push("Mark the destination on the map.");
+  if (form.start.at === undefined) problems.push("Mark where you start on the map.");
+  if (!form.sameWayBack && form.end.at === undefined) problems.push("Mark where you go afterwards on the map.");
+  const arrive = toUtc(form.arrive, form.zone);
+  const depart = toUtc(form.depart, form.zone);
+  if (arrive === undefined) problems.push("Give the date and time you arrive.");
+  if (depart === undefined) problems.push("Give the date and time you leave.");
+  if (arrive !== undefined && depart !== undefined && depart <= arrive) {
+    problems.push("The time you leave must be after the time you arrive.");
+  }
+  if (
+    problems.length > 0 ||
+    form.profile === undefined ||
+    form.destination.at === undefined ||
+    form.start.at === undefined ||
+    end.at === undefined ||
+    arrive === undefined ||
+    depart === undefined
+  ) {
+    return { problems };
+  }
+  const there = [form.start.at, ...form.pointsThere, form.destination.at];
+  const back = form.sameWayBack
+    ? [...there].reverse()
+    : [form.destination.at, ...form.pointsBack, end.at];
+  const [a, b, ...rest] = there;
+  const [c, d, ...others] = back;
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return { problems: ["Mark the route."] };
+  return {
+    plan: {
+      profile: form.profile,
+      destination: [place(form.destination, form.destination.at)],
+      ingress: { place: place(form.start, form.start.at), mode: form.modeThere, route: { type: "LineString", coordinates: [a, b, ...rest] } },
+      egress: {
+        place: place(end, end.at),
+        mode: form.sameWayBack ? form.modeThere : form.modeBack,
+        route: { type: "LineString", coordinates: [c, d, ...others] },
+      },
+      window: { arrive, depart, time_zone: form.zone },
+    },
+  };
+}
+
+// "39.2508, -106.2925" as typed, latitude first as people say it.
+export function typed(text: string): Position | undefined {
+  const match = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text);
+  if (match === null) return undefined;
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return undefined;
+  return [lon, lat];
+}
+
+export function written(at: Position): string {
+  const [lon, lat] = at;
+  return `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+}
