@@ -43,7 +43,9 @@
 # their pinned versions by scripts/get-policy-tools.sh. The Python packages of
 # the schema check and the registry build are pinned in the .lock file beside
 # each script, and the app's in app/uv.lock. uv fetches the app's Python when
-# it is not installed. The web step needs Node at the version in web/.nvmrc,
+# it is not installed. The App step makes the download pack's PDF, which needs
+# pango (brew install pango; on Debian and Ubuntu, the packages
+# .github/workflows/check.yml installs). The web step needs Node at the version in web/.nvmrc,
 # switched to through nvm when it is installed, and Playwright's Chromium and
 # WebKit (npx playwright install chromium webkit, once). Written for bash 3.2,
 # the version macOS ships.

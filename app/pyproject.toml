@@ -54,11 +54,20 @@ dependencies = [
     "langgraph-checkpoint-sqlite==3.2.0",
     "fastapi==0.168.0",
     "uvicorn==0.56.0",
+    # Renders the download pack's briefing as a tagged PDF, PDF/UA-1, from
+    # HTML and CSS (ADR 0037). It needs pango on the machine.
+    "weasyprint==70.0",
+    # Reads the basemap and writes the pack's map extract, the tiles that
+    # touch the envelope, as one PMTiles file (ADR 0036, 0037).
+    "pmtiles==3.8.2",
 ]
 
 [dependency-groups]
 dev = [
     "mypy==2.4.1",
+    # Reads a pack's PDF in the tests: its tags, language, title and
+    # structure (ADR 0037).
+    "pikepdf==10.18.4",
     "pytest==9.2.0",
     "ruff==0.17.7",
     "types-defusedxml==0.7.0.20260504",
@@ -108,6 +117,13 @@ strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 files = ["src", "tests"]
+untyped_calls_exclude = ["pmtiles"]
+
+# Two packages that carry no types: what the pack's PDF and map extract are
+# made with (ADR 0037). The modules that use them give what comes back a type.
+[[tool.mypy.overrides]]
+module = ["weasyprint.*", "pmtiles.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

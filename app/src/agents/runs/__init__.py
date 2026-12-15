@@ -5,6 +5,9 @@
   readmodel.py  the events of every run, as the api reads them
   access.py     run tokens, and the counts admission is given
   worker.py     takes run requests from the queue and runs the graph
+  packs.py      the download packs asked for, and where they are kept
+  exporter.py   builds the packs
+  retention.py  deletes runs older than the retention period
   api.py        the HTTP interface: runs, their events, their threads
   serve.py      the whole app on one machine: python -m agents serve
 

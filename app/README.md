@@ -13,6 +13,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
+| `src/agents/pack/` | Makes a briefing's download pack: the PDF, the routes, the map extract and the read-me, in one zip. Described below | Phase 11 |
 | `src/agents/runs/` | The api and the worker around the graph, in one process on this machine, and the run events. Described below | Phase 9 |
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
@@ -204,6 +205,8 @@ It starts the pinned OPA on the built bundle and checks its digest and contract 
 
 **A run is deleted when it is older than the retention period** ([0046](../docs/adr/0046-briefings-are-kept-seven-days.md)). The period, `limits.retention.days`, is read from policy at start; the process will not serve without it. `runs/retention.py` dates each run by its id, a UUID version 7, and deletes every run older than the period as `DELETE /runs/{id}` does. It sweeps at start and then every hour, and writes only a count to its log.
 
+**Pango must be installed,** for the download pack's PDF: `brew install pango` on a Mac; on Debian and Ubuntu, the packages [`check.yml`](../.github/workflows/check.yml) installs. Without it the app runs and a pack fails.
+
 The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `scripts/get-basemap.sh`, kept outside the repository. Without it the map draws the plan on a plain background ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
 
 | Route | Does |
@@ -213,19 +216,52 @@ The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `sc
 | `GET /runs/{id}/events` | Its events as server-sent events, until it waits or ends. `Last-Event-ID` resumes after an event |
 | `GET /threads/{id}` | What it is asking, or how it ended and its briefing, from its checkpoints |
 | `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
-| `DELETE /runs/{id}` | Forgets the run: its checkpoints, its events and its token ([0039](../docs/adr/0039-privacy-and-retention.md)) |
+| `POST /runs/{id}/pack` | `{"session": "..."}`. Asks for the briefing's download pack, described below. 409 when the run has no briefing |
+| `GET /runs/{id}/pack` | Whether the pack is `none`, `building`, `ready`, `refused` or `failed`. When ready: its size in bytes, its name, whether it has a map, and the sources left out. When refused: policy's reasons and when to try again |
+| `GET /runs/{id}/pack.zip` | The pack, when it is ready. No cache may keep it |
+| `DELETE /runs/{id}` | Forgets the run: its checkpoints, its events, its download pack and its token ([0039](../docs/adr/0039-privacy-and-retention.md)) |
 | `GET /tiles/basemap.pmtiles` | Byte ranges of the basemap at `GONOGO_BASEMAP`, standing in for the bucket the clouds will serve it from. 404 when none is set |
 | `GET /` | The web app, when `web/dist` is built |
 
 **A run belongs to whoever holds its token** ([0034](../docs/adr/0034-anonymous-sessions-quotas-and-abuse-controls.md)), sent as `Authorization: Bearer <token>`. A wrong token and a run that does not exist get the same 404. The session is the web app's own random string. It names no one and is used only to count.
 
-**The api counts and admission decides.** Briefings per session and per address in the last hour and day, runs in progress per session, and the cloud's tokens today are handed in with the request. An address is kept only as a hash keyed for this process, for a day.
+**The api counts and admission decides.** Briefings per session and per address in the last hour and day, runs in progress per session, download packs per session in the last day, and the cloud's tokens today are handed in with the request. An address is kept only as a hash keyed for this process, for a day.
 
 **Events say what happened, never what was asked.** Started, each stage that finished, interrupted, completed or failed: the stage, the time, the tokens, the roles asked, the verdict class, the profile, the policy digest and the ids of the sources asked. Each is checked against its schema before it is sent ([`schemas/events/`](schemas/README.md)). A fault in the app ends the run as failed; its error goes to this process's log with the thread and the stage, never the state.
 
 **Nothing is logged that names a person.** Uvicorn's access log, which writes each client's address, is off. FastAPI's own telemetry is off; observability comes with phase 6 ([0014](../docs/adr/0014-observability-baseline.md)).
 
-**The tests** (`tests/test_runs.py`) drive the api over HTTP with the worker beside it: a run to its interrupt, answered, and on to its briefing; every event checked against its schema and for words of the request and the plan; a refusal; a fault; the token; the session; deletion; a run kept for the retention period and swept after it; the counts; and a request delivered twice.
+**The tests** (`tests/test_runs.py`) drive the api over HTTP with the worker beside it: a run to its interrupt, answered, and on to its briefing; every event checked against its schema and for words of the request and the plan; a refusal; a fault; the token; the session; deletion; a run kept for the retention period and swept after it; the counts; a request delivered twice; and the download pack: made, asked for twice, refused past the day's limit, failed, and deleted or swept with its run.
+
+## The download pack
+
+One zip for one briefing, complete in itself ([0037](../docs/adr/0037-downloads-and-offline-pack.md)). `pack/` makes it from the stored briefing alone: nothing is assessed again, and no model or source is asked.
+
+| File | Holds | Made by |
+| --- | --- | --- |
+| `READ-ME.txt` | What the pack holds, when it stops being reliable, what was left out, and the credits | `pack/build.py` |
+| `briefing.pdf` | The briefing as PDF/UA-1, tagged for screen readers. The emergency plan is on a page of its own. The map is a drawing of the briefing's layers, with no basemap | `pack/document.py`, `pack/drawing.py` |
+| `briefing.json` | The pack's copy of the briefing, which meets `briefing.v1` | `pack/withheld.py` |
+| `routes.gpx`, `routes.geojson` | The routes and points. The GeoJSON holds the areas too | `pack/routes.py` |
+| `map.pmtiles` | The basemap over the area assessed, when there is one | `pack/extract.py` |
+
+**Every file says to check again,** with the time the briefing was made, the time it stops being reliable and the policy digest (`pack/stamp.py`). In the PDF that is on every page.
+
+**A source whose terms do not allow its results to be passed on is left out.** So is one whose terms nobody has read ([0021](../docs/adr/0021-source-registry.md)). Its findings, emergency points and coverage gaps are taken out of every file. The PDF's first page and the read-me name the source, say how much was left out, and link to where to check. The verdict stays, and still counts them.
+
+**The summary goes when anything is left out.** It tells the findings again in its own words, so it would pass the results on. A notice in its place says why. The notice's words are in `pack/words.py` and are provisional: policy's own notice for a missing summary gives another reason.
+
+**The words are the web app's.** `pack/words.py` holds the same words as `web/src/lib/briefing.ts`, and a test fails if they differ.
+
+**The exporter builds it** (`runs/exporter.py`), one at a time, in a thread. It asks admission at the `export` stage, which refuses or says how much map the pack may hold. The extract goes to the highest zoom that keeps within that count of tiles. With no decision there is no pack. A pack is counted when it is asked for, and taken back out of the count when policy refuses it.
+
+**A pack is kept in `GONOGO_DOWNLOADS`** (`runs/packs.py`), by default `~/.local/state/gonogo/downloads`, never inside the repository, readable by its owner only. It goes when its run is deleted or swept ([0046](../docs/adr/0046-briefings-are-kept-seven-days.md)).
+
+**The tests** (`tests/test_pack.py`) make packs from the briefing schema's examples and read them back: the PDF's tags, language, title and structure, the GPX, the GeoJSON, the extract, and that nothing left out is told anywhere. Before a release, veraPDF checks the whole PDF/UA-1 profile by hand:
+
+```sh
+docker run --rm --network none -v "$PWD:/data:ro" verapdf/cli --flavour ua1 /data/briefing.pdf
+```
 
 ## Working on the code
 

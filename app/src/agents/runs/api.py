@@ -5,7 +5,10 @@
   GET    /runs/{id}/events      its events as they arrive (server-sent events)
   GET    /threads/{id}          what it is asking, or the briefing it made
   POST   /threads/{id}/resume   answer what it asked
-  DELETE /runs/{id}             forget the run, its events and its checkpoints
+  POST   /runs/{id}/pack        ask for the briefing's download pack
+  GET    /runs/{id}/pack        whether the pack is ready, and its size
+  GET    /runs/{id}/pack.zip    the pack
+  DELETE /runs/{id}             forget the run, its events, checkpoints and pack
   GET    /tiles/basemap.pmtiles the map's basemap, in byte ranges, when one is set
   GET    /                      the web app, when web/dist is built (web.py)
 
@@ -16,6 +19,10 @@ The api does not run the graph. It puts a request on the queue for the
 worker and returns at once (ADR 0009): a run takes longer than a request
 should. A client follows its events, and reads the thread when the run waits
 or ends.
+
+A pack is built by a worker too (exporter.py). The api counts it, queues it
+and says at once that it is being made; the client asks again until it is
+ready, refused or failed (ADR 0037).
 
 The events say what happened, and never what was asked or where (ADR 0039).
 What was asked, the plan and the briefing are read from the thread, here in
@@ -39,6 +46,7 @@ from pydantic import BaseModel, Field
 
 from agents.graph.build import Graph, thread_id
 from agents.runs.access import Counts, Tokens
+from agents.runs.packs import BUILDING, READY, ExportRequest, Packs
 from agents.runs.readmodel import ENDED, QUEUED, RUNNING, WAITING, ReadModel
 from agents.runs.web import serve_web
 from agents.runs.worker import BEGIN, RESUME
@@ -60,6 +68,10 @@ class Answer(BaseModel):
     answer: dict[str, Any]
 
 
+class NewPack(BaseModel):
+    session: str = Field(pattern=SESSION)
+
+
 class Runs:
     """What the api works with."""
 
@@ -71,6 +83,7 @@ class Runs:
         tokens: Tokens,
         counts: Counts,
         cloud: str,
+        packs: Packs,
     ) -> None:
         self.app = app
         self.queue = queue
@@ -78,6 +91,7 @@ class Runs:
         self.tokens = tokens
         self.counts = counts
         self.cloud = cloud
+        self.packs = packs
 
     async def create(self, request: str, session: str, address: str) -> tuple[str, str]:
         """Queue a new run. Returns its thread id and its token."""
@@ -110,11 +124,21 @@ class Runs:
             found["briefing"] = values["briefing"]
         return found
 
+    def export(self, thread: str, session: str) -> dict[str, Any]:
+        """Queue the run's pack, unless there is one or one is being made."""
+        if self.packs.status(thread)["state"] not in (BUILDING, READY):
+            counts = self.counts.exports(session)
+            counted = self.counts.exported(session)
+            self.packs.ask(ExportRequest(thread=thread, session=session, counted=counted, counts=counts))
+        return self.packs.status(thread)
+
     async def delete(self, thread: str) -> None:
-        """Forget the run (ADR 0039): its checkpoints, its events, its token."""
+        """Forget the run (ADR 0039): its checkpoints, its events, its
+        download pack, its token."""
         checkpointer = self.app.checkpointer
         if checkpointer is not None and not isinstance(checkpointer, bool):
             await checkpointer.adelete_thread(thread)
+        self.packs.forget(thread)
         self.read_model.forget(thread)
         self.tokens.forget(thread)
         self.counts.ended(thread)
@@ -173,6 +197,25 @@ def create(runs: Runs, web: Path | None = None, basemap: Path | None = None) -> 
             raise HTTPException(status_code=409, detail="the run is not waiting for an answer")
         await runs.resume(run, body.answer)
         return {"run": run}
+
+    @api.post("/runs/{run}/pack", status_code=202)
+    async def ask_for_pack(run: Held, body: NewPack) -> dict[str, Any]:
+        if "briefing" not in await runs.thread(run):
+            raise HTTPException(status_code=409, detail="the run has no briefing to pack")
+        return runs.export(run, body.session)
+
+    @api.get("/runs/{run}/pack")
+    async def read_pack(run: Held) -> dict[str, Any]:
+        return runs.packs.status(run)
+
+    @api.get("/runs/{run}/pack.zip")
+    async def download_pack(run: Held) -> FileResponse:
+        path = runs.packs.file(run)
+        if path is None:
+            raise HTTPException(status_code=404, detail="the pack is not ready")
+        # The pack holds the plan: no cache on the way may keep it.
+        name = runs.packs.status(run)["name"]
+        return FileResponse(path, media_type="application/zip", filename=name, headers={"Cache-Control": "no-store"})
 
     @api.delete("/runs/{run}", status_code=204)
     async def delete_run(run: Held) -> Response:

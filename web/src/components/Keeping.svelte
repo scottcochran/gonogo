@@ -21,6 +21,7 @@
     api,
     shelf = new Shelf(),
     days = retentionDays,
+    ondeleted = () => undefined,
   }: {
     run: string;
     briefing: Briefing;
@@ -28,6 +29,7 @@
     api?: Api | undefined;
     shelf?: Shelf;
     days?: number;
+    ondeleted?: () => void;
   } = $props();
 
   type Service = "kept" | "asking" | "deleting" | "deleted";
@@ -82,6 +84,7 @@
     forget(localStorage, run);
     service = "deleted";
     said = "Deleted from the service.";
+    ondeleted();
   }
 </script>
 

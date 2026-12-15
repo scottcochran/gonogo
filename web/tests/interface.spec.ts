@@ -39,6 +39,9 @@ async function withRun(page: Page): Promise<void> {
   // With no basemap the map draws on a plain background. Vite's preview
   // answers any path with the app, so the api's 404 is given here.
   await page.route("**/tiles/basemap.pmtiles", (route) => route.fulfill({ status: 404, body: "no basemap" }));
+  // A briefing asks whether its pack is made. On the context, so a test that
+  // answers it on the page wins, whichever was set first.
+  await page.context().route(`**/runs/${RUN}/pack`, (route) => route.fulfill({ json: { run: RUN, state: "none" } }));
 }
 
 let sequence = 0;
@@ -164,6 +167,25 @@ const SAVED: SavedEntry[] = [
   { run: savedRun(2), saved: "2026-12-15T09:00:00Z", briefing: example("assessed-do-not-proceed"), ended: { kind: "assessed" } },
 ];
 
+// The service's answers about a run's pack: the first when the page opens,
+// then one for each time it is asked.
+async function packs(page: Page, answers: Record<string, unknown>[]): Promise<void> {
+  let call = 0;
+  await page.route(`**/runs/${RUN}/pack`, (route) => {
+    const json = { run: RUN, ...answers[Math.min(call, answers.length - 1)] };
+    call += 1;
+    return route.fulfill({ status: route.request().method() === "POST" ? 202 : 200, json });
+  });
+}
+
+const PACK = {
+  state: "ready",
+  bytes: 3_240_000,
+  name: "gonogo-2026-07-18-0201.zip",
+  map: false,
+  left: [{ name: "Wildfire perimeter history", link: "https://nifc-fire-history.example/" }],
+};
+
 const GUIDANCE = {
   instructions: [{ key: "act-now", text: "If you or anyone with you is in danger, call for help now." }],
   numbers: [{ service: "Emergency services (United States)", number: "911" }],
@@ -223,6 +245,24 @@ const SCREENS: Screen[] = [
     name: "briefing, an emergency",
     open: (page) =>
       briefed(page, "emergency", "If anyone is in danger now", { kind: "emergency", guidance: GUIDANCE }),
+  },
+  {
+    name: "briefing, its pack ready",
+    open: async (page) => {
+      await packs(page, [PACK]);
+      await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+      await expect(page.getByRole("button", { name: "Download the pack (3.2 MB)" })).toBeVisible();
+    },
+  },
+  {
+    name: "briefing, its pack refused",
+    open: async (page) => {
+      const refusals = [{ rule: "admission.refuse.session-exports-day", text: "You have reached the limit of downloads for one day. Try again later.", limit: 4, retry_at: "2026-12-16T10:00:00Z" }];
+      await packs(page, [{ state: "none" }, { state: "building" }, { state: "refused", refusals }]);
+      await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+      await page.getByRole("button", { name: "Make the download pack" }).click();
+      await expect(page.getByText(/You can try again after/)).toBeVisible();
+    },
   },
   {
     name: "saved, none",
@@ -561,9 +601,42 @@ test("a briefing deleted from the service is gone from it, and its token is forg
   await expect(page.getByText("This cannot be undone.")).toBeVisible();
   await page.getByRole("button", { name: "Delete them now" }).click();
   await expect(page.getByText("You deleted this briefing and your plan from the service.")).toBeVisible();
+  // Its pack went with it.
+  await expect(page.getByRole("region", { name: "Taking it with you" })).toHaveCount(0);
   expect(deleted).toBe(`Bearer ${TOKEN}`);
   const runs = await page.evaluate(() => localStorage.getItem("gonogo.runs"));
   expect(JSON.parse(runs ?? "{}")).toEqual({});
+});
+
+test("a pack is made, its size is said, and it is downloaded with the token", async ({ page }) => {
+  const errors = watchErrors(page);
+  await packs(page, [{ state: "none" }, { state: "building" }, PACK]);
+  let asked = "";
+  await page.route(`**/runs/${RUN}/pack.zip`, (route) => {
+    asked = route.request().headers()["authorization"] ?? "";
+    return route.fulfill({ contentType: "application/zip", body: "PK-a-pack" });
+  });
+  await briefed(page, "assessed-proceed", "No reason found not to go", { kind: "assessed" });
+  const section = page.getByRole("region", { name: "Taking it with you" });
+  const make = section.getByRole("button", { name: "Make the download pack" });
+  await make.focus();
+  await page.keyboard.press("Enter");
+  const download = section.getByRole("button", { name: "Download the pack (3.2 MB)" });
+  await expect(download).toBeVisible();
+  // The keyboard is where it was, and nothing was downloaded yet.
+  await expect(download).toBeFocused();
+  expect(asked).toBe("");
+  await expect(section).toContainText("Not in the pack.");
+  await expect(section.getByRole("link", { name: "Wildfire perimeter history" })).toBeVisible();
+
+  const saving = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe(PACK.name);
+  expect(readFileSync(await saved.path(), "utf8")).toBe("PK-a-pack");
+  expect(asked).toBe(`Bearer ${TOKEN}`);
+  await expect(section.getByRole("status")).toHaveText("The pack was handed to your browser to save.");
+  expect(errors.filter((text) => !text.includes("404"))).toEqual([]);
 });
 
 test("a briefing the service no longer has offers the copy saved on this device", async ({ page }) => {

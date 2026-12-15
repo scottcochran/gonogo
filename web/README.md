@@ -49,6 +49,8 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 | `src/lib/retention.ts` | The date the service deletes a run, from the time in its id and the period from policy |
 | `src/lib/saved.ts` | Briefings saved on this device, in IndexedDB, at most 20 |
 | `src/components/Keeping.svelte` | Under a briefing: when the service deletes it, deleting it now, and saving it on the device |
+| `src/components/Download.svelte` | Under a briefing: making its download pack, its size, what it leaves out, and downloading it |
+| `src/lib/pack.ts` | A pack's size in words, and handing the file to the browser to save |
 | `src/screens/Saved.svelte` | The saved briefings, and one opened with no connection |
 | `src/testing/` | What the unit tests share: the briefing schema's examples |
 | `public/theme.js` | Applies a kept theme before the first paint |
@@ -77,6 +79,8 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 **The address names the screen.** Routes are written after `#`, so any path the api serves opens the app, and a saved copy needs no server. When the screen changes, focus moves to its heading and the page title names it.
 
 **The user knows how long the service keeps a plan** ([0046](../docs/adr/0046-briefings-are-kept-seven-days.md)). Before the first request, Ask says the period, from policy. Under each briefing, Keeping gives the day the service deletes it, read from the run's id, and offers to delete it now. Deleting asks once more, and then forgets the run's token. A run the service no longer has is said to be gone, and the copy saved on the device is offered.
+
+**A pack's size is said before it is downloaded** ([0037](../docs/adr/0037-downloads-and-offline-pack.md)). Download asks the service to make the pack, asks again each second until it is made, then gives its size on the button that fetches it. It names each source the pack leaves out. A refusal gives policy's reason and the time to try again. One button does both steps and is never disabled, so the keyboard stays where it was. A link cannot carry the run's token, so the app fetches the file and hands it to the browser.
 
 **A saved briefing is the user's.** "Save on this device" keeps the briefing and how the run ended in IndexedDB, nothing else. At most 20 are kept; past that the user chooses one to delete, and nothing is dropped without asking. A saved copy is not updated: it says when it was saved, and marks itself out of date as any briefing does. Deleting it leaves the service's copy as it is.
 
