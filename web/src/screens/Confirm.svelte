@@ -64,6 +64,18 @@
     ...(form.sameWayBack ? [] : [{ id: "back", label: "The way back", coordinates: back }]),
   ]);
 
+  // The way back appears and goes with the box. The place it adds is the one
+  // to mark next, and one no longer shown must not be marked.
+  function turned(): void {
+    if (form.sameWayBack) {
+      if (target === "end") target = "start";
+      said = "You come back the same way, to the start.";
+    } else {
+      if (form.end.at === undefined) target = "end";
+      said = "The way back is listed next. Mark where you go afterwards.";
+    }
+  }
+
   // After a place is marked, the next place not yet marked is chosen.
   function marked(key: Key, at: Position): void {
     form[key].at = at;
@@ -227,9 +239,12 @@
       </section>
 
       <label class="choice">
-        <input type="checkbox" bind:checked={form.sameWayBack} />
+        <input type="checkbox" bind:checked={form.sameWayBack} onchange={turned} aria-describedby="same-way-hint" />
         Come back the same way, to the start
       </label>
+      <p class="hint" id="same-way-hint">
+        To come back another way, or to go on to somewhere else, clear this box. The way back is then listed here to mark.
+      </p>
 
       {#if !form.sameWayBack}
         <section aria-labelledby="back-heading">

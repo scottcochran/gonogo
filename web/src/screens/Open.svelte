@@ -6,8 +6,11 @@
   out, and shows nothing of a pack that fails its checks.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
   import { outOfDate, when } from "../lib/briefing";
   import { NotOpened, open, PROBLEM_WORDS, type Opened } from "../lib/opened";
+
+  let wrong: HTMLParagraphElement | undefined = $state();
 
   const briefed = () => import("../components/Briefing.svelte");
 
@@ -40,6 +43,9 @@
       if (mine !== turn) return;
       said = "";
       problem = PROBLEM_WORDS[error instanceof NotOpened ? error.problem : "damaged"];
+      // The browser's file window is closing, and a screen reader then says
+      // the button again, over an alert. What takes the focus is said.
+      void tick().then(() => wrong?.focus());
     }
     reading = false;
   }
@@ -58,22 +64,23 @@
     The zip file, whose name starts with gonogo. If your browser unpacked it into a folder, compress the folder again and
     choose that.
   </p>
+  {#if problem}
+    <p class="error" id="pack-problem" tabindex="-1" bind:this={wrong}>{problem}</p>
+  {/if}
   <input
     id="pack"
     type="file"
     accept=".zip,application/zip"
-    aria-describedby="pack-hint"
+    aria-describedby={problem ? "pack-problem pack-hint" : "pack-hint"}
+    aria-invalid={problem ? "true" : undefined}
     aria-busy={reading}
     onchange={(event) => void choose(event)}
   />
 </div>
 
-<div role="status" aria-live="polite" class="status">
+<div role="status" aria-live="polite">
   {#if said}<p>{said}</p>{/if}
 </div>
-{#if problem}
-  <p class="error" role="alert">{problem}</p>
-{/if}
 
 {#if opened !== undefined}
   {@const pack = opened}
@@ -137,9 +144,5 @@
 
   .left h2 {
     margin-top: 0;
-  }
-
-  .status:empty {
-    display: none;
   }
 </style>

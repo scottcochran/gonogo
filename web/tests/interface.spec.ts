@@ -318,7 +318,7 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await page.goto("/#/open");
       await page.getByLabel("Download pack").setInputFiles({ name: "letter.zip", mimeType: "application/zip", buffer: Buffer.from("a letter home") });
-      await expect(page.getByRole("alert")).toContainText("not a gonogo download pack");
+      await expect(page.locator("#pack-problem")).toContainText("not a gonogo download pack");
     },
   },
   { name: "accessibility", open: (page) => page.goto("/#/accessibility").then(() => undefined) },
@@ -488,6 +488,32 @@ test("a plan marked by typed coordinates and the map's centre is sent, and the r
     egress: { route: { coordinates: [[-106.2925, 39.2508], [-104.9903, 39.7392], [-104.9903, 39.7392]] } },
     window: { arrive: "2027-08-14T16:00:00Z", depart: "2027-08-16T18:00:00Z", time_zone: "America/Denver" },
   });
+});
+
+test("another way back is found from the box, and its place is the next to mark", async ({ page }) => {
+  await asking(page);
+  const box = page.getByRole("checkbox", { name: "Come back the same way, to the start" });
+  await expect(box).toBeChecked();
+  await expect(page.getByText(/clear this box/)).toBeVisible();
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(box).toBeFocused();
+  await expect(page.getByRole("radio", { name: /Where you go afterwards/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: /^Mark where you go afterwards here/ })).toBeVisible();
+  // Put back, the place no longer shown is no longer the one to mark.
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("radio", { name: /Start/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: /^Mark the start here/ })).toBeVisible();
+});
+
+test("a request that goes on to another place shows it", async ({ page }) => {
+  await withRun(page);
+  await events(page, [stream(ASKED, WAITING)]);
+  const draft = { ...QUESTION.draft, egress: { place: { name: "Aspen" }, mode: "drive" } };
+  await threads(page, [{ run: RUN, state: "waiting", asking: [{ ...QUESTION, draft }] }]);
+  await page.goto(`/#/runs/${RUN}`);
+  await expect(page.getByRole("checkbox", { name: "Come back the same way, to the start" })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: /Where you go afterwards Aspen/ })).toBeVisible();
 });
 
 // The tiny extract scripts/get-basemap.sh --test-fixture cut, served by
@@ -681,8 +707,17 @@ test("a briefing the service no longer has offers the copy saved on this device"
   await expect(page.getByRole("heading", { level: 2, name: "No reason found not to go" })).toBeVisible();
 });
 
+test("a place for messages is in the page before it has one", async ({ page }) => {
+  for (const address of ["/#/", "/#/saved", "/#/open"]) {
+    await page.goto(address);
+    await expect(page.getByRole("status").first()).toBeAttached();
+    expect(await page.getByRole("status").first().evaluate((each) => getComputedStyle(each).display), address).not.toBe("none");
+  }
+});
+
 test("an opened pack shows its briefing and its own map, names what it leaves out, and asks the service nothing", async ({
   page,
+  browserName,
 }) => {
   const errors = watchErrors(page);
   const asked: string[] = [];
@@ -706,7 +741,12 @@ test("an opened pack shows its briefing and its own map, names what it leaves ou
 
   // Another file takes its place, and a bad one leaves nothing of the first.
   await page.getByLabel("Download pack").setInputFiles({ name: "x.zip", mimeType: "application/zip", buffer: Buffer.from("x") });
-  await expect(page.getByRole("alert")).toContainText("not a gonogo download pack");
+  // It takes the focus, so that a screen reader says it as the file window
+  // closes, and the next press goes back to the button.
+  await expect(page.locator("#pack-problem")).toContainText("not a gonogo download pack");
+  await expect(page.locator("#pack-problem")).toBeFocused();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(page.getByLabel("Download pack")).toBeFocused();
   await expect(page.locator(".briefing")).toHaveCount(0);
 });
 

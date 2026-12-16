@@ -137,6 +137,9 @@ textarea[aria-invalid="true"] {
   border-width: 2px;
 }
 
+/* A place where messages appear, role="status", stays in the page while it is
+ * empty. One that is hidden until it has words is often not read out. */
+
 .hint {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);

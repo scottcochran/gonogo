@@ -80,8 +80,23 @@ function mark(place: { name?: string; geometry?: { type: string; coordinates: un
   return at === undefined ? { name: place?.name ?? "" } : { name: place?.name ?? "", at };
 }
 
+// Whether the draft comes back the way it went: to the same place, by the
+// same means. One that says otherwise must be shown, or the user would confirm
+// a way out they did not ask for.
+function returns(draft: Partial<Plan>): boolean {
+  const there = draft.ingress;
+  const back = draft.egress;
+  if (back?.mode !== undefined && there?.mode !== undefined && back.mode !== there.mode) return false;
+  if (back?.place === undefined) return true;
+  const name = (place: { name?: string } | undefined): string => (place?.name ?? "").trim().toLowerCase();
+  return (
+    name(back.place) === name(there?.place) &&
+    (point(back.place) ?? []).join() === (point(there?.place) ?? []).join()
+  );
+}
+
 // The form as the draft fills it. The way back starts as the way in
-// reversed, as the run's draft does.
+// reversed, as the run's draft does, unless the request said otherwise.
 export function fromDraft(draft: Partial<Plan>, zone: string): Form {
   const window = draft.window;
   const timeZone = window?.time_zone ?? zone;
@@ -90,7 +105,7 @@ export function fromDraft(draft: Partial<Plan>, zone: string): Form {
     start: mark(draft.ingress?.place),
     modeThere: draft.ingress?.mode ?? "drive",
     pointsThere: [],
-    sameWayBack: true,
+    sameWayBack: returns(draft),
     end: mark(draft.egress?.place ?? draft.ingress?.place),
     modeBack: draft.egress?.mode ?? draft.ingress?.mode ?? "drive",
     pointsBack: [],

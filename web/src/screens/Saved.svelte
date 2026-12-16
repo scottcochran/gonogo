@@ -49,7 +49,7 @@
 
 <h1 tabindex="-1">{run === undefined ? "Saved briefings" : "Saved briefing"}</h1>
 
-<div role="status" aria-live="polite" class="status">
+<div role="status" aria-live="polite">
   {#if said}<p>{said}</p>{/if}
 </div>
 
@@ -120,9 +120,5 @@
   .when,
   .note {
     color: var(--color-text-muted);
-  }
-
-  .status:empty {
-    display: none;
   }
 </style>

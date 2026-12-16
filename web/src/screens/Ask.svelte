@@ -100,7 +100,7 @@
   <button type="submit" disabled={sending}>{sending ? "Sending" : "Get a briefing"}</button>
 </form>
 
-<div role="status" aria-live="polite" class="status">
+<div role="status" aria-live="polite">
   {#if failed}
     <p class="error">{failed}</p>
   {/if}
@@ -130,9 +130,5 @@
   textarea {
     margin-bottom: var(--space-1);
     resize: vertical;
-  }
-
-  .status:empty {
-    display: none;
   }
 </style>
