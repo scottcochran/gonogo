@@ -156,7 +156,7 @@
 
     <button type="button" aria-disabled={busy} onclick={press}>{button}</button>
 
-    <div role="status" aria-live="polite" class="status">
+    <div role="status" aria-live="polite">
       {#if said}<p>{said}</p>{/if}
     </div>
     {#if problem}
@@ -170,9 +170,5 @@
     margin-top: var(--space-6);
     padding-top: var(--space-4);
     border-top: var(--border-width) solid var(--color-border);
-  }
-
-  .status:empty {
-    display: none;
   }
 </style>

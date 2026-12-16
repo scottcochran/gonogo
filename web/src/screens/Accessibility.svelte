@@ -30,8 +30,13 @@
 <h2>Known limits</h2>
 <ul>
   <li>
-    The manual checklist has not yet been run on this version. Until it has, this statement rests on the automated
-    checks, which find only part of the problems.
+    The manual checklist has been run only in part, on December 15, 2026: the keyboard, and a little of the screen
+    reader. Until all of it has been run, this statement rests mostly on the automated checks, which find only part of
+    the problems.
+  </li>
+  <li>
+    When a file chosen on "Open a pack" is not a pack, the VoiceOver screen reader did not read the error. This has been
+    changed, and the change has not yet been tried with a screen reader.
   </li>
   <li>Voice input is not offered. Everything works by keyboard, touch and screen.</li>
 </ul>

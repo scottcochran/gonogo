@@ -150,7 +150,7 @@
     <p>This browser does not let the app save briefings on this device.</p>
   {/if}
 
-  <div role="status" aria-live="polite" class="status">
+  <div role="status" aria-live="polite">
     {#if said}<p>{said}</p>{/if}
   </div>
   {#if problem}
@@ -187,9 +187,5 @@
     align-items: center;
     min-height: var(--target-size);
     font-weight: normal;
-  }
-
-  .status:empty {
-    display: none;
   }
 </style>

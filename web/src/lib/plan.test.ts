@@ -39,6 +39,23 @@ function whole(): Form {
   return form;
 }
 
+describe("fromDraft", () => {
+  const denver = { place: { name: "Denver" }, mode: "drive" as const };
+
+  it("comes back the same way when the request says nothing else", () => {
+    expect(fromDraft({ ingress: denver }, "UTC").sameWayBack).toBe(true);
+    expect(fromDraft({ ingress: denver, egress: denver }, "UTC").sameWayBack).toBe(true);
+    expect(fromDraft({}, "UTC").sameWayBack).toBe(true);
+  });
+
+  it("shows the way back when the request goes on to another place, or comes back by other means", () => {
+    const onward = fromDraft({ ingress: denver, egress: { place: { name: "Aspen" }, mode: "drive" } }, "UTC");
+    expect([onward.sameWayBack, onward.end.name]).toEqual([false, "Aspen"]);
+    const train = fromDraft({ ingress: denver, egress: { place: { name: "Denver" }, mode: "walk" } }, "UTC");
+    expect([train.sameWayBack, train.modeBack]).toEqual([false, "walk"]);
+  });
+});
+
 describe("toPlan", () => {
   it("makes a confirmed plan the schema accepts", () => {
     const made = toPlan(whole());
