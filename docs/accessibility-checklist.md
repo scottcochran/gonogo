@@ -91,4 +91,12 @@ One row for each time it is run. What failed goes under the table, with its issu
 
 | Date | Version (commit) | Run by | Browsers and screen reader | Passed | Failed | Not done |
 | --- | --- | --- | --- | --- | --- | --- |
-| Not yet run | | | | | | |
+| 2026-12-15, in part | `f1f4b19`, and `00c769b` as the fixes were made | The project owner; 5.1 by Claude Code | Safari 26.6.2 on macOS 26.6.2, with VoiceOver | 1.1 to 1.8, 2.1, 5.1 | 2.8 | 2.2 to 2.7, 3, 4, 5.2, 5.3, 6, 7 |
+
+**It has not been run whole yet.** The run of 2026-12-15 was stopped, because the interface is to be redesigned and the results would not stand. All of it is run again after the redesign.
+
+**2026-12-15, what was found:**
+
+- **2.8 failed.** VoiceOver did not read the error for a file that is not a pack. The error now takes the focus (`00c769b`). It has not been tried with VoiceOver since, so it stays a fail. With it, the places where messages appear are no longer hidden while they are empty, on five screens.
+- **1.3 passed, with a fault beside it.** How to choose where you go afterwards was not clear, and a place named in the request was hidden when it was not the start. Both are changed in `00c769b`, and tested.
+- **5.1 was run on two PDFs:** the one in `web/tests/fixtures/pack.zip`, and one from a run with the model.
