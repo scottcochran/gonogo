@@ -1,0 +1,7 @@
+{
+  "address": "https://api.weather.gov/points/32.115,-110.915",
+  "parameters": {},
+  "status": 200,
+  "content_type": "application/geo+json",
+  "recorded": "2026-12-16T16:15:26Z"
+}

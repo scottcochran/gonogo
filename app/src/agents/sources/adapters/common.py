@@ -14,9 +14,10 @@ Every record becomes a candidate or the whole answer fails. A record is
 never left out: the one left out might be the warning (ADR 0022).
 """
 
+import asyncio
 import datetime
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Coroutine, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -68,10 +69,19 @@ def mapping_of(source: Source) -> FieldMap:
 
 
 def named(
-    source: Source, adapter: str, envelope: Mapping[str, Any], window: Window, outlines: Outlines | None = None
+    source: Source,
+    adapter: str,
+    envelope: Mapping[str, Any],
+    window: Window,
+    outlines: Outlines | None = None,
+    now: datetime.datetime | None = None,
 ) -> tuple[str, dict[str, str]]:
     """The one address and the parameters of a request whose box, zones and
     span of time go in parameters the entry names.
+
+    `now` is needed only by a source that is asked about recent days. It
+    lists what has happened, so it is asked about the days up to today, and
+    never about the plan's own, which have not come.
 
     Raises NotReached for a source asked by zones and an envelope that
     touches none: nothing can be asked, so nothing was said."""
@@ -101,6 +111,12 @@ def named(
     if query.window is not None:
         parameters[query.window.start] = stamp(window.start)
         parameters[query.window.end] = stamp(window.end)
+    if query.recent is not None:
+        if now is None:
+            raise ValueError(f"{source.id} is asked about recent days, which needs the time, and none was given")
+        today = now.astimezone(datetime.UTC).date()
+        parameters[query.recent.start] = (today - datetime.timedelta(days=query.recent.days)).isoformat()
+        parameters[query.recent.end] = today.isoformat()
     return access.addresses[0], parameters
 
 
@@ -132,6 +148,26 @@ def by_country(
         if any(touches(outlines.get(code) or {}) for code in codes)
     )
     return [(name, f"{access.addresses[0]}/{name}", dict(parameters)) for name in names]
+
+
+async def together[T](work: Sequence[Coroutine[Any, Any, T]], seconds: float) -> list[T]:
+    """Run the requests of one answer at the same time, and return what each
+    gave, in order. The limiter still starts them one gap apart, so a source
+    is asked no more often: only the waiting overlaps. Some sources take
+    seconds over each answer.
+
+    The first that fails stops the rest, and is raised: part of an answer is
+    not an answer. So does running out of time.
+    """
+    tasks: list[asyncio.Task[T]] = []
+    try:
+        async with asyncio.timeout(seconds), asyncio.TaskGroup() as group:
+            tasks.extend(group.create_task(one) for one in work)
+    except TimeoutError as error:
+        raise NotReached("the answer was not whole in the time one source is given") from error
+    except ExceptionGroup as failures:
+        raise failures.exceptions[0] from failures
+    return [task.result() for task in tasks]
 
 
 def parsed(fetched: Fetched) -> Any:

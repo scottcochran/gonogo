@@ -1,0 +1,20 @@
+{
+  "address": "https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer/3/query",
+  "parameters": {
+    "f": "geojson",
+    "geometry": "-83,27,-80,29",
+    "geometryType": "esriGeometryEnvelope",
+    "inSR": "4326",
+    "orderByFields": "objectid",
+    "outFields": "*",
+    "outSR": "4326",
+    "resultOffset": "0",
+    "resultRecordCount": "200",
+    "returnGeometry": "true",
+    "spatialRel": "esriSpatialRelIntersects",
+    "where": "1=1"
+  },
+  "status": 200,
+  "content_type": "application/geo+json;charset=UTF-8",
+  "recorded": "2026-12-16T16:15:28Z"
+}

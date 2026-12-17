@@ -310,3 +310,27 @@ def test_a_time_not_written_with_slashes_is_not_understood(written: Any) -> None
 
 def test_a_time_with_slashes_the_record_does_not_give_is_left_out() -> None:
     assert "effective" not in mapped(SLASHES, time=None).parts
+
+
+PLAIN = dataclasses.replace(MAPPING, effective=TimeField(field="time", format="utc-plain"))
+
+
+@pytest.mark.parametrize(
+    ("written", "effective"),
+    [
+        ("2026-12-11T14:30:05", "2026-12-11T14:30:05Z"),
+        (" 2027-01-01T00:00:00\n", "2027-01-01T00:00:00Z"),
+    ],
+)
+def test_a_time_written_with_no_offset_is_in_utc_where_the_entry_says_so(written: str, effective: str) -> None:
+    assert mapped(PLAIN, time=written).parts["effective"] == effective
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["2026-12-11T14:30:05Z", "2026-12-11T14:30:05+01:00", "2026-12-11", "2026-13-01T00:00:00", "", 20261211, True],
+)
+def test_a_time_with_an_offset_is_refused_where_the_entry_says_there_is_none(written: Any) -> None:
+    """An offset means the source has changed how it writes its times."""
+    with pytest.raises(NotUnderstood, match="a record's time is not a time"):
+        mapped(PLAIN, time=written)

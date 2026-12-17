@@ -38,6 +38,10 @@ class Manners:
     # An answer in pages is read for this many pages of one address. One that
     # has more is not read to its end, and so is not an answer.
     max_pages: int = 20
+    # A source asked at points is asked at this many, and no more (ADR 0047).
+    # Each is two requests. They start a gap apart, below, and overlap, so the
+    # last of sixteen starts with time left in the budget to be answered.
+    max_points: int = 8
     # The share of a stated limit the app allows itself: "set below".
     share: float = 0.5
     # The gap between requests to a source whose owner states no limit.

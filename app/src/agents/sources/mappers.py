@@ -262,9 +262,97 @@ def nws_alerts(record: Mapping[str, Any], geometry: Any) -> Prepared:
     return fields, geometry
 
 
+def gdacs(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One event from the Global Disaster Alert and Coordination System.
+
+    The event's page and the address of its outline are inside another
+    field. The kind of event and the colour of its alert are written as one
+    value, such as "TC-Orange", and the entry's table decides what each
+    means: an orange drought and an orange cyclone are not the same news to
+    somebody setting out this week.
+
+    The colour is the event's, not its latest episode's, which may be lower.
+    """
+    kind, colour, name = record.get("eventtype"), record.get("alertlevel"), record.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise NotUnderstood("an event has no name")
+    addresses = record.get("url")
+    addresses = addresses if isinstance(addresses, Mapping) else {}
+    both = isinstance(kind, str) and isinstance(colour, str)
+    fields = {
+        "alert": f"{kind}-{colour}" if both else None,
+        "headline": f"{name.strip()}: {colour} alert" if isinstance(colour, str) else name.strip(),
+        "country": record.get("country"),
+        "current": record.get("iscurrent"),
+        "page": addresses.get("report"),
+        "outline": addresses.get("geometry"),
+        "from": record.get("fromdate"),
+        "modified": record.get("datemodified"),
+    }
+    return fields, geometry
+
+
+# The Hurricane Center's types of storm, in words a person reads. A type that
+# is not here is shown as the service writes it, and has no row in the table.
+_STORM_WORDS = {
+    "TD": "Tropical Depression",
+    "TS": "Tropical Storm",
+    "HU": "Hurricane",
+    "MH": "Major Hurricane",
+    "SD": "Subtropical Depression",
+    "SS": "Subtropical Storm",
+    "STD": "Subtropical Depression",
+    "STS": "Subtropical Storm",
+    "PC": "Potential Tropical Cyclone",
+    "PTC": "Post-Tropical Cyclone",
+}
+
+
+def nhc_outlooks(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One area from the National Hurricane Center's map service.
+
+    Two layers are read, and name different things. The outlook gives an
+    area where a storm may form in seven days, with the chance of it. The
+    forecast gives the cone a storm's centre is expected to stay in. Both
+    are written with the same fields: the storm's type, or "forming", and
+    the chance, or "cone". The entry's tables decide what each means.
+
+    Neither layer has words of its own, so the headline is made here.
+    """
+    basin = record.get("basin")
+    if "stormname" in record or "stormtype" in record:
+        name, kind = record.get("stormname"), record.get("stormtype")
+        if not isinstance(name, str) or not name.strip():
+            raise NotUnderstood("a storm has no name")
+        storm = kind.strip() if isinstance(kind, str) else None
+        words = _STORM_WORDS.get(storm or "", storm or "Storm")
+        hours = _number(record.get("fcstprd"))
+        chance: Any = "cone"
+        headline = f"{words} {name.strip()}: the area its centre may cross"
+        if hours is not None:
+            headline += f" in the next {hours:g} hours"
+    elif "prob7day" in record:
+        storm, chance = "forming", record.get("prob7day")
+        headline = "A tropical storm may form here in the next seven days"
+        if isinstance(chance, str) and chance.strip():
+            headline += f": {chance.strip()} chance"
+    else:
+        raise NotUnderstood("a record is neither a storm nor an area where one may form")
+    fields = {
+        "storm": storm,
+        "chance": chance.strip() if isinstance(chance, str) else chance,
+        "basin": basin,
+        "headline": headline,
+        "filed": record.get("idp_filedate"),
+    }
+    return fields, geometry
+
+
 MAPPERS: Mapping[str, Mapper] = {
     "ca-travel-advice": ca_travel_advice,
+    "gdacs-alerts": gdacs,
     "uk-fcdo-travel-advice": uk_travel_advice,
+    "us-nhc-outlooks": nhc_outlooks,
     "us-nifc-wildfires": wildfires,
     "us-nws-alerts": nws_alerts,
     "us-nws-river-gauges": river_gauges,

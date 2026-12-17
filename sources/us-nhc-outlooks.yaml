@@ -10,8 +10,8 @@ owner:
 tier: 1
 domains: [weather]
 facilities: []
-# Whether its list of storms carries the central Pacific, and so speaks for
-# Hawaii, is checked when the adapter is written.
+# The map service carries the Central Pacific Hurricane Center's storms too, so
+# it speaks for Hawaii. Guam and the Northern Marianas are in another basin.
 coverage:
   countries: [US, PR, VI]
 max_age_hours: 6
@@ -27,15 +27,80 @@ licence:
     - Do not claim the information as your own.
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
-# One file holds every storm that is active. Asked on 2026-12-11, it held
-# none: the season was over. So no record of a storm has been seen, and the
-# parameters and the mapping wait for one. A mapping written from the
-# Center's description alone would be a guess.
+# The Center's own map service, and not its file of active storms
+# (CurrentStorms.json), which was written here first. The file gives a storm
+# as the point its centre is at now. A hurricane two days from the
+# destination would be somewhere else, and the answer would read as nothing.
+# The map service draws the areas: where a storm may form within seven days,
+# and the cone the centre of one is expected to stay in.
+#
+# Its warnings are not asked for. They are drawn as lines along the coast, and
+# us-nws-alerts carries the same ones with their zones.
+#
+# The two layers were asked on 2026-12-16 and held nothing: the season was
+# over. Nobody has seen a record arrive.
 access:
-  adapter: json
+  adapter: arcgis
   addresses:
-    - https://www.nhc.noaa.gov/CurrentStorms.json
-  hosts: [www.nhc.noaa.gov]
-  area: none
+    - https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer/3
+    - https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer/7
+  hosts: [mapservices.weather.noaa.gov]
+  area: box
+  query:
+    fixed:
+      where: 1=1
+      outFields: "*"
+      orderByFields: objectid
+    page:
+      size: 200
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# The service gives the chances a storm may form as 10% to 100%, in tens. It
+# does not list its types of storm. The rows here are the Center's usual
+# letters, and one that is missing is Unknown, which leaves a plan unsettled.
+#
+# Being in a cone is Possible and no more: the centre may pass anywhere in it.
+# So a cone does not block a trip by road. A watch or a warning can, and
+# arrives through us-nws-alerts.
+mapping:
+  nothing: no-features
+  area: geometry
+  mapper: us-nhc-outlooks
+  name: {field: basin}
+  kind: {value: advisory}
+  domain: {value: weather}
+  category: {value: Met}
+  severity:
+    field: storm
+    table:
+      forming: Moderate
+      TD: Moderate
+      SD: Moderate
+      STD: Moderate
+      PC: Moderate
+      PTC: Moderate
+      TS: Severe
+      SS: Severe
+      STS: Severe
+      HU: Extreme
+      MH: Extreme
+  urgency: {value: Expected}
+  certainty:
+    field: chance
+    table:
+      cone: Possible
+      10%: Possible
+      20%: Possible
+      30%: Possible
+      40%: Possible
+      50%: Possible
+      60%: Likely
+      70%: Likely
+      80%: Likely
+      90%: Likely
+      100%: Likely
+  response: {value: Monitor}
+  headline: {field: headline}
+  issued: {field: filed, time: epoch-ms}

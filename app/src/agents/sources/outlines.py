@@ -43,6 +43,8 @@ from typing import Any
 import shapely
 from shapely.geometry import shape
 
+from agents.sources.registry import Coverage
+
 
 class OutlinesError(Exception):
     """The file of outlines cannot be used."""
@@ -50,6 +52,11 @@ class OutlinesError(Exception):
 
 # The codes of ISO 3166-1, two letters. The outlines are kept under them.
 ISO = "iso-3166-1-alpha-2"
+
+# The places the Weather Service has counties for that are not in the country
+# US: each has an ISO 3166-1 code of its own, and the service uses the same one.
+# A state's code can be a country's too, such as PA, so the list is written out.
+_TERRITORIES = frozenset({"AS", "FM", "GU", "MH", "MP", "PR", "PW", "VI"})
 
 # The kinds of the Weather Service's zones, as an alert names them (ADR 0043).
 ZONE_KINDS = ("forecast", "fire", "county")
@@ -96,6 +103,23 @@ class Outlines:
         if not area.is_valid:
             area = shapely.make_valid(area)
         return tuple(sorted(codes[found] for found in tree.query(area, predicate="intersects")))
+
+    def land_touching(self, envelope: Mapping[str, Any], coverage: Coverage | None) -> tuple[Mapping[str, Any], ...]:
+        """The land an envelope touches that a source covers, as the outlines
+        of the Weather Service's counties (ADR 0043, 0047). A county's code
+        begins with its state, or with the code of its territory."""
+        if coverage is None or coverage.kind != "countries":
+            raise ValueError("land is found for a coverage that lists countries")
+
+        def covered(zone: str) -> bool:
+            state = zone.partition("/")[2][:2]
+            return (state if state in _TERRITORIES else "US") in coverage.codes
+
+        return tuple(
+            self._outlines[zone]
+            for zone in self.zones_touching(envelope)
+            if zone.startswith("county/") and covered(zone)
+        )
 
     def get(self, code: str) -> Mapping[str, Any] | None:
         """The outline for a code, as a GeoJSON MultiPolygon, or None."""

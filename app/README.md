@@ -25,7 +25,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 ## Asking a source
 
-Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)): `us-usgs-earthquakes` through the `geojson` adapter, `us-nws-river-gauges` and `ca-travel-advice` through the `json` adapter, and `us-nifc-wildfires` through the `arcgis` adapter. Each module in `src/agents/sources/` does one thing.
+Ten sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -37,12 +37,15 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 | `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
 | `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
-| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, or by the Weather Service's zones it names |
-| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones an envelope touches. Refuses a file that is wrong |
+| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, by the Weather Service's zones it names, by an outline fetched for it, or by the square its point stands for |
+| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones and the land an envelope touches. Refuses a file that is wrong |
 | `touches.py` | Whether an area shares a point with the envelope |
 | `mappers.py` | The named mappers: one function for one source whose records need more than fields. A mapper lays a record out and decides no level |
-| `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, and joins the pages of an answer |
-| `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection. Asks the weather alerts by the areas of the zones the envelope touches, and fetches a zone that is not kept |
+| `tiles.py` | The squares a forecast is asked about, and the point in each ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)) |
+| `layouts.py` | The named layouts: one function for one source whose answer is a document and not a list. A layout takes the records out and decides no level |
+| `drawn.py` | The area a source draws for one record in an answer of its own |
+| `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, joins the pages of an answer, and runs the requests of one answer at the same time |
+| `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection. Asks the weather alerts by the areas of the zones the envelope touches, and fetches a zone that is not kept. Asks a forecast at points, and leaves out fair weather. Fetches the outline of each record where the source draws them apart |
 | `adapters/plainjson.py` | Reads a source that answers with JSON of its own shape, where the entry names the list of records. Asks a source with a page for each country once for each country the envelope touches |
 | `adapters/xmlfeed.py` | Reads a source that answers in XML, with a parser that refuses entities and anything outside the document |
 | `adapters/arcgis.py` | Reads the layers of an ArcGIS feature service, page by page |
@@ -64,7 +67,9 @@ Four sources are read end to end ([0022](../docs/adr/0022-source-access-cache-an
 
 **A reading that fails counts against the source.** The adapter reads the answer inside the fetch. So an answer that cannot be read is not cached, and counts toward stopping the calls.
 
-**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by point or by the codes of states, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+**A forecast that does not reach the plan is not nothing.** It is not reached: the source said nothing about those days. A forecast that reaches some of them is an answer, and does not yet say which days are missing ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)).
+
+**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by the codes of states, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
 
 ## Asking policy
 
@@ -184,9 +189,9 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
     --box -121,32,-114,37 --start 2026-11-27T00:00:00Z --end 2026-12-11T00:00:00Z
 ```
 
-It asks the source once, with the request the adapter would send. So far the command records sources of the `geojson` pattern.
+It asks the source through its own adapter, for any pattern. An answer that takes several requests is several recordings, named `<name>-1`, `<name>-2` and so on.
 
-The eleven recordings here were made on 2026-12-11 with the adapters' requests, under a client name with no contact address.
+The recordings here were made with the adapters' requests, under a client name with no contact address: those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, and the rest on 2026-12-11.
 
 ## Running the app on this machine
 

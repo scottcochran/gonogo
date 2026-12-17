@@ -1,0 +1,237 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "bbox": [
+        -95.0,
+        17.0,
+        -95.0,
+        17.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.0,
+          17.0
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": 9000001,
+        "episodeid": 3,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Exampleland",
+        "description": "Flood in Exampleland",
+        "htmldescription": "Red Flood in Exampleland. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Red/FL.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=9000001&episodeid=3",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000001&episodeid=3&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=9000001"
+        },
+        "alertlevel": "Red",
+        "alertscore": 3,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland",
+        "fromdate": "2026-11-20T01:00:00",
+        "todate": "2026-12-08T01:00:00",
+        "datemodified": "2026-12-09T06:10:00",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland"
+          }
+        ],
+        "severitydata": {
+          "severity": 0.0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -95.5,
+                16.8
+              ],
+              [
+                -94.8,
+                16.8
+              ],
+              [
+                -94.8,
+                17.3
+              ],
+              [
+                -95.5,
+                17.3
+              ],
+              [
+                -95.5,
+                16.8
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                -94.6,
+                16.9
+              ],
+              [
+                -94.4,
+                16.9
+              ],
+              [
+                -94.4,
+                17.1
+              ],
+              [
+                -94.6,
+                17.1
+              ],
+              [
+                -94.6,
+                16.9
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": 9000001,
+        "episodeid": 3,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Exampleland",
+        "description": "Flood in Exampleland",
+        "htmldescription": "Red Flood in Exampleland. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Red/FL.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=9000001&episodeid=3",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000001&episodeid=3&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=9000001"
+        },
+        "alertlevel": "Red",
+        "alertscore": 3,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland",
+        "fromdate": "2026-11-20T01:00:00",
+        "todate": "2026-12-08T01:00:00",
+        "datemodified": "2026-12-09T06:10:00",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Affected area",
+        "Class": "Poly_Affected",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland"
+          }
+        ],
+        "severitydata": {
+          "severity": 0.0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100,
+              15
+            ],
+            [
+              -94,
+              15
+            ],
+            [
+              -94,
+              21
+            ],
+            [
+              -100,
+              21
+            ],
+            [
+              -100,
+              15
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": 9000001,
+        "episodeid": 3,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Exampleland",
+        "description": "Flood in Exampleland",
+        "htmldescription": "Red Flood in Exampleland. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Red/FL.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=9000001&episodeid=3",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000001&episodeid=3&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=9000001"
+        },
+        "alertlevel": "Red",
+        "alertscore": 3,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland",
+        "fromdate": "2026-11-20T01:00:00",
+        "todate": "2026-12-08T01:00:00",
+        "datemodified": "2026-12-09T06:10:00",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Global area",
+        "Class": "Poly_Global",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland"
+          }
+        ],
+        "severitydata": {
+          "severity": 0.0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        }
+      }
+    }
+  ],
+  "bbox": null
+}

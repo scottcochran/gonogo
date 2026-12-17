@@ -1,11 +1,13 @@
 """test_resolvers.py: a record gets an area, or the answer fails (ADR 0021)."""
 
+import dataclasses
 from typing import Any
 
 import pytest
 
 from agents.sources.reached import Unresolved
-from agents.sources.resolvers import resolve
+from agents.sources.registry import Registry
+from agents.sources.resolvers import place, resolve
 
 RING = [[-105.7, 40.25], [-105.3, 40.25], [-105.3, 40.55], [-105.7, 40.25]]
 
@@ -74,3 +76,16 @@ def test_a_record_that_cannot_be_placed_is_not_resolved(feature: dict[str, Any],
 def test_a_way_that_does_not_exist_is_a_fault_in_the_entry_not_the_source() -> None:
     with pytest.raises(ValueError, match="no resolver is named outline"):
         resolve("outline", {"geometry": {"type": "Point", "coordinates": [-105.0, 39.7]}})
+
+
+@pytest.mark.parametrize("way", ["outlines", "tile"])
+def test_an_area_the_adapter_gives_is_the_records_area_and_without_it_there_is_none(
+    registry: Registry, way: str
+) -> None:
+    mapping = registry["us-usgs-earthquakes"].mapping
+    assert mapping is not None
+    mapping = dataclasses.replace(mapping, area=way)
+    drawn = {"type": "Polygon", "coordinates": [RING]}
+    assert place(mapping, {}, drawn, None) == drawn
+    with pytest.raises(Unresolved, match="no geometry"):
+        place(mapping, {}, None, None)

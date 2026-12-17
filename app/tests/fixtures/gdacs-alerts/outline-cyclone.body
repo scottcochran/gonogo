@@ -1,0 +1,313 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "bbox": [
+        179.5,
+        -18.0,
+        179.5,
+        -18.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          179.5,
+          -18.0
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              178,
+              -20
+            ],
+            [
+              182,
+              -20
+            ],
+            [
+              182,
+              -16
+            ],
+            [
+              178,
+              -16
+            ],
+            [
+              178,
+              -20
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "60 km/h",
+        "Class": "Poly_Green",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              179,
+              -19
+            ],
+            [
+              181,
+              -19
+            ],
+            [
+              181,
+              -17
+            ],
+            [
+              179,
+              -17
+            ],
+            [
+              179,
+              -19
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "90 km/h",
+        "Class": "Poly_Orange",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              181.0,
+              -17.0
+            ],
+            [
+              181.0,
+              -17.0
+            ],
+            [
+              181.0,
+              -17.0
+            ],
+            [
+              181.0,
+              -17.0
+            ],
+            [
+              181.0,
+              -17.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "03/12 06:00",
+        "Class": "Poly_Green",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            178.5,
+            -19.5
+          ],
+          [
+            181.0,
+            -17.0
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "TS",
+        "Class": "Line_Line_0",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    }
+  ],
+  "bbox": null
+}

@@ -139,7 +139,9 @@ def change(quakes: Source, **access: Any) -> Source:
             lambda q: change(q, area="states"), "is asked by states; the geojson adapter cannot yet", id="by states"
         ),
         pytest.param(
-            lambda q: change(q, area="point"), "is asked by point; the geojson adapter cannot yet", id="by point"
+            lambda q: change(q, area="point"),
+            "is asked at points, which needs one address, what to follow",
+            id="by point",
         ),
         pytest.param(
             lambda q: change(q, addresses=(*q.access.addresses, "https://earthquake.usgs.gov/other")),

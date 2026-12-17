@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from agents.sources.mappers import MAPPERS, river_gauges, wildfires
+from agents.sources.mappers import _STORM_WORDS, MAPPERS, nhc_outlooks, river_gauges, wildfires
 from agents.sources.reached import NotUnderstood
 from agents.sources.registry import Registry
 
@@ -204,3 +204,42 @@ def test_a_gauge_that_cannot_be_named_or_linked_is_not_understood(change: dict[s
 def test_no_mapper_gives_a_level(mapper: Any, record: dict[str, Any]) -> None:
     fields, _ = mapper(record, POINT)
     assert not {value for value in fields.values() if isinstance(value, str)} & LEVELS
+
+
+# Hurricanes. Nobody has seen a record arrive: the fields are from the layers' own description.
+
+CONE: dict[str, Any] = {"stormname": "Example", "stormtype": "HU", "basin": "AL", "fcstprd": 72.0, "idp_filedate": 1}
+FORMING: dict[str, Any] = {"basin": "Atlantic", "prob2day": "20%", "prob7day": "40%", "idp_filedate": 1}
+
+
+def test_a_cone_and_an_outlook_are_given_the_same_fields() -> None:
+    cone, shape = nhc_outlooks(CONE, POINT)
+    assert shape is POINT
+    assert (cone["storm"], cone["chance"]) == ("HU", "cone")
+    assert cone["headline"] == "Hurricane Example: the area its centre may cross in the next 72 hours"
+    forming, _ = nhc_outlooks(FORMING, POINT)
+    assert (forming["storm"], forming["chance"]) == ("forming", "40%")
+    assert forming["headline"] == "A tropical storm may form here in the next seven days: 40% chance"
+    assert cone.keys() == forming.keys()
+
+
+def test_a_type_of_storm_nobody_has_seen_is_passed_on_for_the_table_to_miss() -> None:
+    fields, _ = nhc_outlooks({**CONE, "stormtype": "XX", "fcstprd": None}, POINT)
+    assert fields["storm"] == "XX"
+    assert fields["headline"] == "XX Example: the area its centre may cross"
+
+
+@pytest.mark.parametrize(
+    ("record", "problem"),
+    [({**CONE, "stormname": None}, "a storm has no name"), ({"basin": "AL"}, "neither a storm nor an area")],
+)
+def test_a_record_that_is_neither_is_not_understood(record: dict[str, Any], problem: str) -> None:
+    with pytest.raises(NotUnderstood, match=problem):
+        nhc_outlooks(record, POINT)
+
+
+def test_every_type_of_storm_in_words_has_a_row(registry: Registry) -> None:
+    mapping = registry["us-nhc-outlooks"].mapping
+    assert mapping is not None
+    assert mapping.severity.table is not None
+    assert set(mapping.severity.table) == {*_STORM_WORDS, "forming"}

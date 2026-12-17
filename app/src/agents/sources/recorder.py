@@ -25,8 +25,11 @@ To record, from app/, with SOURCES_CONTACT set:
   uv run python -m agents.sources.recorder us-usgs-earthquakes quakes \\
       --box -121,32,-114,37 --start 2026-11-27T00:00:00Z --end 2026-12-11T00:00:00Z
 
-It asks the source once, through the same client and the same request as the
-adapter. So far it records sources of the "geojson" pattern.
+It asks through the source's own adapter, so every request is one the app
+would send, and keeps each response the answer took: one, or as many as the
+source needs. One is kept under the name given, and several under the name
+and a number, in the order they arrived. An answer the adapter cannot read
+is not kept.
 """
 
 import argparse
@@ -38,14 +41,20 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any, Self
 
 import httpx
 
-from agents.sources.adapters import geojson
-from agents.sources.client import Client
+from agents.sources.adapters.choose import adapter_for
+from agents.sources.answer import Answer
+from agents.sources.client import Client, Response
 from agents.sources.clock import stamp
+from agents.sources.fetch import Fetcher
+from agents.sources.outlines import Outlines, load_outlines
 from agents.sources.question import Window
-from agents.sources.registry import Source, load_registry
+from agents.sources.reached import NotReached
+from agents.sources.registry import Access, Source, load_registry
+from agents.sources.stores import MemoryCache, MemoryEvidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,12 +129,59 @@ def replay(recordings: Iterable[Recording]) -> httpx.MockTransport:
     return httpx.MockTransport(answer)
 
 
-async def record(source: Source, name: str, client: Client, address: str, parameters: Mapping[str, str]) -> Recording:
-    """Ask a source once and return the recording. Refuses a source whose
-    licence does not allow its results to be passed on."""
+class NotingClient(Client):
+    """A client that keeps each whole answer it was given."""
+
+    noted: list[tuple[str, Mapping[str, str], Response]]
+
+    async def __aenter__(self) -> Self:
+        self.noted = []
+        return await super().__aenter__()
+
+    async def get(self, access: Access, address: str, parameters: Mapping[str, str]) -> Response:
+        response = await super().get(access, address, parameters)
+        self.noted.append((address, dict(parameters), response))
+        return response
+
+
+def _may_be_recorded(source: Source) -> None:
     reading = source.licence.reading if source.licence is not None else None
     if reading is None or not reading.redistribute:
         raise PermissionError(f"{source.id}: its licence does not allow a recording to be committed (ADR 0021)")
+
+
+async def record_answer(
+    source: Source, name: str, client: NotingClient, envelope: Mapping[str, Any], window: Window, outlines: Outlines
+) -> tuple[Answer, tuple[Recording, ...]]:
+    """Ask a source about an envelope through its adapter, and return the
+    answer and every response it took. Refuses a source whose licence does
+    not allow its results to be passed on, before anything is sent. Raises
+    NotReached if the adapter could not read the answer."""
+    _may_be_recorded(source)
+    fetcher = Fetcher(client, MemoryCache(), MemoryEvidence("s3://not-kept"))
+    answer = await adapter_for(source, fetcher, outlines).ask(source, envelope, window)
+    if not answer.reached:
+        raise NotReached(f"{source.id}: {answer.problem}")
+    several = len(client.noted) > 1
+    return answer, tuple(
+        Recording(
+            source=source.id,
+            name=f"{name}-{number}" if several else name,
+            address=address,
+            parameters=MappingProxyType(dict(parameters)),
+            status=200,
+            content_type=response.content_type,
+            recorded=response.fetched,
+            body=response.body,
+        )
+        for number, (address, parameters, response) in enumerate(client.noted, 1)
+    )
+
+
+async def record(source: Source, name: str, client: Client, address: str, parameters: Mapping[str, str]) -> Recording:
+    """Ask a source once and return the recording. Refuses a source whose
+    licence does not allow its results to be passed on."""
+    _may_be_recorded(source)
     if source.access is None:
         raise ValueError(f"{source.id}: the entry does not say how it is asked")
     response = await client.get(source.access, address, parameters)
@@ -156,11 +212,15 @@ async def _main(arguments: argparse.Namespace) -> None:
     registry = load_registry(arguments.sources, arguments.schema)
     source = registry[arguments.source]
     window = Window(start=_time(arguments.start), end=_time(arguments.end))
-    address, parameters = geojson.request(source, _envelope(arguments.box), window)
-    async with Client.from_environment() as client:
-        recording = await record(source, arguments.name, client, address, parameters)
-    write(arguments.out, recording)
-    sys.stdout.write(f"recorded {len(recording.body)} bytes as {arguments.out / source.id / arguments.name}.body\n")
+    shapes = arguments.sources / "shapes"
+    outlines = load_outlines(sorted(shapes.glob("*.geojson")), {"gov-uk-names": shapes / "gov-uk-names.yaml"})
+    async with NotingClient.from_environment() as client:
+        answer, kept = await record_answer(source, arguments.name, client, _envelope(arguments.box), window, outlines)
+    for recording in kept:
+        write(arguments.out, recording)
+        where = arguments.out / source.id / recording.name
+        sys.stdout.write(f"recorded {len(recording.body)} bytes as {where}.body\n")
+    sys.stdout.write("the source reported nothing\n" if answer.nothing else f"{len(answer.findings)} findings\n")
 
 
 def main() -> None:

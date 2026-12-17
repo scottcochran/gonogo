@@ -1,0 +1,89 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -92,
+              23
+            ],
+            [
+              -86,
+              23
+            ],
+            [
+              -86,
+              28
+            ],
+            [
+              -92,
+              28
+            ],
+            [
+              -92,
+              23
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectid": 1,
+        "basin": "Atlantic",
+        "prob2day": "20%",
+        "risk2day": "Low",
+        "prob7day": "40%",
+        "risk7day": "Medium",
+        "idp_source": "invented",
+        "idp_filedate": 1796990400000,
+        "idp_ingestdate": 1796990700000
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -88,
+              24
+            ],
+            [
+              -80,
+              24
+            ],
+            [
+              -80,
+              29
+            ],
+            [
+              -88,
+              29
+            ],
+            [
+              -88,
+              24
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectid": 2,
+        "basin": "Atlantic",
+        "prob2day": "70%",
+        "risk2day": "High",
+        "prob7day": "90%",
+        "risk7day": "High",
+        "idp_source": "invented",
+        "idp_filedate": 1796990400000,
+        "idp_ingestdate": 1796990700000
+      }
+    }
+  ]
+}

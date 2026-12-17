@@ -10,8 +10,10 @@ owner:
 tier: 1
 domains: [weather]
 facilities: []
+# American Samoa is left out. Asked about two points there on 2026-12-16, the
+# service knew the points and gave no forecast for them.
 coverage:
-  countries: [US, PR, GU, VI, AS, MP]
+  countries: [US, PR, GU, VI, MP]
 max_age_hours: 6
 link_only: false
 licence:
@@ -25,13 +27,90 @@ licence:
     - Do not use it in a way that implies the Weather Service endorses or is tied to the app.
     - Do not change its content and then present it as official government material.
 # The answer for a point gives the address of its forecast, which is a second
-# request, to the same host.
+# request, to the same host. A plan is an area, so it is asked at points
+# spread over it, and each stands for a square (ADR 0047).
 access:
   adapter: geojson
   addresses:
     - https://api.weather.gov/points
   hosts: [api.weather.gov]
   area: point
+  query:
+    point:
+      follow: forecast
 # The Weather Service has a limit and does not publish it.
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# A period's weather is an icon, and the icon's code is from a list of 34 the
+# service publishes at https://api.weather.gov/icons. Every code is here: the
+# five that are only cloud are quiet, and the other 29 have a row.
+#
+# The codes do not say how much. "snow" is a dusting or a blizzard's edge. The
+# same service issues a warning when weather is expected to do harm, and
+# us-nws-alerts reads those. So a code is Severe or Extreme here only when it
+# is never a small thing: a tornado, a hurricane, a tropical storm, a
+# blizzard. What can be a danger on a road or in a tent is Moderate, and the
+# rest is Minor.
+#
+# Seen in an answer on 2026-12-16: snow, rain_showers, and the cloud codes.
+# The others are from the service's list. Wind has a code only under clouds,
+# and the speed in the forecast is not read, yet.
+mapping:
+  nothing: all-quiet
+  area: tile
+  layout: us-nws-forecast
+  quiet:
+    field: condition
+    values: [skc, few, sct, bkn, ovc]
+  name: {field: place}
+  kind: {value: observation}
+  domain: {value: weather}
+  category: {value: Met}
+  severity:
+    field: condition
+    table:
+      wind_skc: Minor
+      wind_few: Minor
+      wind_sct: Minor
+      wind_bkn: Minor
+      wind_ovc: Minor
+      rain: Minor
+      rain_showers: Minor
+      rain_showers_hi: Minor
+      haze: Minor
+      fog: Minor
+      snow: Moderate
+      rain_snow: Moderate
+      rain_sleet: Moderate
+      snow_sleet: Moderate
+      sleet: Moderate
+      fzra: Moderate
+      rain_fzra: Moderate
+      snow_fzra: Moderate
+      tsra: Moderate
+      tsra_sct: Moderate
+      tsra_hi: Moderate
+      dust: Moderate
+      smoke: Moderate
+      hot: Moderate
+      cold: Moderate
+      blizzard: Severe
+      tropical_storm: Severe
+      tornado: Extreme
+      hurricane: Extreme
+  urgency: {value: Expected}
+  # The chance of it, in percent. On 2026-12-16 the service called 70 "likely",
+  # and 30 to 50 "chance".
+  certainty:
+    field: chance
+    bands:
+      - {below: 60, is: Possible}
+      - {is: Likely}
+  response: {value: Monitor}
+  headline: {field: headline}
+  link: {field: link}
+  issued: {field: updated, time: rfc3339}
+  effective: {field: start, time: rfc3339}
+  expires: {field: end, time: rfc3339}
