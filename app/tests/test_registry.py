@@ -21,14 +21,17 @@ from agents.sources.registry import (
     Level,
     Licence,
     Limits,
+    OutlineNames,
     Owner,
     Query,
     Rate,
     Reading,
+    RecentNames,
     Registry,
     RegistryError,
     Source,
     TimeField,
+    Values,
     WindowNames,
     ZoneNames,
     load_registry,
@@ -867,13 +870,14 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
         pytest.param(
             "    field: ends\n    time: epoch-ms\n",
             "    field: ends\n    time: rfc-822\n",
-            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of ['epoch-ms', 'rfc3339', 'utc-slashes']",
+            "test-alerts.yaml: /mapping/expires/time: 'rfc-822' is not one of "
+            "['epoch-ms', 'rfc3339', 'utc-slashes', 'utc-plain']",
             id="a way of writing a time no adapter reads",
         ),
         pytest.param(
             "  nothing: no-features\n",
             "  nothing: no-records\n",
-            "test-alerts.yaml: /mapping/nothing: 'no-features' was expected",
+            "test-alerts.yaml: /mapping/nothing: 'no-records' is not one of ['no-features', 'all-quiet']",
             id="a way of saying nothing that is another pattern's",
         ),
         pytest.param(
@@ -898,7 +902,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
             "  area: geometry\n",
             "  area: county-codes\n",
             "test-alerts.yaml: /mapping/area: 'county-codes' is not one of "
-            "['geometry', 'country', 'coverage', 'zones']",
+            "['geometry', 'country', 'coverage', 'zones', 'outlines', 'tile']",
             id="a resolver that does not exist",
         ),
         pytest.param(
@@ -995,6 +999,64 @@ def test_a_source_asked_by_zones_names_its_parameter_and_where_a_zone_is_fetched
     assert source.mapping is not None
     assert (source.mapping.area, source.mapping.zones) == ("zones", "zones")
     assert source.mapping.response == Level(value=None, field="response", table={"Evacuate": "Evacuate"}, bands=None)
+
+
+POINTS = (
+    READ.replace("  area: box\n" + QUERY, "  area: point\n  query:\n    point:\n      follow: forecast\n")
+    .replace("  nothing: no-features\n", "  nothing: all-quiet\n")
+    .replace(
+        "  area: geometry\n",
+        "  area: tile\n  layout: us-nws-forecast\n  quiet:\n    field: condition\n    values: [skc, few]\n",
+    )
+    .replace("  expires:\n", "  effective:\n    field: starts\n    time: epoch-ms\n  expires:\n")
+)
+DRAWN = READ.replace(
+    "  area: box\n" + QUERY,
+    "  area: none\n"
+    "  query:\n"
+    "    recent:\n"
+    "      start: fromDate\n"
+    "      end: toDate\n"
+    "      days: 14\n"
+    "    outlines:\n"
+    "      address: https://api.alerts.example/outline\n"
+    "      without:\n"
+    "        field: Class\n"
+    "        values: [Everywhere]\n",
+).replace("  area: geometry\n", "  area: outlines\n  outline:\n    field: shape\n")
+
+
+def test_a_source_asked_at_points_says_what_to_follow_and_what_is_quiet(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, POINTS)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.area == "point"
+    assert source.access.query is not None
+    assert source.access.query.follow == "forecast"
+    assert source.mapping is not None
+    assert (source.mapping.area, source.mapping.nothing, source.mapping.layout) == (
+        "tile",
+        "all-quiet",
+        "us-nws-forecast",
+    )
+    assert source.mapping.quiet == Values(field="condition", values=frozenset({"skc", "few"}))
+    assert source.mapping.quiet.holds({"condition": "skc"})
+    assert not source.mapping.quiet.holds({"condition": "snow"})
+    assert not source.mapping.quiet.holds({})
+
+
+def test_a_source_that_draws_its_records_elsewhere_says_where(tmp_path: Path, source_schema: Path) -> None:
+    write(tmp_path, DRAWN)
+    source = load_registry(tmp_path, source_schema)["test-alerts"]
+    assert source.access is not None
+    assert source.access.query is not None
+    assert source.access.query.recent == RecentNames(start="fromDate", end="toDate", days=14)
+    assert source.access.query.outlines == OutlineNames(
+        address="https://api.alerts.example/outline",
+        without=Values(field="Class", values=frozenset({"Everywhere"})),
+    )
+    assert source.mapping is not None
+    assert (source.mapping.area, source.mapping.outline) == ("outlines", "shape")
 
 
 FEED = (
@@ -1216,7 +1278,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             READ,
             "  nothing: no-features\n",
             "  nothing: never\n",
-            ["/mapping/nothing: 'no-features' was expected"],
+            ["/mapping/nothing: 'never' is not one of ['no-features', 'all-quiet']"],
             id="a feature collection that never says nothing",
         ),
         pytest.param(
@@ -1239,6 +1301,55 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             "  records: alerts\n  root: answer\n",
             ["/mapping: False schema does not allow 'answer'"],
             id="an outermost element for a pattern that has none",
+        ),
+        pytest.param(
+            POINTS,
+            "    point:\n      follow: forecast\n",
+            "    fixed:\n      units: us\n",
+            ["/access/query: 'point' is a required property"],
+            id="points with nothing to follow",
+        ),
+        pytest.param(
+            POINTS,
+            "  quiet:\n    field: condition\n    values: [skc, few]\n",
+            "",
+            ["/mapping: 'quiet' is a required property"],
+            id="a forecast with nothing quiet",
+        ),
+        pytest.param(
+            POINTS,
+            "  area: tile\n",
+            "  area: geometry\n",
+            ["/mapping/area: 'tile' was expected"],
+            id="a forecast placed by its own outline",
+        ),
+        pytest.param(
+            READ,
+            "  area: geometry\n",
+            "  area: tile\n",
+            ["/mapping/area: 'tile' should not be valid under"],
+            id="a square for a source not asked at points",
+        ),
+        pytest.param(
+            READ,
+            "  nothing: no-features\n",
+            "  nothing: all-quiet\n",
+            ["/mapping/nothing: 'all-quiet' should not be valid under"],
+            id="quiet records in a source not asked at points",
+        ),
+        pytest.param(
+            DRAWN,
+            "  outline:\n    field: shape\n",
+            "",
+            ["/mapping: 'outline' is a required property"],
+            id="outlines with no field that holds the address",
+        ),
+        pytest.param(
+            DRAWN,
+            "      days: 14\n",
+            "      days: 0\n",
+            ["/access/query/recent/days: 0 is less than the minimum of 1"],
+            id="no recent days",
         ),
         pytest.param(
             FEED,

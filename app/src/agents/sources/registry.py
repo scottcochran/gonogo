@@ -133,6 +133,37 @@ class WindowNames:
 
 
 @dataclass(frozen=True, slots=True)
+class RecentNames:
+    """The names of the parameters that carry the first and the last day, and
+    how many days back from today are asked about, for a source that lists
+    events by the days they happened on."""
+
+    start: str
+    end: str
+    days: int
+
+
+@dataclass(frozen=True, slots=True)
+class Values:
+    """Some values of one field, matched as text, exactly."""
+
+    field: str
+    values: frozenset[str]
+
+    def holds(self, record: Mapping[str, Any]) -> bool:
+        return record.get(self.field) in self.values
+
+
+@dataclass(frozen=True, slots=True)
+class OutlineNames:
+    """Where a source draws each record's area, in an answer of its own (ADR
+    0021): the one address, and the shapes there that are not the area."""
+
+    address: str
+    without: Values | None
+
+
+@dataclass(frozen=True, slots=True)
 class Query:
     """The parameters of a request (ADR 0022): names and fixed values, and no
     more. The adapter knows the protocol; this says what this source calls
@@ -147,6 +178,13 @@ class Query:
     countries: str | None
     # For a source asked by the Weather Service's zones.
     zones: ZoneNames | None
+    # For a source that lists events by the days they happened on.
+    recent: RecentNames | None = None
+    # For a source that draws each record's area in an answer of its own.
+    outlines: OutlineNames | None = None
+    # For a source asked at points (ADR 0047): the property of a point's
+    # answer that holds the address of the second request.
+    follow: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -264,6 +302,13 @@ class FieldMap:
     zones: str | None
     # For the xml pattern: the name of the answer's outermost element.
     root: str | None
+    # For a record placed by an outline of its own: the field that holds the
+    # outline's address.
+    outline: str | None = None
+    # For an answer that is one document: the function that takes its records
+    # out (layouts.py), and the records that are not findings (ADR 0047).
+    layout: str | None = None
+    quiet: Values | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -381,10 +426,17 @@ def _licence(value: Any) -> Licence | None:
     )
 
 
+def _values(value: Any) -> Values | None:
+    if value is None:
+        return None
+    return Values(field=value["field"], values=frozenset(value["values"]))
+
+
 def _query(value: Any) -> Query | None:
     if value is None:
         return None
     box, window, page = value.get("box"), value.get("window"), value.get("page")
+    recent, outlines = value.get("recent"), value.get("outlines")
     return Query(
         fixed=MappingProxyType(dict(value.get("fixed", {}))),
         box=BoxNames(west=box["west"], south=box["south"], east=box["east"], north=box["north"]) if box else None,
@@ -394,6 +446,11 @@ def _query(value: Any) -> Query | None:
         zones=ZoneNames(parameter=value["zones"]["parameter"], address=value["zones"]["address"])
         if "zones" in value
         else None,
+        recent=RecentNames(start=recent["start"], end=recent["end"], days=recent["days"]) if recent else None,
+        outlines=OutlineNames(address=outlines["address"], without=_values(outlines.get("without")))
+        if outlines
+        else None,
+        follow=value["point"]["follow"] if "point" in value else None,
     )
 
 
@@ -452,6 +509,9 @@ def _mapping(value: Any) -> FieldMap | None:
         code_list=value["code"]["list"] if "code" in value else None,
         zones=value["zones"]["field"] if "zones" in value else None,
         root=value.get("root"),
+        outline=value["outline"]["field"] if "outline" in value else None,
+        layout=value.get("layout"),
+        quiet=_values(value.get("quiet")),
     )
 
 

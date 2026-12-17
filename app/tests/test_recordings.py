@@ -12,6 +12,7 @@ Three things are required of every such answer, whatever the adapter:
   - An answer with no record is "nothing", and one with records is not.
 """
 
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,13 @@ from support import WEEK, Checker, ask, box
 
 CANDIDATE = "urn:gonogo:schema:finding:v1#/$defs/candidate"
 FLORIDA = box(-83, 27, -80, 29)
+# The days the forecasts recorded on 2026-12-16 are asked about.
+THREE_DAYS = Window(
+    start=datetime.datetime(2026, 12, 17, tzinfo=datetime.UTC), end=datetime.datetime(2026, 12, 20, tzinfo=datetime.UTC)
+)
+# Sources that may be recorded, and held no record when they were. The answer
+# with records is written by hand, and the empty one is a recording.
+NEVER_SEEN = {"us-nhc-outlooks"}
 
 # What each committed case was asked: the envelope and the span of time. The
 # first case of a source has records, and the second has none. A source
@@ -35,15 +43,27 @@ QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], 
     # One file holds every country. Portugal and Spain touch the first box,
     # and the second is in the middle of the Atlantic.
     "ca-travel-advice": ((box(-9.5, 36.5, -6.5, 40), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    # One list holds every event in the world, each with an outline of its own.
+    # The first box touches an invented flood and drought, and the second, in
+    # the middle of the Atlantic, nothing.
+    "gdacs-alerts": ((box(-95.4, 16.9, -95, 18.5), WEEK), (box(-40, 30, -39, 31), WEEK)),
     # One page for each country the box touches: Mexico City, in Mexico alone.
     "uk-fcdo-travel-advice": ((box(-99.3, 19.2, -99.0, 19.6), WEEK), None),
     # One file holds every advisory, and each is about the whole country.
     # The second box is in the middle of the Atlantic.
     "us-dhs-ntas": ((FLORIDA, WEEK), (box(-40, 30, -39, 31), WEEK)),
+    # Two layers: where a storm may form, and the cones of those there are.
+    "us-nhc-outlooks": ((box(-90, 25, -84, 31), WEEK), (FLORIDA, WEEK)),
     "us-nifc-wildfires": ((box(-108, 37, -104, 40), WEEK), (FLORIDA, WEEK)),
     # Asked about the areas of the zones the box touches: Cape Cod Bay is in
     # AN alone, and central Minnesota in MN.
     "us-nws-alerts": ((box(-70.4, 41.8, -70.2, 42.0), WEEK), (box(-94.5, 46, -94, 46.5), WEEK)),
+    # Each box is inside one square, and so one point: snow at Duluth, and
+    # nothing but clear sky at Tucson.
+    "us-nws-forecast": (
+        (box(-92.2, 46.8, -92.1, 46.9), THREE_DAYS),
+        (box(-110.98, 32.05, -110.85, 32.2), THREE_DAYS),
+    ),
     "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-usgs-earthquakes": (
         (box(-121, 32, -114, 37), Window(start=WEEK.start - (WEEK.end - WEEK.start), end=WEEK.end)),
@@ -101,11 +121,12 @@ def test_an_answer_with_no_record_is_the_source_saying_there_is_nothing(
 def test_a_response_written_by_hand_is_for_a_source_that_may_not_be_recorded(
     registry: Registry, fixtures: Path, recordings: Path
 ) -> None:
-    """A source is tested on one or the other, and its licence says which."""
+    """A source is tested on one or the other, and its licence says which.
+    One that has held no record yet is tested on both."""
     by_hand = {one.source for one in recorder.load_all(fixtures)}
     recorded = {one.source for one in recorder.load_all(recordings)}
-    assert not by_hand & recorded
-    for source_id in by_hand:
+    assert by_hand & recorded == NEVER_SEEN
+    for source_id in by_hand - NEVER_SEEN:
         licence = registry[source_id].licence
         assert licence is not None
         assert licence.reading is not None

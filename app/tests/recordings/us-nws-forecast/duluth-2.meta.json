@@ -1,0 +1,7 @@
+{
+  "address": "https://api.weather.gov/gridpoints/DLH/89,72/forecast",
+  "parameters": {},
+  "status": 200,
+  "content_type": "application/geo+json",
+  "recorded": "2026-12-16T16:15:22Z"
+}

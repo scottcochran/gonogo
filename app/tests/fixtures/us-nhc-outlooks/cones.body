@@ -1,0 +1,140 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -89,
+              24
+            ],
+            [
+              -85,
+              24
+            ],
+            [
+              -85,
+              30
+            ],
+            [
+              -89,
+              30
+            ],
+            [
+              -89,
+              24
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectid": 1,
+        "stormname": "Example",
+        "stormtype": "HU",
+        "basin": "AL",
+        "advdate": "600 AM CST Fri Dec 11 2026",
+        "advisnum": "12",
+        "fcstprd": 72.0,
+        "stormnum": 3.0,
+        "binnumber": "AT3",
+        "idp_source": "invented",
+        "idp_filedate": 1796990400000,
+        "idp_ingestdate": 1796990700000
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -90,
+              24
+            ],
+            [
+              -82,
+              24
+            ],
+            [
+              -82,
+              33
+            ],
+            [
+              -90,
+              33
+            ],
+            [
+              -90,
+              24
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectid": 2,
+        "stormname": "Example",
+        "stormtype": "HU",
+        "basin": "AL",
+        "advdate": "600 AM CST Fri Dec 11 2026",
+        "advisnum": "12",
+        "fcstprd": 120.0,
+        "stormnum": 3.0,
+        "binnumber": "AT3",
+        "idp_source": "invented",
+        "idp_filedate": 1796990400000,
+        "idp_ingestdate": 1796990700000
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -86,
+              20
+            ],
+            [
+              -84,
+              20
+            ],
+            [
+              -84,
+              26
+            ],
+            [
+              -86,
+              26
+            ],
+            [
+              -86,
+              20
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "objectid": 3,
+        "stormname": "Invented",
+        "stormtype": "TS",
+        "basin": "AL",
+        "advdate": "600 AM CST Fri Dec 11 2026",
+        "advisnum": "12",
+        "fcstprd": 72.0,
+        "stormnum": 3.0,
+        "binnumber": "AT3",
+        "idp_source": "invented",
+        "idp_filedate": 1796990400000,
+        "idp_ingestdate": 1796990700000
+      }
+    }
+  ]
+}

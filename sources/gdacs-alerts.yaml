@@ -24,12 +24,94 @@ licence:
   conditions:
     - Say that an alert is an automatic estimate, and no substitute for a national authority's alert.
     - Not to be used for a decision without confirmation of its validity.
-# Asked by kind of event, alert level and dates, not by place.
+# Asked by kind of event, alert level and days, not by place.
+#
+# The days are the last ones, never the plan's: asked about days that have not
+# come, the service answers 204 with no body. The same comes back when no
+# event matches, so it cannot be told from a fault. The question is therefore
+# one that always has an answer: every orange and red alert in the world over
+# two weeks. An answer of 204 is not read as nothing.
+#
+# The list gives each event as one point, in the middle of it. One drought was
+# over eight countries. Its real area is a second answer, from an address in
+# the record, and that is where the event is placed.
 access:
   adapter: geojson
   addresses:
     - https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH
   hosts: [www.gdacs.org]
   area: none
+  query:
+    # Green alerts are not asked for: there were at least 500 in two weeks,
+    # most of them fires, and each would need its outline. An answer with no
+    # event here says there is no orange or red alert, and no more than that.
+    # PROVISIONAL, like the days and the levels below.
+    fixed:
+      alertlevel: Orange;Red
+      eventlist: EQ;TC;FL;VO;DR;WF
+    # An event is in the list while its last day is inside these. A drought
+    # is brought up to date about every ten days.
+    recent:
+      start: fromDate
+      end: toDate
+      days: 14
+    # A flood is drawn twice: where it is now, and everywhere it has been
+    # since it began. The second is left out.
+    outlines:
+      address: https://www.gdacs.org/gdacsapi/api/polygons/getgeometry
+      without:
+        field: Class
+        values: [Poly_Global]
 limits:
   stated: false
+# PROVISIONAL first values, for the project owner to set (ADR 0019).
+#
+# Orange is Severe, as ADR 0022 has it, and Red is Extreme. A drought is put
+# one level lower: it is slow, and the colour is about people who live there,
+# not about a visit.
+#
+# The certainty is Possible for every event, whatever the colour. The terms
+# say that an alert is an automatic estimate, and not for a decision without
+# confirmation. Possible is below what blocks a trip by road, and is enough to
+# block camping or an event.
+#
+# No time is mapped as the end. The last day in a record is the last one the
+# service has data for, not the day the event is over.
+mapping:
+  nothing: no-features
+  area: outlines
+  outline: {field: outline}
+  mapper: gdacs-alerts
+  name: {field: country}
+  kind: {value: alert}
+  domain: {value: hazards}
+  category: {value: Other}
+  severity:
+    field: alert
+    table:
+      EQ-Orange: Severe
+      EQ-Red: Extreme
+      TC-Orange: Severe
+      TC-Red: Extreme
+      FL-Orange: Severe
+      FL-Red: Extreme
+      VO-Orange: Severe
+      VO-Red: Extreme
+      WF-Orange: Severe
+      WF-Red: Extreme
+      DR-Orange: Moderate
+      DR-Red: Severe
+  # The service's own mark of whether the event is still going on.
+  urgency:
+    field: current
+    table:
+      "true": Immediate
+      "false": Past
+  certainty: {value: Possible}
+  response: {value: "None"}
+  headline: {field: headline}
+  link: {field: page}
+  # The times have no offset. One earthquake was checked against the
+  # Geological Survey's record of it on 2026-12-16, to the second: they are UTC.
+  issued: {field: modified, time: utc-plain}
+  effective: {field: from, time: utc-plain}

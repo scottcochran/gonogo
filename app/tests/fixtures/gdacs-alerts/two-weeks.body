@@ -1,0 +1,177 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "bbox": [
+        -99.0,
+        20.0,
+        -99.0,
+        20.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -99.0,
+          20.0
+        ]
+      },
+      "properties": {
+        "eventtype": "DR",
+        "eventid": 9000002,
+        "episodeid": 16,
+        "eventname": "",
+        "glide": "",
+        "name": "Drought in Exampleland, Inventia",
+        "description": "Drought in Exampleland, Inventia",
+        "htmldescription": "Orange Drought in Exampleland, Inventia. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=9000002&episodeid=16",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000002&episodeid=16&eventtype=DR",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=9000002"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland, Inventia",
+        "fromdate": "2026-03-01T00:00:00",
+        "todate": "2026-12-01T00:00:00",
+        "datemodified": "2026-12-02T05:57:50",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland, Inventia"
+          }
+        ],
+        "severitydata": {
+          "severity": 120000.0,
+          "severitytext": "Medium impact for agricultural drought in 120000 km2",
+          "severityunit": "km2"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "bbox": [
+        -95.0,
+        17.0,
+        -95.0,
+        17.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.0,
+          17.0
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": 9000001,
+        "episodeid": 3,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Exampleland",
+        "description": "Flood in Exampleland",
+        "htmldescription": "Red Flood in Exampleland. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Red/FL.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=9000001&episodeid=3",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000001&episodeid=3&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=9000001"
+        },
+        "alertlevel": "Red",
+        "alertscore": 3,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland",
+        "fromdate": "2026-11-20T01:00:00",
+        "todate": "2026-12-08T01:00:00",
+        "datemodified": "2026-12-09T06:10:00",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland"
+          }
+        ],
+        "severitydata": {
+          "severity": 0.0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "bbox": [
+        179.5,
+        -18.0,
+        179.5,
+        -18.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          179.5,
+          -18.0
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": 9000003,
+        "episodeid": 12,
+        "eventname": "",
+        "glide": "",
+        "name": "Tropical Cyclone EXAMPLE-26",
+        "description": "Tropical Cyclone EXAMPLE-26",
+        "htmldescription": "Orange Tropical Cyclone EXAMPLE-26. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/TC.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=9000003&episodeid=12",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000003&episodeid=12&eventtype=TC",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=9000003"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "",
+        "fromdate": "2026-11-25T06:00:00",
+        "todate": "2026-12-03T06:00:00",
+        "datemodified": "2026-12-03T13:51:00",
+        "iso3": "",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 140.0,
+          "severitytext": "Category 1 (maximum wind speed of 140 km/h)",
+          "severityunit": "km/h"
+        }
+      }
+    }
+  ],
+  "bbox": null
+}

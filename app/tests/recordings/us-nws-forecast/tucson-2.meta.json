@@ -1,0 +1,7 @@
+{
+  "address": "https://api.weather.gov/gridpoints/TWC/93,44/forecast",
+  "parameters": {},
+  "status": 200,
+  "content_type": "application/geo+json",
+  "recorded": "2026-12-16T16:15:28Z"
+}

@@ -1,0 +1,164 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "bbox": [
+        -99.0,
+        20.0,
+        -99.0,
+        20.0
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -99.0,
+          20.0
+        ]
+      },
+      "properties": {
+        "eventtype": "DR",
+        "eventid": 9000002,
+        "episodeid": 16,
+        "eventname": "",
+        "glide": "",
+        "name": "Drought in Exampleland, Inventia",
+        "description": "Drought in Exampleland, Inventia",
+        "htmldescription": "Orange Drought in Exampleland, Inventia. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=9000002&episodeid=16",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000002&episodeid=16&eventtype=DR",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=9000002"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland, Inventia",
+        "fromdate": "2026-03-01T00:00:00",
+        "todate": "2026-12-01T00:00:00",
+        "datemodified": "2026-12-02T05:57:50",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland, Inventia"
+          }
+        ],
+        "severitydata": {
+          "severity": 120000.0,
+          "severitytext": "Medium impact for agricultural drought in 120000 km2",
+          "severityunit": "km2"
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -104,
+                18
+              ],
+              [
+                -97,
+                18
+              ],
+              [
+                -97,
+                23
+              ],
+              [
+                -104,
+                23
+              ],
+              [
+                -104,
+                18
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                -92,
+                14
+              ],
+              [
+                -88,
+                14
+              ],
+              [
+                -88,
+                17
+              ],
+              [
+                -92,
+                17
+              ],
+              [
+                -92,
+                14
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "eventtype": "DR",
+        "eventid": 9000002,
+        "episodeid": 16,
+        "eventname": "",
+        "glide": "",
+        "name": "Drought in Exampleland, Inventia",
+        "description": "Drought in Exampleland, Inventia",
+        "htmldescription": "Orange Drought in Exampleland, Inventia. Invented for a test.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=9000002&episodeid=16",
+          "report": "https://www.gdacs.org/report.aspx?eventid=9000002&episodeid=16&eventtype=DR",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=9000002"
+        },
+        "alertlevel": "Orange",
+        "alertscore": 2,
+        "episodealertlevel": "Orange",
+        "episodealertscore": 1.0,
+        "istemporary": "false",
+        "iscurrent": "true",
+        "country": "Exampleland, Inventia",
+        "fromdate": "2026-03-01T00:00:00",
+        "todate": "2026-12-01T00:00:00",
+        "datemodified": "2026-12-02T05:57:50",
+        "iso3": "XXA",
+        "source": "INVENTED",
+        "sourceid": "",
+        "polygonlabel": "Affected Area",
+        "Class": "Poly_area",
+        "affectedcountries": [
+          {
+            "iso2": "XX",
+            "iso3": "XXA",
+            "countryname": "Exampleland, Inventia"
+          }
+        ],
+        "severitydata": {
+          "severity": 120000.0,
+          "severitytext": "Medium impact for agricultural drought in 120000 km2",
+          "severityunit": "km2"
+        }
+      }
+    }
+  ],
+  "bbox": null
+}

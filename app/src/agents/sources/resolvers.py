@@ -2,7 +2,7 @@
 
 Every record gets an area before it is a finding. A statement that cannot be
 placed cannot be said to concern a plan, or not to. The entry names the way.
-Three ways exist so far:
+The ways so far:
 
   geometry   the record's own geometry: the source draws the area
   country    the outline kept in this repository for the country the
@@ -10,6 +10,10 @@ Three ways exist so far:
   coverage   the whole of the source's coverage: every outline it lists
   zones      the record's own geometry if it draws one, and otherwise every
              Weather Service zone it names, as one area (ADR 0043)
+  outlines   the area the source draws for the record in an answer of its
+             own, which the adapter fetches first
+  tile       the square of the grid that the point asked about stands for,
+             which the adapter gives (ADR 0047)
 
 A zone is looked up in the outlines kept in this repository. One that is not
 kept is fetched by the adapter before the records are placed, and added to
@@ -67,6 +71,8 @@ def place(
         return _whole(coverage, outlines)
     if mapping.area == "zones":
         return _zones(mapping, fields, geometry, outlines)
+    if mapping.area in ("outlines", "tile"):
+        return resolve("geometry", {"geometry": geometry})
     if mapping.area != "country":
         return resolve(mapping.area, {"geometry": geometry})
     if mapping.code is None:

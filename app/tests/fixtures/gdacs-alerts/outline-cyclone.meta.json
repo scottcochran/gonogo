@@ -1,0 +1,11 @@
+{
+  "address": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry",
+  "parameters": {
+    "episodeid": "12",
+    "eventid": "9000003",
+    "eventtype": "TC"
+  },
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "recorded": "2026-12-11T12:00:00Z"
+}
