@@ -220,6 +220,10 @@ export type Facts = {
    * How many of its findings fell outside the envelope. They are counted here and not listed.
    */
   outside?: number;
+  /**
+   * How many of its records in the envelope can tell nothing about a risk, such as a river gauge with no flood stage (ADR 0048). They are counted here and are not findings. Absent where there is none.
+   */
+  left_out?: number;
 };
 /**
  * A GeoJSON geometry (RFC 7946): a point, a line or an area. The type says which shape the coordinates must have.

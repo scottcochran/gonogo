@@ -23,9 +23,14 @@ def test_the_schema_lists_exactly_the_mappers_there_are(source_schema: Path) -> 
     assert sorted(schema["properties"]["mapping"]["properties"]["mapper"]["enum"]) == sorted(MAPPERS)
 
 
-def test_a_mapper_is_named_for_the_one_source_that_uses_it(registry: Registry) -> None:
-    named = {source.mapping.mapper: source.id for source in registry.read() if source.mapping.mapper}  # type: ignore[union-attr]
-    assert named == {name: name for name in MAPPERS}
+def test_a_mapper_is_named_for_its_one_source_or_for_the_format_it_reads(registry: Registry) -> None:
+    named: dict[str, list[str]] = {}
+    for source in registry.read():
+        if source.mapping is not None and source.mapping.mapper is not None:
+            named.setdefault(source.mapping.mapper, []).append(source.id)
+    assert sorted(named) == sorted(MAPPERS)
+    assert named.pop("wzdx") == ["us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"]
+    assert named == {name: [name] for name in named}
 
 
 # Wildfires.

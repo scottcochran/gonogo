@@ -23,6 +23,7 @@
     duration,
     FACILITY_WORDS,
     FAILURE,
+    leftOut,
     meets,
     MODE_WORDS,
     outOfDate,
@@ -393,6 +394,9 @@
                     {line.facts.outside}
                     {line.facts.outside === 1 ? "finding" : "findings"} outside the area assessed, not listed.
                   </span>
+                {/if}
+                {#if line.facts?.left_out}
+                  <span class="detail">{leftOut(line.facts.left_out)}</span>
                 {/if}
               </td>
             </tr>

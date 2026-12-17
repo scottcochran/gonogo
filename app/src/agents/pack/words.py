@@ -67,6 +67,17 @@ def status(line: Mapping[str, Any]) -> str:
     return STATUS_WORDS["empty" if facts.get("reported") == "nothing" else "answered"]
 
 
+def left_out(line: Mapping[str, Any]) -> str:
+    """How many of a source's records can tell nothing about a risk, as the
+    web app says it (ADR 0048). Nothing where there is none."""
+    count = line.get("facts", {}).get("left_out", 0)
+    if not count:
+        return ""
+    if count == 1:
+        return "1 record here cannot tell of a risk, and is not listed."
+    return f"{count} records here cannot tell of a risk, and are not listed."
+
+
 def distance(metres: float) -> str:
     """As the web app writes it: in kilometres and in miles."""
     if metres < 1000:

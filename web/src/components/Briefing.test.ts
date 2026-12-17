@@ -56,6 +56,11 @@ describe("Briefing", () => {
     expect(screen.getAllByText("If it comes about, leave by the way out.")).toHaveLength(2);
   });
 
+  it("counts the records that cannot tell of a risk, beside their source", () => {
+    render(Briefing, { briefing: example("assessed-do-not-proceed"), now: BEFORE });
+    expect(screen.getByText("2 records here cannot tell of a risk, and are not listed.")).toBeTruthy();
+  });
+
   it("lists the findings by domain, each with its severity and place", () => {
     render(Briefing, { briefing: example("assessed-do-not-proceed"), now: BEFORE });
     const traffic = screen.getByRole("table", { name: "Access and traffic" });

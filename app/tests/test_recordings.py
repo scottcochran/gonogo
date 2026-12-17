@@ -64,6 +64,11 @@ QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], 
         (box(-92.2, 46.8, -92.1, 46.9), THREE_DAYS),
         (box(-110.98, 32.05, -110.85, 32.2), THREE_DAYS),
     ),
+    # Each state's feed is one list of every work zone in it, so the second
+    # box is in the middle of the Atlantic. The first is the state's middle.
+    "us-mn-work-zones": ((box(-95, 44.5, -93, 46), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    "us-wa-work-zones": ((box(-122.6, 47.2, -121.5, 48), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    "us-wi-work-zones": ((box(-89.8, 42.9, -88.9, 43.6), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-nws-river-gauges": ((box(-93.5, 44.7, -92.8, 45.2), WEEK), (box(-40, 30, -39, 31), WEEK)),
     "us-usgs-earthquakes": (
         (box(-121, 32, -114, 37), Window(start=WEEK.start - (WEEK.end - WEEK.start), end=WEEK.end)),

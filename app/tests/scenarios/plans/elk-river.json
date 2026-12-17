@@ -1,0 +1,96 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Elk River, Minnesota",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -93.57,
+          45.3039
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Champlin, Minnesota",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -93.3944,
+          45.186
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -93.3944,
+          45.186
+        ],
+        [
+          -93.394087,
+          45.195083
+        ],
+        [
+          -93.42,
+          45.225
+        ],
+        [
+          -93.5,
+          45.268
+        ],
+        [
+          -93.57,
+          45.3039
+        ]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Champlin, Minnesota",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -93.3944,
+          45.186
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -93.57,
+          45.3039
+        ],
+        [
+          -93.5,
+          45.268
+        ],
+        [
+          -93.42,
+          45.225
+        ],
+        [
+          -93.394087,
+          45.195083
+        ],
+        [
+          -93.3944,
+          45.186
+        ]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2026-12-18T16:00:00Z",
+    "depart": "2026-12-18T22:00:00Z",
+    "time_zone": "America/Chicago"
+  }
+}

@@ -129,6 +129,9 @@
    "rejects": ["const"], "at": "/sources/5/facts/reached"},
   {"name": "nothing-reported-with-a-count-outside", "base": "assessed-proceed.json", "set": {"/sources/1/facts/outside": 2}, "rejects": ["not"], "at": "/sources/1/facts/outside"},
   {"name": "report-unknown", "base": "assessed-proceed.json", "set": {"/sources/1/facts/reported": "none"}, "rejects": ["enum"], "at": "/sources/1/facts/reported"},
+  {"name": "nothing-reported-with-records-left-out", "base": "assessed-proceed.json", "set": {"/sources/1/facts/left_out": 2}, "rejects": ["not"], "at": "/sources/1/facts/left_out",
+   "why": "A record that can tell nothing about a risk is not the source saying that there is none (ADR 0048)."},
+  {"name": "count-left-out-of-none", "base": "assessed-proceed.json", "set": {"/sources/0/facts/left_out": 0}, "rejects": ["minimum"], "at": "/sources/0/facts/left_out"},
   {"name": "count-outside-negative", "base": "assessed-proceed.json", "set": {"/sources/0/facts/outside": -1}, "rejects": ["minimum"], "at": "/sources/0/facts/outside"},
   {"name": "covered-as-text", "base": "assessed-proceed.json", "set": {"/sources/5/facts/covered": "false"}, "rejects": ["type"], "at": "/sources/5/facts/covered"},
 

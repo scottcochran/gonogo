@@ -28,5 +28,61 @@ access:
     - https://511wi.gov/api/wzdx
   hosts: [511wi.gov]
   area: none
+  # Nothing is sent with the request: the address is all of it.
+  query: {}
 limits:
   stated: false
+# PROVISIONAL first values: the same as in us-mn-work-zones.yaml, which says
+# why. A closure that comes back each night is one record for each night: the
+# 2026 records of 2026-12-17 had 545 names. A closed ramp has the same impact
+# as a closed road, and only the words tell them apart. That day they were 82
+# of the 127 with all lanes closed.
+mapping:
+  nothing: no-features
+  area: geometry
+  mapper: wzdx
+  leave_out:
+    field: impact
+    values: [detour, cancelled, completed]
+  name: {field: road}
+  kind:
+    field: impact
+    table:
+      all-lanes-closed: closure
+      ramp-closed: incident
+      some-lanes-closed: incident
+      some-lanes-closed-merge-left: incident
+      some-lanes-closed-merge-right: incident
+      some-lanes-closed-split: incident
+      alternating-one-way: incident
+      flagging: incident
+      temporary-traffic-signal: incident
+      all-lanes-open: incident
+      all-lanes-open-shift-left: incident
+      all-lanes-open-shift-right: incident
+      unknown: incident
+  domain: {value: access-and-traffic}
+  category: {value: Transport}
+  severity:
+    field: impact
+    table:
+      all-lanes-closed: Severe
+      ramp-closed: Moderate
+      some-lanes-closed: Minor
+      some-lanes-closed-merge-left: Minor
+      some-lanes-closed-merge-right: Minor
+      some-lanes-closed-split: Minor
+      alternating-one-way: Minor
+      flagging: Minor
+      temporary-traffic-signal: Minor
+      all-lanes-open: Minor
+      all-lanes-open-shift-left: Minor
+      all-lanes-open-shift-right: Minor
+      unknown: Moderate
+  urgency: {value: Expected}
+  certainty: {value: Likely}
+  response: {value: Monitor}
+  headline: {field: headline}
+  issued: {field: updated, time: rfc3339}
+  effective: {field: start, time: rfc3339}
+  expires: {field: end, time: rfc3339}

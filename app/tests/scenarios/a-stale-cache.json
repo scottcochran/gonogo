@@ -28,7 +28,7 @@
       "us-dhs-ntas": "unreachable",
       "us-fema-disaster-declarations": "unreachable",
       "us-fhwa-road-conditions": "link-only",
-      "us-mn-work-zones": "unreachable",
+      "us-mn-work-zones": "not-covered",
       "us-ncei-climate-normals": "link-only",
       "us-nhc-outlooks": "unreachable",
       "us-nifc-fire-history": "unreachable",
@@ -41,8 +41,8 @@
       "us-state-travel-advisories": "link-only",
       "us-usgs-earthquake-history": "unreachable",
       "us-usgs-earthquakes": "unreachable",
-      "us-wa-work-zones": "unreachable",
-      "us-wi-work-zones": "unreachable",
+      "us-wa-work-zones": "not-covered",
+      "us-wi-work-zones": "not-covered",
       "who-outbreak-news": "link-only"
     },
     "verdict": {

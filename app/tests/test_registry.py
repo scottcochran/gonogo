@@ -667,7 +667,7 @@ def test_the_parameters_and_the_mapping_are_read_whole(tmp_path: Path, source_sc
         nothing="no-features",
         area="geometry",
         name="place",
-        kind="alert",
+        kind=Level(value="alert", field=None, table=None, bands=None),
         domain="weather",
         category="Met",
         severity=Level(
@@ -750,7 +750,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
     with pytest.raises(TypeError):
         source.mapping.certainty.table["rumoured"] = "Observed"  # type: ignore[index]
     with pytest.raises(dataclasses.FrozenInstanceError):
-        source.mapping.kind = "advisory"  # type: ignore[misc]
+        source.mapping.domain = "advisories"  # type: ignore[misc]
 
 
 @pytest.mark.parametrize(

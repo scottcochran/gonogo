@@ -52,11 +52,13 @@ limits:
 # of buildings and roads, major is extensive flooding. Each is put one level
 # below the next.
 #
-# Three categories say the gauge has nothing to say, and each is written
-# here as Unknown so that it is a row and not a guess. Of the 19 gauges
-# recorded around Minneapolis on 2026-12-11, 10 had no flood stage defined
-# and 2 had no current reading. Unknown leaves a plan near any of them
-# unsettled (PLAN.md, open decisions).
+# Three categories say the gauge has nothing to say, and the project owner
+# split them on 2026-12-17 (ADR 0048). A gauge with no flood stage defined can
+# never report a flood. It is left out and counted. A gauge that should report
+# and has no current reading, or is out of service, is Unknown: a flood there
+# could be missed. Unknown leaves a plan unsettled when the gauge is on it. Of
+# the 19 gauges recorded around Minneapolis on 2026-12-11, 10 had no flood
+# stage and 2 had no current reading.
 #
 # Seen in an answer: no_flooding, not_defined, obs_not_current. The other
 # rows are the service's documented categories, and no answer has shown them
@@ -66,6 +68,9 @@ mapping:
   area: geometry
   records: gauges
   mapper: us-nws-river-gauges
+  leave_out:
+    field: category
+    values: [not_defined]
   name: {field: name}
   kind: {value: observation}
   domain: {value: hazards}
@@ -78,7 +83,6 @@ mapping:
       minor: Moderate
       moderate: Severe
       major: Extreme
-      not_defined: Unknown
       obs_not_current: Unknown
       out_of_service: Unknown
   urgency: {value: Immediate}

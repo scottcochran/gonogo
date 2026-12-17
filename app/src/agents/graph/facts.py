@@ -13,11 +13,12 @@ says so, and policy counts the part as missing. Nothing is assumed:
 |                 | speak and did not is a shortfall, never a gap passed over   |
 | A source        | Reached or not, when, and whether it reported findings or   |
 |                 | that there is nothing. Findings outside the envelope are    |
-|                 | counted and dropped                                         |
+|                 | counted and dropped. So are the records that can tell       |
+|                 | nothing about a risk (ADR 0048)                             |
 | The way out     | The route the user drew, primary. Said to be open only when |
 |                 | a source for access and traffic answered, and lost when a   |
-|                 | closure meets it. Otherwise not listed: policy counts it as |
-|                 | missing                                                     |
+|                 | closure lies on it. Otherwise not listed: policy counts it  |
+|                 | as missing                                                  |
 | Check-ins       | From the window, at the profile's longest gap               |
 """
 
@@ -53,16 +54,14 @@ def country(outlines: Outlines, plan: Mapping[str, Any]) -> str | None:
 
 
 def covered(source: Source, where: str | None, envelope: Envelope, outlines: Outlines) -> bool:
-    """Whether the source's coverage includes the envelope (ADR 0021)."""
+    """Whether the source's coverage includes the envelope (ADR 0021). A
+    coverage of states must contain all of it: a state's roads feed knows
+    nothing of the next state's."""
     coverage = source.coverage
     if coverage is None or coverage.kind == "global":
         return True
     if coverage.kind == "states":
-        outlines_held = [outlines.get(code) for code in coverage.codes]
-        known = [shape(dict(outline)) for outline in outlines_held if outline is not None]
-        if not known:
-            return where is None or any(code.startswith(f"{where}-") for code in coverage.codes)
-        return any(shapely.intersects(outline, envelope.whole) for outline in known)
+        return outlines.within_states(envelope.geojson(), coverage.codes)
     if where is None:
         return True
     if coverage.kind == "countries":
@@ -79,11 +78,15 @@ def report(answer: Answer | None, source: Source, is_covered: bool, envelope: En
             facts["problem"] = answer.problem
         return facts
     placed = [found for found in (place(candidate, envelope) for candidate in answer.findings) if found is not None]
+    left_out = sum(place(record, envelope) is not None for record in answer.left_out)
     facts["reached"] = True
     facts["fetched"] = stamp(answer.fetched) if answer.fetched else None
     if answer.findings or not answer.nothing:
         facts["reported"] = "findings"
-        facts["outside"] = len(answer.findings) - len(placed) + answer.set_aside
+        everything = len(answer.findings) + len(answer.left_out) + answer.set_aside
+        facts["outside"] = everything - len(placed) - left_out
+        if left_out:
+            facts["left_out"] = left_out
     else:
         facts["reported"] = "nothing"
     facts["findings"] = placed
@@ -92,7 +95,8 @@ def report(answer: Answer | None, source: Source, is_covered: bool, envelope: En
 
 def ledger_facts(report_: Mapping[str, Any]) -> dict[str, Any]:
     """A report's facts as the briefing's ledger writes them."""
-    return {key: report_[key] for key in ("covered", "reached", "fetched", "reported", "outside") if key in report_}
+    keys = ("covered", "reached", "fetched", "reported", "outside", "left_out")
+    return {key: report_[key] for key in keys if key in report_}
 
 
 def policy_facts(report_: Mapping[str, Any]) -> dict[str, Any]:
@@ -119,9 +123,10 @@ def ways_out(
     found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]], registry: Registry
 ) -> list[dict[str, Any]]:
     """The ways out code can speak for. The primary is the route the user
-    drew. It is lost when a closure meets the way out, open when a source
-    for access and traffic answered, and otherwise not listed."""
-    lost = any(one["kind"] == "closure" and "egress" in one["meets"] for one in found)
+    drew. It is lost when a closure lies on it (ADR 0031), open when a source
+    for access and traffic answered, and otherwise not listed. A closure
+    beside it, in the margin, closes another road. It is a condition."""
+    lost = any(one["kind"] == "closure" and one["relation"] == "on-plan" and "egress" in one["meets"] for one in found)
     if lost:
         return [{"role": "primary", "lost": True}]
     answered = any(one["reached"] and "access-and-traffic" in registry[one["id"]].domains for one in reports)

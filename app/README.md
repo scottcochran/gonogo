@@ -25,7 +25,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 ## Asking a source
 
-Ten sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
+Thirteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -36,11 +36,11 @@ Ten sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and
 | `limiter.py` | Spaces requests to one source below its stated limit, and stops asking a source that keeps failing |
 | `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
-| `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted |
+| `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted. A kind or a response with no row is not understood |
 | `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, by the Weather Service's zones it names, by an outline fetched for it, or by the square its point stands for |
-| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones and the land an envelope touches. Refuses a file that is wrong |
+| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones and the land an envelope touches, and whether it lies wholly in some states. Refuses a file that is wrong |
 | `touches.py` | Whether an area shares a point with the envelope |
-| `mappers.py` | The named mappers: one function for one source whose records need more than fields. A mapper lays a record out and decides no level |
+| `mappers.py` | The named mappers: one function for one source, or one format, whose records need more than fields. A mapper lays a record out and decides no level |
 | `tiles.py` | The squares a forecast is asked about, and the point in each ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)) |
 | `layouts.py` | The named layouts: one function for one source whose answer is a document and not a list. A layout takes the records out and decides no level |
 | `drawn.py` | The area a source draws for one record in an answer of its own |
@@ -50,7 +50,7 @@ Ten sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and
 | `adapters/xmlfeed.py` | Reads a source that answers in XML, with a parser that refuses entities and anything outside the document |
 | `adapters/arcgis.py` | Reads the layers of an ArcGIS feature service, page by page |
 | `adapters/choose.py` | The adapter for a source, by the pattern its entry names |
-| `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, and each value that had no row |
+| `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, each value that had no row, and the records that can tell nothing about a risk |
 | `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
 | `recorder.py` | Records a source's response, and plays recordings back to the tests |
 | `clock.py` | The time, in UTC, as a thing a test can set |
@@ -153,13 +153,13 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
 
-**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic answered for it. None is read yet, so the primary way out is missing and the verdict is `insufficient-information` ([0031](../docs/adr/0031-emergency-planning-policy.md)). Check-in times are worked out by code from the window and the profile's gap.
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
 
 **The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
 
 **A run on one machine** has the cloud `local`, a thread id `local-<uuid7>`, and checkpoints in SQLite, in a file outside the repository ([0044](../docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). It asks each source from its recordings, and a request no recording answers is a source not reached. `SOURCES_LIVE=1`, with `SOURCES_CONTACT` set, asks the live sources instead ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). The tests never set it. The graph will not build while tracing to LangSmith is turned on ([0039](../docs/adr/0039-privacy-and-retention.md)).
 
-**The scenario suite** ([`tests/scenarios/`](tests/scenarios/README.md)) runs nine plans through the real adapters, over recorded responses with the clock fixed, and checks the verdict, its rules, the findings and the source ledger exactly ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). On one machine a finding's evidence is kept in memory, and its location begins `memory://`.
+**The scenario suite** ([`tests/scenarios/`](tests/scenarios/README.md)) runs ten plans through the real adapters, over recorded responses with the clock fixed, and checks the verdict, its rules, the findings and the source ledger exactly ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). On one machine a finding's evidence is kept in memory, and its location begins `memory://`.
 
 **The graph tests** run whole runs against the pinned OPA, the fake model and a fake asker, with the clock fixed: the interrupt and resume, a plan asked for again, a resume from SQLite with a new graph, the emergency path by phrase and by label, a refusal, policy stopping part way, each release outcome, and a source that misses the deadline.
 
@@ -191,7 +191,9 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
 
 It asks the source through its own adapter, for any pattern. An answer that takes several requests is several recordings, named `<name>-1`, `<name>-2` and so on.
 
-The recordings here were made with the adapters' requests, under a client name with no contact address: those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, and the rest on 2026-12-11.
+The recordings here were made with the adapters' requests, under a client name with no contact address: those of the three work zone feeds on 2026-12-17, those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, and the rest on 2026-12-11.
+
+**A recording that names a person has the name blanked.** Minnesota's work zone feed gives the name and the address of the person who answers for it. This repository is public, so both are empty in the recording. Nothing else in it was changed.
 
 ## Running the app on this machine
 

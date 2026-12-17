@@ -481,6 +481,21 @@
             }
           }
         },
+        "leave_out": {
+          "description": "The records that can tell nothing about a risk, whatever happens (ADR 0048): those whose field holds one of these values, matched as text, exactly. A river gauge with no flood stage is one. They are counted, and the briefing says how many there were. They are not findings. A record that should tell and does not, such as a gauge with no current reading, is never listed here: it is Unknown.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "values"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        },
         "records": {
           "description": "Where the records are in an answer. For the json pattern: the property that holds them. For the xml pattern: the name of the element that is one record. A feature collection says where its records are, so the other patterns have none. Nor has a source whose every answer is one record.",
           "$ref": "#/$defs/field"
@@ -490,10 +505,10 @@
           "$ref": "#/$defs/field"
         },
         "mapper": {
-          "description": "The named mapper that prepares each record (ADR 0022): one function for this source, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
+          "description": "The named mapper that prepares each record (ADR 0022): one function for this source, or for a published format several sources use, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
           "enum": [
             "ca-travel-advice", "gdacs-alerts", "uk-fcdo-travel-advice", "us-nhc-outlooks", "us-nifc-wildfires",
-            "us-nws-alerts", "us-nws-river-gauges"
+            "us-nws-alerts", "us-nws-river-gauges", "wzdx"
           ],
           "x-fixed-by": "ADR 0022"
         },
@@ -502,13 +517,21 @@
           "$ref": "#/$defs/from_field"
         },
         "kind": {
+          "description": "What kind of finding a record is (ADR 0019). A fixed value, or a field with a table: one feed can hold roads that are closed and roads that are only narrowed. The list of kinds has no Unknown, so a value with no row is not understood, and the source is not reached.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["value"],
+          "oneOf": [
+            { "required": ["value"], "maxProperties": 1 },
+            { "required": ["field", "table"], "maxProperties": 2 }
+          ],
           "properties": {
-            "value": {
-              "enum": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
-              "x-vocabulary": "kinds"
+            "value": { "$ref": "#/$defs/kind" },
+            "field": { "$ref": "#/$defs/field" },
+            "table": {
+              "description": "The source's value, then the kind. A value is matched as text, exactly.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/kind" }
             }
           }
         },
@@ -640,7 +663,7 @@
           "mapping": {
             "properties": { "nothing": { "enum": ["no-records", "never"], "x-fixed-by": "ADR 0022" } },
             "if": { "required": ["nothing"], "properties": { "nothing": { "const": "never", "x-fixed-by": "ADR 0022" } } },
-            "then": { "properties": { "records": false } },
+            "then": { "properties": { "records": false, "leave_out": false } },
             "else": { "required": ["records"] }
           }
         }
@@ -756,6 +779,10 @@
     }
   ],
   "$defs": {
+    "kind": {
+      "enum": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
+      "x-vocabulary": "kinds"
+    },
     "response": {
       "enum": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
       "x-vocabulary": "responses"
