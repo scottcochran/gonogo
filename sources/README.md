@@ -73,7 +73,7 @@ limits:
 
 **It declares its coverage and has its licence read.** The schema refuses an asked source without both, and one whose licence does not allow storing.
 
-**Coverage names outlines by code.** `countries` and `world_except` take ISO 3166-1 codes, and `states` takes ISO 3166-2 codes such as `US-WA`. `US` is the fifty states and the District of Columbia: a territory has a code of its own. The outlines themselves arrive with the code that reads them.
+**Coverage names outlines by code.** `countries` and `world_except` take ISO 3166-1 codes, and `states` takes ISO 3166-2 codes such as `US-WA`. `US` is the fifty states and the District of Columbia: a territory has a code of its own. The outlines are in [`shapes/`](shapes/README.md). A state has none of its own: a plan is inside some states when every county it touches is theirs and it touches no other country.
 
 **Coverage is where the tier holds.** The Geological Survey locates earthquakes worldwide, and is the authority only for the United States. Its entry claims the United States.
 
@@ -213,9 +213,11 @@ A part is filled in one of four ways.
 | `mapper` | The named mapper that prepares each record first. Optional |
 | `layout` | For a source asked by point: the named layout that takes the records out of a forecast |
 | `quiet` | For a source asked by point: a `field` and the `values` of it that are not a finding, such as a clear sky |
+| `leave_out` | The records that can tell nothing about a risk, whatever happens: a `field` and its `values`. They are counted and are not findings ([0048](../docs/adr/0048-records-that-give-no-level.md)) |
 | `outline` | For `area: outlines`: the field that holds the address of the record's outline |
 | `name` | The field that names the place. Optional |
-| `kind`, `domain`, `category` | A fixed value from the vocabulary |
+| `kind` | A fixed value from the vocabulary, or a field with a table: one feed holds roads that are closed and roads that are only narrowed. A value with no row is not understood |
+| `domain`, `category` | A fixed value from the vocabulary |
 | `response` | A fixed value, or a field with a table. A value with no row is not understood: the list of responses has no `Unknown`, and an order to evacuate must never be read as something milder |
 | `zones` | For `area: zones`: the field that holds the zones a record names, each as its kind and code, such as `forecast/MNZ060` |
 | `severity`, `urgency`, `certainty` | A fixed level, or a field with a table or with bands |
@@ -224,7 +226,7 @@ A part is filled in one of four ways.
 
 **A field is the name of one property of the record.** It is not a path or a pattern.
 
-**A source whose records need more names a mapper.** A mapper is one function for one source, in [`app/src/agents/sources/mappers.py`](../app/src/agents/sources/mappers.py). It lays a record out as plain fields, and gives it a geometry where the record holds a position as two numbers. The rest of the mapping then names those fields. A mapper decides no level and leaves no record out: the tables and the bands stay here, where they are reviewed like policy.
+**A source whose records need more names a mapper.** A mapper is one function for one source, or for a published format that several use, in [`app/src/agents/sources/mappers.py`](../app/src/agents/sources/mappers.py). It lays a record out as plain fields, and gives it a geometry where the record holds a position as two numbers. The rest of the mapping then names those fields. A mapper decides no level and leaves no record out: the tables and the bands stay here, where they are reviewed like policy.
 
 | Mapper | Why the source needs one |
 | --- | --- |
@@ -235,6 +237,7 @@ A part is filled in one of four ways.
 | `us-nws-alerts` | The zones are named as the addresses of their outlines, and some alerts give no headline |
 | `gdacs-alerts` | The level is the kind of event and its colour together, and the page and the outline are inside another field |
 | `us-nhc-outlooks` | Its two layers name the same facts differently, and neither gives a record words |
+| `wzdx`, for the three work zone feeds | The words, the road and the kind of event are inside another field. A ramp has to be told from a road, and an event may be given as its two ends |
 
 **A forecast needs a layout.** It is one document about one point, with a list of periods inside, and one period can hold two kinds of weather. A layout is one function for one source, in [`app/src/agents/sources/layouts.py`](../app/src/agents/sources/layouts.py). It takes the records out and lays each out as plain fields. Like a mapper it decides no level and leaves nothing out.
 
@@ -248,7 +251,9 @@ A part is filled in one of four ways.
 
 **A source that answers with everything has the rest set aside.** A source with `area: none` is sent no area. The adapter keeps the records whose area shares a point with the envelope, and counts the others. An answer that is whole and has none left is the source saying there is nothing there.
 
-**A row may give `Unknown`.** A value the source uses to say it has nothing to say, such as a gauge with no flood stage, is written as a row to `Unknown`. That is the entry saying so, and is not counted as a value with no row.
+**A row may give `Unknown`.** A value the source uses where it should tell of a risk and does not, such as a gauge with no current reading, is written as a row to `Unknown`. That is the entry saying so, and is not counted as a value with no row.
+
+**A record that can tell nothing is left out, and counted.** A gauge with no flood stage can never report a flood. The entry lists such values in `leave_out`, and the briefing says how many records there were ([0048](../docs/adr/0048-records-that-give-no-level.md)). A source with only such records near the plan did not report nothing.
 
 **A band holds every number below its bound that no earlier band took.** The bounds must rise. The last band may have no bound, and then takes every number left. A number in no band is `Unknown`.
 
@@ -321,7 +326,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**Ten sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app asks the live sources only when a switch says so ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)).
+**Thirteen sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app asks the live sources only when a switch says so ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)).
 
 | Source | Adapter | Tested on |
 | --- | --- | --- |
@@ -335,6 +340,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | `us-nws-forecast` | `geojson`, asked at up to eight points, each finding placed on its square | Two recordings of two responses each: snow at Duluth, and a clear sky at Tucson |
 | `us-nhc-outlooks` | `arcgis`, two layers: where a storm may form, and where one may go | A recording of both layers with nothing in them, and a response written by hand with records |
 | `gdacs-alerts` | `geojson`, every orange and red alert in the world, each placed by its outline | A response written by hand: its licence does not allow a recording |
+| `us-mn-work-zones`, `us-wa-work-zones`, `us-wi-work-zones` | `geojson`, every road event of one state in one file | A recording of each. The name and the address of a contact person are blanked in Minnesota's |
 
 **Canada's file flags a region with advice of its own, and says no more.** It gives neither the region nor its level. A country with the flag is put one level above its number. That was 63 of 230 countries on 2026-12-11.
 
@@ -346,7 +352,15 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **Most weather alerts draw nothing.** On 2026-12-11, 513 of 523 named zones and drew no outline. Each is placed on the outlines of its zones, kept in [`shapes/`](shapes/README.md). An alert gives its own levels and response, in the vocabulary findings use, and the entry passes them on. Only real alerts are asked for: `status=actual` leaves out tests and exercises.
 
-**Most river gauges say nothing about flooding.** Of the 19 gauges recorded around Minneapolis, 10 have no flood stage defined and 2 had no current reading. Each is a finding of `Unknown` severity, which leaves a plan near it unsettled.
+**Most river gauges say nothing about flooding.** Of the 19 gauges recorded around Minneapolis, 10 have no flood stage defined, and are left out and counted. Two had no current reading. Each of those is a finding of `Unknown` severity, which leaves a plan it is on unsettled.
+
+**The three states publish one format, and fill it differently.** On 2026-12-17 Wisconsin gave the impact of every work zone, Minnesota of 29 of 67, and Washington of none of its 379. One with no stated impact is `Moderate`, and its headline says so ([0048](../docs/adr/0048-records-that-give-no-level.md)).
+
+**A closed road blocks a plan that uses it.** All lanes closed is a closure, and `Severe`. One beside the plan closes another road and is a condition. Wisconsin gives a closed ramp the same impact as a closed road, so the mapper tells them apart by the first word, "Ramp".
+
+**Detours are left out.** Each is drawn along roads that are open, and belongs to a work zone in the same feed.
+
+**Wisconsin lists a closure once for each night.** Its 2,026 records had 545 names. A long plan meets each night as its own finding.
 
 **A third of wildfire incidents report no size.** On 2026-12-11 that was 186 of 538. Severity is by size, so each is `Unknown`. Two thirds of the incidents were prescribed fires.
 
@@ -362,7 +376,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **GDACS is slow at times.** The same request took under a second and over 36. An answer that is not whole within the time one source has is not reached, so a plan may find this source missing and get it on the next try.
 
-**The other 11 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+**The other 8 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
 
 | To come | With |
 | --- | --- |

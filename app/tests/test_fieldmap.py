@@ -31,7 +31,7 @@ MAPPING = FieldMap(
     nothing="no-features",
     area="geometry",
     name="place",
-    kind="incident",
+    kind=fixed("incident"),
     domain="hazards",
     category="Geo",
     severity=bands("mag", (5, "Minor"), (6, "Moderate"), (7, "Severe"), (None, "Extreme")),
@@ -334,3 +334,17 @@ def test_a_time_with_an_offset_is_refused_where_the_entry_says_there_is_none(wri
     """An offset means the source has changed how it writes its times."""
     with pytest.raises(NotUnderstood, match="a record's time is not a time"):
         mapped(PLAIN, time=written)
+
+
+ROADS = dataclasses.replace(MAPPING, kind=table("road", shut="closure", narrow="incident"))
+
+
+def test_a_kind_may_be_the_tables_row_for_a_field() -> None:
+    assert mapped(ROADS, road="shut").parts["kind"] == "closure"
+    assert mapped(ROADS, road="narrow").parts["kind"] == "incident"
+
+
+@pytest.mark.parametrize("road", ["open", "", None, 4])
+def test_a_kind_with_no_row_is_not_understood_and_never_guessed(road: Any) -> None:
+    with pytest.raises(NotUnderstood, match="a record's road is a kind the entry has no row for"):
+        mapped(ROADS, road=road)

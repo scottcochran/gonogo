@@ -33,10 +33,11 @@ One JSON file here, named for what it shows.
 | `a-stale-cache` | Leadville, Colorado | The weather alerts answered three hours before and do not answer now. The cached answer is read and marked `stale`; it is older than the one hour allowed, so it cannot fill the domain | `insufficient-information` |
 | `a-plan-with-nothing-found` | Leadville, Colorado | The weather alerts and the wildfires answer and report nothing | `insufficient-information` |
 | `a-suggestion-the-classifier-rejects` | Leadville, Colorado | Intake suggests the request is out of scope, and the classifier finds it is not. The briefing is the one before, but for its provenance | `insufficient-information` |
+| `a-work-zone-with-no-stated-impact` | Champlin to Elk River, Minnesota | Road work on the way in and out, whose impact the feed does not give, is a condition and leaves nothing unsettled. A river gauge with no flood stage is counted and not listed. Minnesota's feed covers the whole plan and reports no closure on it, so the way out is open | `insufficient-information` |
 | `an-emergency-in-progress` | Leadville, Colorado | The classifier confirms an emergency. The run ends before any source is asked, so the context it has is the link-only sources | None: the emergency briefing |
 | `policy-stopped-part-way` | Springfield to Huntley Meadows, Virginia | OPA stops before the verdict. The briefing is `do-not-proceed` with the reason `policy-unavailable`, and keeps the two findings and the plan | `do-not-proceed` |
 
-Every plan is `insufficient-information` at best for now: with no source of facilities and none of access and traffic, no emergency plan is whole.
+Every plan is `insufficient-information` at best for now: with no source of facilities and no second way out, no emergency plan is whole.
 
 **Waiting.** Three scenarios of 0040 cannot be built yet. Each is listed in the suite, with what it waits for, and the suite fails if a file of that name exists while it is still listed: a clear positive (a plan that can reach `proceed`), sources that disagree (two sources read for the same hazard in one place) and a plan far ahead with baselines only (the baselines of phase 8). The check that every finding gathered is shown runs for `do-not-proceed` and `insufficient-information`, and names `proceed` as waiting.
 

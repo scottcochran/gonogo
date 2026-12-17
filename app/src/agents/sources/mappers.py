@@ -1,4 +1,5 @@
-"""mappers.py: the named mappers, one function for one source (ADR 0022).
+"""mappers.py: the named mappers, one function for one source, or for one
+published format that several sources use (ADR 0022).
 
 An entry fills a part of a finding from one field of a record, as it stands.
 Some sources' records need more than that: the field is inside another, or
@@ -348,6 +349,77 @@ def nhc_outlooks(record: Mapping[str, Any], geometry: Any) -> Prepared:
     return fields, geometry
 
 
+# Statuses of a work zone that is not, or is no longer, there.
+_OVER = ("cancelled", "completed")
+
+
+def wzdx(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One road event in the Work Zone Data Exchange format, version 4, which
+    several states publish.
+
+    The words, the road and the kind of event are inside another field. What
+    the event does to traffic is written as one value, "impact", and the
+    entry's tables decide what it means. Most are the format's own words.
+    Four are not, or are used for more than the format's "unknown":
+
+      unknown      the feed gives the impact as unknown, or gives none
+      ramp-closed  all lanes are closed, and they are a ramp's. The format
+                   does not tell a ramp from the road itself. Wisconsin's
+                   words do, at their start
+      detour       a way round. It is drawn along roads that are open
+      cancelled, completed   the work is not there, whatever its impact was
+
+    Where the impact is unknown the headline says so: a reader must not take
+    "Road Maintenance Operations" to mean that the road is open.
+
+    An event given as its two ends only is placed on the line between them,
+    and one given as a single point on that point.
+    """
+    core = record.get("core_details")
+    core = core if isinstance(core, Mapping) else {}
+    event, status = core.get("event_type"), record.get("event_status")
+    if event not in ("work-zone", "detour"):
+        raise NotUnderstood(f"a road event is neither a work zone nor a detour: {event!r}")
+    words = core.get("description")
+    words = " ".join(words.split()) if isinstance(words, str) else ""
+    impact = record.get("vehicle_impact") or "unknown"
+    if event == "detour":
+        impact = "detour"
+    elif status in _OVER:
+        impact = status
+    elif impact == "all-lanes-closed" and words.startswith("Ramp "):
+        impact = "ramp-closed"
+
+    named = core.get("road_names")
+    roads = [one.strip() for one in named if isinstance(one, str)] if isinstance(named, list) else []
+    roads = [f"Route {one.lstrip('0')}" if one.isdecimal() else one for one in roads if one and one != "Unknown"]
+    road, way = ", ".join(roads), core.get("direction")
+    headline = words or "Road work"
+    if road and road not in words:
+        headline = f"{road} {way}: {headline}" if way in _WAYS else f"{road}: {headline}"
+    if impact == "unknown":
+        headline += " (impact on traffic not stated)"
+
+    if isinstance(geometry, Mapping) and geometry.get("type") == "MultiPoint":
+        points = geometry.get("coordinates")
+        if isinstance(points, list) and len(points) == 1:
+            geometry = {"type": "Point", "coordinates": points[0]}
+        else:
+            geometry = {"type": "LineString", "coordinates": points}
+    fields = {
+        "impact": impact,
+        "headline": headline,
+        "road": road or None,
+        "updated": core.get("update_date"),
+        "start": record.get("start_date"),
+        "end": record.get("end_date"),
+    }
+    return fields, geometry
+
+
+_WAYS = ("northbound", "southbound", "eastbound", "westbound")
+
+
 MAPPERS: Mapping[str, Mapper] = {
     "ca-travel-advice": ca_travel_advice,
     "gdacs-alerts": gdacs,
@@ -356,4 +428,5 @@ MAPPERS: Mapping[str, Mapper] = {
     "us-nifc-wildfires": wildfires,
     "us-nws-alerts": nws_alerts,
     "us-nws-river-gauges": river_gauges,
+    "wzdx": wzdx,
 }

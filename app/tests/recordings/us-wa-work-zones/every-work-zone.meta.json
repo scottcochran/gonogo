@@ -1,0 +1,7 @@
+{
+  "address": "https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed",
+  "parameters": {},
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "recorded": "2026-12-17T16:42:23Z"
+}

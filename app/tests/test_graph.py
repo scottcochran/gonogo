@@ -175,7 +175,10 @@ def test_every_source_policy_lists_is_in_the_ledger(setting: Setting) -> None:
     assert set(ledger) == listed
     assert ledger["us-nws-alerts"]["status"] == "answered"
     assert ledger["us-usgs-earthquakes"]["status"] == "unreachable", "no answer was given for it"
-    assert all(line["status"] == "link-only" for line in ledger.values() if line["id"] not in asker.asked)
+    not_asked = {line["id"]: line["status"] for line in ledger.values() if line["id"] not in asker.asked}
+    elsewhere = {"us-mn-work-zones", "us-wa-work-zones", "us-wi-work-zones"}
+    assert {one for one, status in not_asked.items() if status == "not-covered"} == elsewhere, "three other states"
+    assert set(not_asked.values()) == {"link-only", "not-covered"}
     assert len(asker.asked) == len(set(asker.asked)), "no source is asked twice"
 
 
@@ -523,9 +526,13 @@ def test_the_country_is_the_outline_that_holds_the_destination(outlines: Outline
 
 
 def test_a_closure_on_the_way_out_loses_it(registry: Registry) -> None:
-    closure = {"kind": "closure", "meets": ["egress"]}
+    closure = {"kind": "closure", "relation": "on-plan", "meets": ["egress"]}
     assert facts.ways_out([closure], [], registry) == [{"role": "primary", "lost": True}]
     access = [{"id": "us-nps-alerts", "reached": True}]
+    beside = {"kind": "closure", "relation": "in-margin", "meets": ["egress"]}
+    assert facts.ways_out([beside], access, registry) == [{"role": "primary", "lost": False}], "another road"
+    work = {"kind": "incident", "relation": "on-plan", "meets": ["egress"]}
+    assert facts.ways_out([work], access, registry) == [{"role": "primary", "lost": False}], "narrowed, not shut"
     assert facts.ways_out([], access, registry) == [{"role": "primary", "lost": False}]
     assert facts.ways_out([], [{"id": "us-nws-alerts", "reached": True}], registry) == []
 

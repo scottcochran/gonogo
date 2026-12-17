@@ -43,13 +43,29 @@ def test_the_request_is_built_from_the_entry(gauges: Source) -> None:
     )
 
 
-def test_every_gauge_becomes_a_finding_with_the_level_its_category_has(answered: Answer) -> None:
+def test_every_gauge_that_can_report_a_flood_is_a_finding_and_the_rest_are_counted(answered: Answer) -> None:
+    """Ten of the 19 have no flood stage, so they can tell nothing about a
+    flood (ADR 0048). Two should report and have no reading: Unknown."""
     assert answered.reached
     assert not answered.nothing
-    assert len(answered.findings) == 19
-    assert collections.Counter(finding["severity"] for finding in answered.findings) == {"Unknown": 12, "Minor": 7}
+    assert len(answered.findings) == 9
+    assert collections.Counter(finding["severity"] for finding in answered.findings) == {"Unknown": 2, "Minor": 7}
+    assert len(answered.left_out) == 10
+    assert all(set(record) == {"area", "effective"} for record in answered.left_out)
     # Unknown, and yet not counted as missed: each is a row the entry wrote.
     assert answered.unknown == ()
+
+
+def test_gauges_that_can_report_no_flood_are_not_the_source_saying_there_is_none(
+    gauges: Source, recordings: Path
+) -> None:
+    gauge = one_gauge(recordings)
+    gauge["status"]["observed"]["floodCategory"] = "not_defined"
+    answer = ask(gauges, answering({"gauges": [gauge]}), TWIN_CITIES)
+    assert answer.reached
+    assert answer.findings == ()
+    assert len(answer.left_out) == 1
+    assert not answer.nothing
 
 
 def test_one_gauge_read_whole(answered: Answer, recordings: Path) -> None:

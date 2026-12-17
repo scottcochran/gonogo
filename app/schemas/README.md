@@ -142,6 +142,7 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | `proceed` allows no blocker and no shortfall; `insufficient-information` allows no blocker; `do-not-proceed` from policy needs one | 0030 |
 | A shortfall for a missing part of the emergency plan names the part in `element` | 0030, 0031 |
 | A ledger line holds the app's `facts` beside policy's `status` | 0029 |
+| A ledger line counts the records that can tell nothing about a risk | 0048 |
 | An alternate way out carries `independent`: whether it avoids the stretch of the primary most likely to close. No other route does | 0031 |
 | The emergency plan carries `instructions`: the fixed sentences the emergency decision chose, each with its name in the text table | 0020, 0031 |
 | The briefing names its own schema and version | 0020 |

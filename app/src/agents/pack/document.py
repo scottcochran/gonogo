@@ -38,6 +38,7 @@ from agents.pack.words import (
     condition,
     distance,
     duration,
+    left_out,
     shortfall,
     status,
 )
@@ -257,8 +258,9 @@ def _routes(r: _Reader) -> str:
 def _sources(r: _Reader) -> str:
     rows = []
     for line in r.briefing.get("sources", []):
+        said = f"{status(line)}. {left_out(line)}" if left_out(line) else status(line)
         rows.append(
-            f"<tr><td>{escape(line['name'])}</td><td>{escape(status(line))}</td>"
+            f"<tr><td>{escape(line['name'])}</td><td>{escape(said)}</td>"
             f'<td><a href="{escape(line["link"])}">{escape(line["link"])}</a></td></tr>'
         )
     head = "<tr><th scope='col'>Source</th><th scope='col'>What it said</th><th scope='col'>Link</th></tr>"

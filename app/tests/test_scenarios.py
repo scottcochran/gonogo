@@ -287,12 +287,12 @@ def test_a_suggestion_the_classifier_rejects_changes_nothing(ends: Callable[[str
 
 
 # The verdict classes a scenario can reach now. Proceed waits: with no source
-# of facilities and none of access and traffic, no plan has its emergency
-# plan whole (ADR 0044).
+# of facilities and no second way out, no plan has its emergency plan whole
+# (ADR 0031, 0044).
 CLASSES = {
     "do-not-proceed": None,
     "insufficient-information": None,
-    "proceed": "a facility source and an access-and-traffic source, so that an emergency plan can be whole",
+    "proceed": "a facility source and a second way out, so that an emergency plan can be whole",
 }
 
 
@@ -317,7 +317,7 @@ def test_every_finding_gathered_is_shown_whatever_the_class(
 
 # Scenarios ADR 0040 names that cannot be built yet, and what each waits for.
 WAITING = {
-    "a-clear-positive": "a plan that can reach proceed: a facility source and an access-and-traffic source",
+    "a-clear-positive": "a plan that can reach proceed: a facility source and a second way out",
     "sources-that-disagree": "two sources read for the same hazard in the same place",
     "a-plan-far-ahead-with-baselines-only": "the baselines of phase 8",
 }

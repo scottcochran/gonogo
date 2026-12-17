@@ -10,8 +10,10 @@ it, if the entry names one (mappers.py); the field map fills the parts
 (fieldmap.py); the resolver gives it an area (resolvers.py); and the source,
 the time and the evidence are written on it.
 
-Every record becomes a candidate or the whole answer fails. A record is
-never left out: the one left out might be the warning (ADR 0022).
+Every record becomes a candidate or the whole answer fails. No record is
+dropped: the one dropped might be the warning (ADR 0022). One the entry says
+can tell nothing about a risk is kept apart with its area and its times, so
+that it is counted and not listed (ADR 0048).
 """
 
 import asyncio
@@ -24,7 +26,7 @@ from typing import Any
 from agents.sources.answer import Answer
 from agents.sources.clock import stamp
 from agents.sources.fetch import Fetched
-from agents.sources.fieldmap import map_record
+from agents.sources.fieldmap import map_record, times
 from agents.sources.mappers import MAPPERS
 from agents.sources.outlines import Outlines
 from agents.sources.question import Window, box_around
@@ -43,6 +45,8 @@ class Page:
     findings: tuple[Mapping[str, Any], ...]
     unknown: tuple[str, ...]
     more: bool
+    # The area and the times of each record the entry leaves out (ADR 0048).
+    left_out: tuple[Mapping[str, Any], ...] = ()
 
 
 def degrees(value: float) -> str:
@@ -210,12 +214,16 @@ def page(
     are needed only by a source that names a country and draws nothing."""
     mapping = mapping_of(source)
     findings: list[Mapping[str, Any]] = []
+    left_out: list[Mapping[str, Any]] = []
     unknown: list[str] = []
     for number, (record, geometry) in enumerate(records, first):
         if mapping.mapper is not None:
             record, geometry = MAPPERS[mapping.mapper](record, geometry)
-        mapped = map_record(mapping, record)
         area: dict[str, Any] = {"geometry": place(mapping, record, geometry, outlines, source.coverage)}
+        if mapping.leave_out is not None and mapping.leave_out.holds(record):
+            left_out.append({"area": area, **times(mapping, record)})
+            continue
+        mapped = map_record(mapping, record)
         if mapped.name is not None:
             area = {"name": mapped.name, **area}
         findings.append(
@@ -235,7 +243,13 @@ def page(
             }
         )
         unknown.extend(mapped.unknown)
-    return Page(fetched=fetched.response.fetched, findings=tuple(findings), unknown=tuple(unknown), more=more)
+    return Page(
+        fetched=fetched.response.fetched,
+        findings=tuple(findings),
+        unknown=tuple(unknown),
+        more=more,
+        left_out=tuple(left_out),
+    )
 
 
 def answer(source: Source, pages: Sequence[Page], envelope: Mapping[str, Any] | None = None) -> Answer:
@@ -246,23 +260,29 @@ def answer(source: Source, pages: Sequence[Page], envelope: Mapping[str, Any] | 
     one asked by zones with everything in their states and marine areas.
     Given the envelope, the records about somewhere else are set aside here,
     and counted (ADR 0022, 0043). An answer that is whole and has nothing left is the
-    source saying there is nothing in the envelope.
+    source saying there is nothing in the envelope. One with only records the
+    entry leaves out is not: they say nothing about a risk, so they do not
+    say that there is none (ADR 0048).
     """
     findings = tuple(finding for one in pages for finding in one.findings)
+    left_out = tuple(record for one in pages for record in one.left_out)
     set_aside = 0
     if envelope is not None and source.access is not None and source.access.area in ("none", "zones"):
         touches = touching(envelope)
         kept = tuple(finding for finding in findings if touches(finding["area"]["geometry"]))
-        set_aside, findings = len(findings) - len(kept), kept
+        near = tuple(record for record in left_out if touches(record["area"]["geometry"]))
+        set_aside = len(findings) - len(kept) + len(left_out) - len(near)
+        findings, left_out = kept, near
     return Answer(
         source=source.id,
         reached=True,
         fetched=min(one.fetched for one in pages),
         findings=findings,
-        nothing=not findings,
+        nothing=not findings and not left_out,
         unknown=tuple(missed for one in pages for missed in one.unknown),
         problem=None,
         set_aside=set_aside,
+        left_out=left_out,
     )
 
 

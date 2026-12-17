@@ -355,6 +355,12 @@ def test_a_source_with_no_status_is_described_from_its_facts() -> None:
     assert words.status({}) == words.STATUS_WORDS["link-only"]
 
 
+def test_records_that_cannot_tell_of_a_risk_are_counted_in_words() -> None:
+    assert words.left_out({}) == words.left_out({"facts": {"covered": True, "reached": True}}) == ""
+    assert words.left_out({"facts": {"left_out": 1}}) == "1 record here cannot tell of a risk, and is not listed."
+    assert words.left_out({"facts": {"left_out": 10}}) == "10 records here cannot tell of a risk, and are not listed."
+
+
 def test_the_numbers_held_in_code_are_the_page_s_own(repository: Path) -> None:
     page = (repository / "web" / "index.html").read_text(encoding="utf-8")
     assert all(entry["number"] in page for entry in FALLBACK_NUMBERS)

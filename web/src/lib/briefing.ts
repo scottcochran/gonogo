@@ -99,6 +99,13 @@ export function status(line: Ledger): string {
   return line.facts.reported === "nothing" ? STATUS_WORDS.empty : STATUS_WORDS.answered;
 }
 
+/** How many of a source's records can tell nothing about a risk (ADR 0048). */
+export function leftOut(count: number): string {
+  return count === 1
+    ? "1 record here cannot tell of a risk, and is not listed."
+    : `${count} records here cannot tell of a risk, and are not listed.`;
+}
+
 const ELEMENT_WORDS: Record<string, string> = {
   "egress-primary": "a main way out",
   "egress-alternate": "a second way out that stands apart from the first",

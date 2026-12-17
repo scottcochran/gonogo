@@ -121,6 +121,22 @@ class Outlines:
             if zone.startswith("county/") and covered(zone)
         )
 
+    def within_states(self, envelope: Mapping[str, Any], states: Sequence[str]) -> bool:
+        """Whether an envelope lies wholly in some states, such as US-MN, by
+        the outlines of the counties (ADR 0021, 0043). It must touch a county
+        of theirs, and none of another state's, and no other country. Near a
+        border the outlines may say it does not when it does."""
+        touched = {zone.partition("/")[2][:2] for zone in self.zones_touching(envelope) if zone.startswith("county/")}
+        if not touched or not touched <= {code.removeprefix("US-") for code in states if code.startswith("US-")}:
+            return False
+        area = shape(dict(envelope))
+        area = area if area.is_valid else shapely.make_valid(area)
+        return not any(
+            shapely.intersects(shape(dict(outline)), area)
+            for code, outline in self._outlines.items()
+            if len(code) == 2 and code != "US"
+        )
+
     def get(self, code: str) -> Mapping[str, Any] | None:
         """The outline for a code, as a GeoJSON MultiPolygon, or None."""
         return self._outlines.get(code)

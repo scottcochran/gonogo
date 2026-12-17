@@ -20,6 +20,12 @@ envelope, by code that is the same for every source (ADR 0017, 0021).
 
 `unknown` lists each level the entry's tables could not give. Such a level
 is Unknown in its finding, and here it is counted (ADR 0022).
+
+`left_out` holds the records the entry says can tell nothing about a risk,
+such as a river gauge with no flood stage (ADR 0048). They are no findings.
+Each is kept here as its area and its times, so that the ones in the
+envelope can be counted and shown. An answer that holds only such records does not say
+that there is nothing.
 """
 
 import datetime
@@ -43,6 +49,8 @@ class Answer:
     # How many records were about somewhere else. Only a source that is not
     # asked about an area, and so answers with everything, has any.
     set_aside: int = 0
+    # The area and the times of each record that is not a finding (ADR 0048).
+    left_out: tuple[Mapping[str, Any], ...] = ()
 
 
 def not_reached(source: str, problem: str) -> Answer:

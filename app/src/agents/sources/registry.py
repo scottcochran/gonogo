@@ -265,9 +265,9 @@ class FieldMap:
     """How one record of a source becomes a finding (ADR 0019, 0022).
 
     "nothing" says what an answer with nothing in it looks like, and "area"
-    how a record gets its area. The kind, domain, category and response are
-    the same for every record. The three levels come from a value, a table or
-    bands. The headline, the link and the area's name are fields of the
+    how a record gets its area. The domain and category are the same for
+    every record. The kind and the response are too, or come from a table.
+    The three levels come from a value, a table or bands. The headline, the link and the area's name are fields of the
     record, as they stand; the times are fields in a named format. A source
     whose records have no page of their own has no link field, and each of
     its findings links to the source's own link.
@@ -280,7 +280,7 @@ class FieldMap:
     nothing: str
     area: str
     name: str | None
-    kind: str
+    kind: Level
     domain: str
     category: str
     severity: Level
@@ -309,6 +309,9 @@ class FieldMap:
     # out (layouts.py), and the records that are not findings (ADR 0047).
     layout: str | None = None
     quiet: Values | None = None
+    # The records that can say nothing about a risk: left out, and counted
+    # (ADR 0048).
+    leave_out: Values | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -491,7 +494,7 @@ def _mapping(value: Any) -> FieldMap | None:
         nothing=value["nothing"],
         area=value["area"],
         name=name["field"] if name else None,
-        kind=value["kind"]["value"],
+        kind=_level(value["kind"]),
         domain=value["domain"]["value"],
         category=value["category"]["value"],
         severity=_level(value["severity"]),
@@ -512,6 +515,7 @@ def _mapping(value: Any) -> FieldMap | None:
         outline=value["outline"]["field"] if "outline" in value else None,
         layout=value.get("layout"),
         quiet=_values(value.get("quiet")),
+        leave_out=_values(value.get("leave_out")),
     )
 
 

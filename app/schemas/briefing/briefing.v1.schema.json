@@ -374,6 +374,11 @@
           "description": "How many of its findings fell outside the envelope. They are counted here and not listed.",
           "type": "integer",
           "minimum": 0
+        },
+        "left_out": {
+          "description": "How many of its records in the envelope can tell nothing about a risk, such as a river gauge with no flood stage (ADR 0048). They are counted here and are not findings. Absent where there is none.",
+          "type": "integer",
+          "minimum": 1
         }
       },
       "allOf": [
@@ -394,13 +399,18 @@
           }
         },
         {
-          "$comment": "Only a source that reported findings has a count of those outside.",
+          "$comment": "Only a source that reported findings has a count of those outside, or of records left out. One whose every record was left out did not report nothing: it said nothing about a risk.",
           "if": {
             "required": ["reported"],
             "properties": { "reported": { "const": "findings", "x-vocabulary": "vocabulary.reports" } }
           },
           "then": { "required": ["outside"] },
-          "else": { "properties": { "outside": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" } } }
+          "else": {
+            "properties": {
+              "outside": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+              "left_out": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
+            }
+          }
         }
       ]
     },

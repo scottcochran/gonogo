@@ -1,0 +1,109 @@
+{
+  "about": "Road work lies on the way in and out, and the feed does not say what it does to traffic. It is a condition, and leaves nothing unsettled. A river gauge with no flood stage is left out. The state's feed covers the whole plan and reports no closure on the way out, so the way out is open.",
+  "now": "2026-12-17T18:00:00Z",
+  "plan": "elk-river",
+  "responses": [
+    "recordings/us-mn-work-zones/every-work-zone",
+    "recordings/us-nws-river-gauges/twin-cities",
+    "responses/us-nws-alerts/none"
+  ],
+  "expect": {
+    "outcome": {
+      "kind": "assessed"
+    },
+    "findings": {
+      "us-nws-river-gauges-1": "in-margin",
+      "us-nws-river-gauges-2": "in-margin",
+      "us-mn-work-zones-42": "on-plan"
+    },
+    "sources": {
+      "ca-travel-advice": "unreachable",
+      "gdacs-alerts": "unreachable",
+      "uk-fcdo-travel-advice": "unreachable",
+      "us-airnow": "unreachable",
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": "unreachable",
+      "us-cdc-travel-notices": "link-only",
+      "us-dhs-ntas": "unreachable",
+      "us-fema-disaster-declarations": "unreachable",
+      "us-fhwa-road-conditions": "link-only",
+      "us-mn-work-zones": "answered",
+      "us-ncei-climate-normals": "link-only",
+      "us-nhc-outlooks": "unreachable",
+      "us-nifc-fire-history": "unreachable",
+      "us-nifc-wildfires": "unreachable",
+      "us-noaa-storm-events": "link-only",
+      "us-nps-alerts": "unreachable",
+      "us-nws-alerts": "empty",
+      "us-nws-forecast": "unreachable",
+      "us-nws-river-gauges": "answered",
+      "us-state-travel-advisories": "link-only",
+      "us-usgs-earthquake-history": "unreachable",
+      "us-usgs-earthquakes": "unreachable",
+      "us-wa-work-zones": "not-covered",
+      "us-wi-work-zones": "not-covered",
+      "who-outbreak-news": "link-only"
+    },
+    "verdict": {
+      "class": "insufficient-information",
+      "rules": [
+        "verdict.short.domain",
+        "verdict.short.emergency"
+      ],
+      "blockers": [],
+      "shortfalls": [
+        {
+          "domain": "weather",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-nws-forecast"
+          ]
+        },
+        {
+          "domain": "hazards",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-nifc-wildfires",
+            "us-usgs-earthquakes"
+          ]
+        },
+        {
+          "domain": "health",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-cdc-health-alerts"
+          ]
+        },
+        {
+          "domain": "security",
+          "rule": "verdict.short.domain",
+          "sources": [
+            "us-dhs-ntas"
+          ]
+        },
+        {
+          "element": "egress-alternate",
+          "rule": "verdict.short.emergency"
+        },
+        {
+          "element": "hospital",
+          "rule": "verdict.short.emergency"
+        }
+      ],
+      "conditions": [
+        {
+          "finding": "us-nws-river-gauges-1",
+          "rule": "verdict.condition.in-margin"
+        },
+        {
+          "finding": "us-nws-river-gauges-2",
+          "rule": "verdict.condition.in-margin"
+        },
+        {
+          "finding": "us-mn-work-zones-42",
+          "rule": "verdict.condition.below-severity"
+        }
+      ]
+    }
+  }
+}
