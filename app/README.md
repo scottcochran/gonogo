@@ -25,28 +25,28 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 ## Asking a source
 
-Thirteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
+Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
 | `registry.py` | Reads the registry in [`sources/`](../sources/README.md) into typed, unchangeable records, and refuses a registry with any fault |
 | `question.py` | The box around an envelope, and the span of time asked about |
-| `client.py` | Sends one request as a good client: an identifying header, listed hosts only, no redirect to any other, bounded retries, a time limit and a size limit. Refuses a source that waits for a key |
+| `client.py` | Sends one request as a good client: an identifying header, listed hosts only, no redirect to any other, bounded retries, a time limit and a size limit. Sends a source its key, and refuses one whose key is not here |
 | `manners.py` | The numbers the client and the limiter keep to. First values, held in code for now. They could move to the policy bundle, as data read from OPA ([PLAN](../PLAN.md#open-decisions)) |
 | `limiter.py` | Spaces requests to one source below its stated limit, and stops asking a source that keeps failing |
 | `stores.py` | Where a raw response is kept as evidence, and the cache. Both are in memory so far |
 | `fetch.py` | One answer from one source: the cache, the limiter, the client, the evidence, and a stale result when the source is down |
 | `fieldmap.py` | Fills the parts of a finding from one record, as the entry's `mapping` says. A value with no row is `Unknown`, and is counted. A kind or a response with no row is not understood |
-| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, by the Weather Service's zones it names, by an outline fetched for it, or by the square its point stands for |
-| `outlines.py` | Reads the outlines of the countries and of the Weather Service's zones in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones and the land an envelope touches, and whether it lies wholly in some states. Refuses a file that is wrong |
+| `resolvers.py` | Places a record: by the geometry it carries, by the outline of the country it names, by the whole of the source's coverage, by the Weather Service's zones it names, by an outline fetched for it, by the square its point stands for, or by the site it is about |
+| `outlines.py` | Reads the outlines of the countries, of the Weather Service's zones and of the national parks in [`sources/shapes/`](../sources/shapes/README.md), and the code lists that hold a source's own names for them. Finds the zones, the parks and the land an envelope touches, and whether it lies wholly in some states. Refuses a file that is wrong |
 | `touches.py` | Whether an area shares a point with the envelope |
 | `mappers.py` | The named mappers: one function for one source, or one format, whose records need more than fields. A mapper lays a record out and decides no level |
-| `tiles.py` | The squares a forecast is asked about, and the point in each ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)) |
+| `tiles.py` | The squares a forecast or the air is asked about, and the point in each ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)) |
 | `layouts.py` | The named layouts: one function for one source whose answer is a document and not a list. A layout takes the records out and decides no level |
 | `drawn.py` | The area a source draws for one record in an answer of its own |
 | `adapters/common.py` | What every adapter does the same way: fills the named parameters, parses a body, turns one record into a candidate finding, joins the pages of an answer, and runs the requests of one answer at the same time |
 | `adapters/geojson.py` | Reads a source that answers with a GeoJSON feature collection. Asks the weather alerts by the areas of the zones the envelope touches, and fetches a zone that is not kept. Asks a forecast at points, and leaves out fair weather. Fetches the outline of each record where the source draws them apart |
-| `adapters/plainjson.py` | Reads a source that answers with JSON of its own shape, where the entry names the list of records. Asks a source with a page for each country once for each country the envelope touches |
+| `adapters/plainjson.py` | Reads a source that answers with JSON of its own shape, where the entry names the list of records. Asks a source with a page for each country once for each country the envelope touches. Asks about the parks it touches in one request, and about the air at points |
 | `adapters/xmlfeed.py` | Reads a source that answers in XML, with a parser that refuses entities and anything outside the document |
 | `adapters/arcgis.py` | Reads the layers of an ArcGIS feature service, page by page |
 | `adapters/choose.py` | The adapter for a source, by the pattern its entry names |
@@ -69,7 +69,11 @@ Thirteen sources are read end to end ([0022](../docs/adr/0022-source-access-cach
 
 **A forecast that does not reach the plan is not nothing.** It is not reached: the source said nothing about those days. A forecast that reaches some of them is an answer, and does not yet say which days are missing ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)).
 
-**Not here yet.** The stores on each cloud, the key for a source that needs one, asking by the codes of states, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
+**A key is sent and never kept.** Set `AIRNOW_API_KEY` and `NPS_API_KEY` in `.env` to ask the two sources that need one. The client adds the key to the request as it goes, in the header or the parameter the entry names. It is not in the cache's key, a recording, the evidence or a message, and the HTTP library's log of addresses is turned off. A redirect to another host is followed without it.
+
+**A list is sent with commas.** The HTTP library writes `%2C`. On 2026-12-17 the Park Service, asked about two parks that way, answered for the first and said nothing of the second.
+
+**Not here yet.** The stores on each cloud, and the check of each candidate against the finding schema as the app runs. The tests check every candidate against the schema.
 
 ## Asking policy
 
@@ -153,7 +157,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
 
-**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
 
 **The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
 

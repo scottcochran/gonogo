@@ -10,10 +10,12 @@ owner:
 tier: 1
 domains: [access-and-traffic]
 facilities: []
-# It speaks only for the places the Park Service manages. Elsewhere its
-# silence says nothing about the roads, so no table relies on it.
+# It speaks only for the places the Park Service manages (ADR 0049). It covers
+# a plan that touches one, and no other, and its silence never shows that the
+# way out is open. The outlines are in sources/shapes/nps-parks.geojson: 417
+# of the 475 places the service lists are drawn there.
 coverage:
-  countries: [US, PR, GU, VI, AS, MP]
+  sites: park
 max_age_hours: 6
 link_only: false
 licence:
@@ -22,18 +24,57 @@ licence:
   store: true
   redistribute: true
   attribution: National Park Service
-# Not yet asked with a key. Without one the address answers that a key is
-# missing.
+# Asked on 2026-12-17 with the trial key api.data.gov publishes for its
+# members' services, DEMO_KEY. It answered ten requests and then refused more
+# for the rest of the day, so the app needs a key of its own.
 access:
   adapter: json
   addresses:
     - https://developer.nps.gov/api/v1/alerts
   hosts: [developer.nps.gov]
-  area: states
-  key: NPS_API_KEY
+  area: sites
+  key: {name: NPS_API_KEY, header: X-Api-Key}
+  query:
+    # All the alerts there are were 628 on that day. An answer that is cut off
+    # is refused: see total, below.
+    fixed:
+      limit: "1000"
+    sites: {parameter: parkCode, field: parkCode}
 # For each key.
 limits:
   stated: true
   requests: 1000
   seconds: 3600
   page: https://www.nps.gov/subjects/developer/guides.htm
+# PROVISIONAL. The levels are first values, and the project owner's to set.
+#
+# No category blocks a plan, and none is of kind closure (ADR 0049). "Park
+# Closure" is what the service calls a closed trail, a closed car park and a
+# bookshop's holiday: 172 of the 628 alerts of 2026-12-17, and few of them
+# closed a park. The alert does not say which part of the park it is about,
+# except in words.
+#
+# Information is not left out. It holds new telephone numbers, and also "SR
+# 165 Carbon River/Fairfax Bridge is closed".
+mapping:
+  nothing: no-records
+  area: site
+  records: data
+  total: total
+  mapper: us-nps-alerts
+  name: {field: park}
+  kind: {value: advisory}
+  domain: {value: access-and-traffic}
+  category: {value: Safety}
+  severity:
+    field: category
+    table:
+      Danger: Moderate
+      Park Closure: Moderate
+      Caution: Moderate
+      Information: Minor
+  urgency: {value: Expected}
+  certainty: {value: Likely}
+  response: {value: Monitor}
+  headline: {field: headline}
+  link: {field: link}

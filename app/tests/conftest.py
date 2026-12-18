@@ -70,7 +70,7 @@ def outlines(repository: Path) -> Outlines:
     """The outlines of the countries and of the Weather Service's zones, and
     the code lists that name them, as committed (ADR 0021, 0043)."""
     shapes = repository / "sources" / "shapes"
-    files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties")
+    files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties", "nps-parks")
     return load_outlines([shapes / f"{name}.geojson" for name in files], {"gov-uk-names": shapes / "gov-uk-names.yaml"})
 
 

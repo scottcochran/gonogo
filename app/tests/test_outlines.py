@@ -30,7 +30,7 @@ def test_every_country_a_source_may_cover_has_an_outline(registry: Registry, out
     named = {
         code
         for source in registry.asked()
-        if source.coverage and source.coverage.kind != "states"
+        if source.coverage and source.coverage.kind not in ("states", "sites")
         for code in source.coverage.codes
     }
     assert named

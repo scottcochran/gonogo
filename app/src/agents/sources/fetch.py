@@ -137,6 +137,8 @@ class Fetcher:
     async def _ask(self, source: Source, address: str, parameters: Mapping[str, str]) -> Response:
         if source.access is None:
             raise NotReached("the entry does not say how the source is asked")
+        # Before the breaker: a key that is not here is not the source failing.
+        self._client.key_for(source.access)
         breaker = self._breaker(source)
         if breaker.open():
             raise NotReached("not called: it has failed repeatedly")

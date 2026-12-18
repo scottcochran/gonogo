@@ -30,7 +30,7 @@ from agents.sources.fetch import Fetcher
 from agents.sources.manners import Manners
 from agents.sources.outlines import Outlines
 from agents.sources.question import Window
-from agents.sources.registry import Access, Source
+from agents.sources.registry import Access, KeyName, Source
 from agents.sources.stores import MemoryCache, MemoryEvidence
 
 START = datetime.datetime(2026, 12, 11, 12, 0, 0, tzinfo=datetime.UTC)
@@ -67,6 +67,9 @@ def box(west: float, south: float, east: float, north: float) -> dict[str, Any]:
     return {"type": "Polygon", "coordinates": [ring]}
 
 
+# A key for every source that needs one. None is a real key.
+KEYS = {"AIRNOW_API_KEY": "not-a-key-air", "NPS_API_KEY": "not-a-key-parks"}
+
 WEEK = Window(
     start=datetime.datetime(2026, 12, 4, tzinfo=datetime.UTC), end=datetime.datetime(2026, 12, 11, tzinfo=datetime.UTC)
 )
@@ -88,7 +91,7 @@ def ask(
 
     async def work() -> Answer:
         async with Client(
-            "ops@gonogo.example", transport=answers, manners=manners, clock=time.clock, sleep=time.sleep
+            "ops@gonogo.example", keys=KEYS, transport=answers, manners=manners, clock=time.clock, sleep=time.sleep
         ) as client:
             fetcher = Fetcher(
                 client,
@@ -103,7 +106,7 @@ def ask(
     return run(work())
 
 
-def access(*hosts: str, key: str | None = None) -> Access:
+def access(*hosts: str, key: KeyName | None = None) -> Access:
     """A way of asking a source on these hosts."""
     listed = hosts or ("api.alerts.example",)
     return Access(

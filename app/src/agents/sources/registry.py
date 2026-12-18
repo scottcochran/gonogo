@@ -53,7 +53,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
-type CoverageKind = Literal["global", "countries", "states", "world_except"]
+type CoverageKind = Literal["global", "countries", "states", "world_except", "sites"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +70,8 @@ class Coverage:
 
     The codes name outlines: ISO 3166-1 for countries, ISO 3166-2 for states.
     "world_except" is every country but those named. "global" has no codes.
+    "sites" has one, and it is a kind of site, such as "park": the source
+    speaks inside the outlines of that kind and nowhere else (ADR 0049).
     The outlines themselves arrive with the code that reads them.
     """
 
@@ -121,6 +123,24 @@ class ZoneNames:
 
     parameter: str
     address: str
+
+
+@dataclass(frozen=True, slots=True)
+class SiteNames:
+    """How a source is asked about the sites a plan touches (ADR 0049): the
+    parameter that carries their codes, and the field of a record that says
+    which site it is about."""
+
+    parameter: str
+    field: str
+
+
+@dataclass(frozen=True, slots=True)
+class PointNames:
+    """The names of the parameters that carry a point, in degrees."""
+
+    latitude: str
+    longitude: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +205,20 @@ class Query:
     # For a source asked at points (ADR 0047): the property of a point's
     # answer that holds the address of the second request.
     follow: str | None = None
+    # For a source asked at points whose answer for a point is the whole of it.
+    point: PointNames | None = None
+    # For a source that speaks only for sites (ADR 0049).
+    sites: SiteNames | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class KeyName:
+    """A key a source needs: the name it is read under, from the environment,
+    and the header or the parameter it is sent in. Never the key."""
+
+    name: str
+    header: str | None
+    parameter: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,9 +229,8 @@ class Access:
     Each address is where a first request goes, with no query: one for most
     sources, one for each layer of a source published in layers. The hosts
     are every host a request may go to. The area is how the source is asked
-    about one: "box", "point", "states", "countries" or "none". The key is
-    the name the source's key is read under, from the environment, and never
-    the key.
+    about one: "box", "point", "states", "countries", "zones", "sites" or
+    "none".
 
     The query holds the parameters of a request. A source has none until an
     adapter reads it.
@@ -207,7 +240,7 @@ class Access:
     addresses: tuple[str, ...]
     hosts: tuple[str, ...]
     area: str
-    key: str | None
+    key: KeyName | None
     query: Query | None
 
 
@@ -312,6 +345,9 @@ class FieldMap:
     # The records that can say nothing about a risk: left out, and counted
     # (ADR 0048).
     leave_out: Values | None = None
+    # The property of an answer that says how many records there are. An answer
+    # that holds fewer was cut off.
+    total: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -404,7 +440,9 @@ def _coverage(value: Any) -> Coverage | None:
         return None
     if value == "global":
         return Coverage(kind="global", codes=())
-    # The schema allows exactly one of the three keys.
+    # The schema allows exactly one of the four keys.
+    if "sites" in value:
+        return Coverage(kind="sites", codes=(value["sites"],))
     kind: CoverageKind
     for kind in ("countries", "states", "world_except"):
         if kind in value:
@@ -440,6 +478,7 @@ def _query(value: Any) -> Query | None:
         return None
     box, window, page = value.get("box"), value.get("window"), value.get("page")
     recent, outlines = value.get("recent"), value.get("outlines")
+    point, sites = value.get("point", {}), value.get("sites")
     return Query(
         fixed=MappingProxyType(dict(value.get("fixed", {}))),
         box=BoxNames(west=box["west"], south=box["south"], east=box["east"], north=box["north"]) if box else None,
@@ -453,8 +492,16 @@ def _query(value: Any) -> Query | None:
         outlines=OutlineNames(address=outlines["address"], without=_values(outlines.get("without")))
         if outlines
         else None,
-        follow=value["point"]["follow"] if "point" in value else None,
+        follow=point.get("follow"),
+        point=PointNames(latitude=point["latitude"], longitude=point["longitude"]) if "latitude" in point else None,
+        sites=SiteNames(parameter=sites["parameter"], field=sites["field"]) if sites else None,
     )
+
+
+def _key(value: Any) -> KeyName | None:
+    if value is None:
+        return None
+    return KeyName(name=value["name"], header=value.get("header"), parameter=value.get("parameter"))
 
 
 def _access(value: Any) -> Access | None:
@@ -465,7 +512,7 @@ def _access(value: Any) -> Access | None:
         addresses=tuple(value["addresses"]),
         hosts=tuple(value["hosts"]),
         area=value["area"],
-        key=value.get("key"),
+        key=_key(value.get("key")),
         query=_query(value.get("query")),
     )
 
@@ -516,6 +563,7 @@ def _mapping(value: Any) -> FieldMap | None:
         layout=value.get("layout"),
         quiet=_values(value.get("quiet")),
         leave_out=_values(value.get("leave_out")),
+        total=value.get("total"),
     )
 
 

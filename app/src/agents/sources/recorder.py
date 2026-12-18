@@ -108,17 +108,18 @@ def load_all(directory: Path) -> tuple[Recording, ...]:
     )
 
 
-def replay(recordings: Iterable[Recording]) -> httpx.MockTransport:
+def replay(recordings: Iterable[Recording], without: frozenset[str] = frozenset()) -> httpx.MockTransport:
     """A transport that answers from recordings, and from nothing else.
 
     A request is matched by its address and its parameters, exactly. One that
-    matches no recording is a fault in the test, and raises.
+    matches no recording is a fault in the test, and raises. `without` names
+    the parameters that carry a key: a recording never holds one.
     """
     held = {(recording.address, tuple(sorted(recording.parameters.items()))): recording for recording in recordings}
 
     def answer(request: httpx.Request) -> httpx.Response:
         address = str(request.url.copy_with(query=None))
-        asked = (address, tuple(sorted(request.url.params.multi_items())))
+        asked = (address, tuple(sorted(one for one in request.url.params.multi_items() if one[0] not in without)))
         if asked not in held:
             raise LookupError(f"no recording answers {request.url}")
         recording = held[asked]
