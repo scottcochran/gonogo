@@ -102,6 +102,11 @@
             "world_except": {
               "description": "Every country but these: a government's advice about abroad says nothing of home.",
               "$ref": "#/$defs/countries"
+            },
+            "sites": {
+              "description": "Only the sites of this kind, whose outlines are kept in sources/shapes (ADR 0049). Such a source covers a plan that touches one of them, and no other. Its silence says nothing of the land outside them, so it never shows that the way out is open. park: the places the National Park Service manages and draws.",
+              "enum": ["park"],
+              "x-fixed-by": "ADR 0049"
             }
           }
         }
@@ -185,15 +190,35 @@
           }
         },
         "area": {
-          "description": "How the source is asked about an area (ADR 0022). box: with the box around the envelope. point: about one point at a time. states: by the codes of the states the envelope touches. countries: by the countries it touches. zones: by the areas of the Weather Service's zones the envelope touches, with the records outside the envelope set aside (ADR 0043). none: not at all; the whole feed is fetched and the records outside the envelope are set aside.",
-          "enum": ["box", "point", "states", "countries", "zones", "none"],
+          "description": "How the source is asked about an area (ADR 0022). box: with the box around the envelope. point: about one point at a time. states: by the codes of the states the envelope touches. countries: by the countries it touches. zones: by the areas of the Weather Service's zones the envelope touches, with the records outside the envelope set aside (ADR 0043). sites: by the codes of the sites it touches, for a source that speaks only for those (ADR 0049). none: not at all; the whole feed is fetched and the records outside the envelope are set aside.",
+          "enum": ["box", "point", "states", "countries", "zones", "sites", "none"],
           "x-fixed-by": "ADR 0022"
         },
         "key": {
-          "description": "The name the source's key is read under, from the environment, as SOURCES_CONTACT is (ADR 0012, 0022). Absent for a source that needs no key. The key itself is never in the repository.",
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$",
-          "maxLength": 64
+          "description": "The source's key: the name it is read under, and how it is sent (ADR 0012, 0022). Absent for a source that needs no key. The key itself is never in the repository.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "oneOf": [{ "required": ["header"] }, { "required": ["parameter"] }],
+          "properties": {
+            "name": {
+              "description": "The name in the environment, as SOURCES_CONTACT is. It ends in _API_KEY, so that an entry cannot name another secret and have it sent to a source.",
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*_API_KEY$",
+              "not": { "const": "ANTHROPIC_API_KEY", "x-fixed-by": "ADR 0012" },
+              "maxLength": 64
+            },
+            "header": {
+              "description": "The header that carries the key. Used where the source offers one: an address is written to more logs than a header is.",
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9-]*$",
+              "maxLength": 64
+            },
+            "parameter": {
+              "description": "The parameter that carries the key, for a source that takes it no other way.",
+              "$ref": "#/$defs/parameter"
+            }
+          }
         },
         "query": {
           "description": "The parameters of a request, for the adapter to send (ADR 0022). Absent until an adapter reads the source. It holds names and fixed values only: no paths, patterns or conditions.",
@@ -296,12 +321,24 @@
               }
             },
             "point": {
-              "description": "For a source asked at points spread over the envelope (ADR 0047). Each point is two requests: the address with the point's latitude and longitude as one more part of it, and then the address the answer gives. follow: the property of the first answer that holds the second address.",
+              "description": "For a source asked at points spread over the envelope (ADR 0047). In the geojson pattern each point is two requests: the address with the point's latitude and longitude as one more part of it, and then the address the answer gives. follow: the property of the first answer that holds the second address. In the json pattern each is one request. latitude, longitude: the names of the parameters that carry the point, in degrees.",
               "type": "object",
               "additionalProperties": false,
-              "required": ["follow"],
+              "oneOf": [{ "required": ["follow"], "maxProperties": 1 }, { "required": ["latitude", "longitude"], "maxProperties": 2 }],
               "properties": {
-                "follow": { "$ref": "#/$defs/field" }
+                "follow": { "$ref": "#/$defs/field" },
+                "latitude": { "$ref": "#/$defs/parameter" },
+                "longitude": { "$ref": "#/$defs/parameter" }
+              }
+            },
+            "sites": {
+              "description": "For a source asked about the sites the envelope touches (ADR 0049). parameter: the parameter that carries their codes, joined by commas. field: the field of a record that holds the code of the site it is about. Each record is placed on the whole of its site.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["parameter", "field"],
+              "properties": {
+                "parameter": { "$ref": "#/$defs/parameter" },
+                "field": { "$ref": "#/$defs/field" }
               }
             }
           }
@@ -339,16 +376,31 @@
           "else": { "properties": { "query": { "properties": { "zones": false } } } }
         },
         {
-          "description": "A source asked at points says which property of a point's answer holds the address of the second request (ADR 0047). No other source has one. Only the geojson pattern asks this way so far.",
+          "description": "A source asked at points says how (ADR 0047): which property of a point's answer holds the address of the second request, or which parameters carry the point. No other source says either. Only the geojson and json patterns ask this way so far.",
           "if": {
-            "required": ["area", "adapter"],
-            "properties": {
-              "area": { "const": "point", "x-fixed-by": "ADR 0022" },
-              "adapter": { "const": "geojson", "x-fixed-by": "ADR 0022" }
+            "required": ["area"],
+            "properties": { "area": { "const": "point", "x-fixed-by": "ADR 0022" } }
+          },
+          "then": {
+            "if": { "required": ["adapter"], "properties": { "adapter": { "const": "geojson", "x-fixed-by": "ADR 0022" } } },
+            "then": { "properties": { "query": { "required": ["point"], "properties": { "point": { "required": ["follow"] } } } } },
+            "else": {
+              "properties": {
+                "adapter": { "const": "json", "x-fixed-by": "ADR 0022" },
+                "query": { "required": ["point"], "properties": { "point": { "required": ["latitude"] } } }
+              }
             }
           },
-          "then": { "properties": { "query": { "required": ["point"] } } },
           "else": { "properties": { "query": { "properties": { "point": false } } } }
+        },
+        {
+          "description": "A source asked about sites says which parameter carries them, and which field of a record names its site (ADR 0049). No other source says either. Only the json pattern asks this way so far.",
+          "if": {
+            "required": ["area"],
+            "properties": { "area": { "const": "sites", "x-fixed-by": "ADR 0049" } }
+          },
+          "then": { "properties": { "adapter": { "const": "json", "x-fixed-by": "ADR 0022" }, "query": { "required": ["sites"] } } },
+          "else": { "properties": { "query": { "properties": { "sites": false } } } }
         },
         {
           "description": "A feature service answers in pages, so its entry gives the size of one. No other pattern pages yet.",
@@ -431,13 +483,13 @@
       ],
       "properties": {
         "nothing": {
-          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty. no-records: the list the mapping names as the records is there, and empty. never: each answer is one record, the whole of it, and the source has one for every place it is asked about, so it never reports nothing. all-quiet: the records are there, and each one that is about the time asked has a value the mapping lists as quiet, such as fair weather in a forecast (ADR 0047).",
+          "description": "What an answer with nothing in it looks like (ADR 0022). Only this counts as the source reporting nothing. no-features: a collection whose list of features is there, and empty. no-records: the list the mapping names as the records is there, and empty. never: each answer is one record, the whole of it, and the source has one for every place it is asked about, so it never reports nothing. all-quiet: the records are there, and each one that is about the time asked has a value the mapping lists as quiet, such as fair weather in a forecast or good air (ADR 0047).",
           "enum": ["no-features", "no-records", "never", "all-quiet"],
           "x-fixed-by": "ADR 0022"
         },
         "area": {
-          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. coverage: the whole of the source's coverage, for a statement that is about all of it. zones: the record's own geometry if it draws one, and otherwise every Weather Service zone it names, kept in sources/shapes or fetched (ADR 0043). outlines: the area the source draws for the record in an answer of its own, fetched from the address the query names. tile: the square of the grid that the point asked about stands for (ADR 0047). A way joins this list with the first source that needs it.",
-          "enum": ["geometry", "country", "coverage", "zones", "outlines", "tile"],
+          "description": "How a record gets its area (ADR 0021). geometry: the record's own geometry. country: the outline kept in sources/shapes for the country the record names by a code. coverage: the whole of the source's coverage, for a statement that is about all of it. zones: the record's own geometry if it draws one, and otherwise every Weather Service zone it names, kept in sources/shapes or fetched (ADR 0043). outlines: the area the source draws for the record in an answer of its own, fetched from the address the query names. tile: the square of the grid that the point asked about stands for (ADR 0047). site: the whole of the site the record is about (ADR 0049). A way joins this list with the first source that needs it.",
+          "enum": ["geometry", "country", "coverage", "zones", "outlines", "tile", "site"],
           "x-fixed-by": "ADR 0021"
         },
         "code": {
@@ -463,7 +515,7 @@
         },
         "layout": {
           "description": "The named layout that takes the records out of an answer that is one document (ADR 0047): one function for this source, in app/src/agents/sources/layouts.py, tested on a recording of it. It gives each record plain fields. It leaves none out: which are quiet is said here, and so are the levels.",
-          "enum": ["us-nws-forecast"],
+          "enum": ["us-airnow", "us-nws-forecast"],
           "x-fixed-by": "ADR 0047"
         },
         "quiet": {
@@ -500,6 +552,10 @@
           "description": "Where the records are in an answer. For the json pattern: the property that holds them. For the xml pattern: the name of the element that is one record. A feature collection says where its records are, so the other patterns have none. Nor has a source whose every answer is one record.",
           "$ref": "#/$defs/field"
         },
+        "total": {
+          "description": "For the json pattern: the property of an answer that says how many records there are. An answer that holds another number of them was cut off, and is not understood. Absent for a source that does not say.",
+          "$ref": "#/$defs/field"
+        },
         "root": {
           "description": "For the xml pattern, and only for it: the name of the answer's outermost element. The records are its children. An answer whose outermost element has another name, such as a page of HTML, is not understood.",
           "$ref": "#/$defs/field"
@@ -508,7 +564,7 @@
           "description": "The named mapper that prepares each record (ADR 0022): one function for this source, or for a published format several sources use, in app/src/agents/sources/mappers.py, tested on a recording of it. It gives the record the plain fields the rest of the mapping names, and its geometry where the record holds a position and no geometry. The level tables stay here. Absent for a source whose records need none.",
           "enum": [
             "ca-travel-advice", "gdacs-alerts", "uk-fcdo-travel-advice", "us-nhc-outlooks", "us-nifc-wildfires",
-            "us-nws-alerts", "us-nws-river-gauges", "wzdx"
+            "us-nps-alerts", "us-nws-alerts", "us-nws-river-gauges", "wzdx"
           ],
           "x-fixed-by": "ADR 0022"
         },
@@ -661,9 +717,12 @@
       "then": {
         "properties": {
           "mapping": {
-            "properties": { "nothing": { "enum": ["no-records", "never"], "x-fixed-by": "ADR 0022" } },
-            "if": { "required": ["nothing"], "properties": { "nothing": { "const": "never", "x-fixed-by": "ADR 0022" } } },
-            "then": { "properties": { "records": false, "leave_out": false } },
+            "properties": { "nothing": { "enum": ["no-records", "never", "all-quiet"], "x-fixed-by": "ADR 0022" } },
+            "if": {
+              "required": ["nothing"],
+              "properties": { "nothing": { "enum": ["never", "all-quiet"], "x-fixed-by": "ADR 0022" } }
+            },
+            "then": { "properties": { "records": false, "leave_out": false, "total": false } },
             "else": { "required": ["records"] }
           }
         }
@@ -671,7 +730,7 @@
       "else": {
         "properties": {
           "mapping": {
-            "properties": { "records": false, "nothing": { "enum": ["no-features", "all-quiet"], "x-fixed-by": "ADR 0022" } }
+            "properties": { "records": false, "total": false, "nothing": { "enum": ["no-features", "all-quiet"], "x-fixed-by": "ADR 0022" } }
           }
         }
       }
@@ -695,23 +754,27 @@
       "else": { "properties": { "mapping": { "properties": { "root": false } } } }
     },
     {
-      "description": "An answer about a point is one document. So the mapping names the layout that takes its records out and the values that are quiet, and each record is placed on the square its point stands for (ADR 0047). No other source has any of these.",
+      "description": "An answer about a point is one document. So the mapping names the layout that takes its records out and the values that are quiet, and each record is placed on the square its point stands for (ADR 0047). No other source has any of these. A forecast, which the geojson pattern reads, says when each record is for.",
       "if": {
         "required": ["mapping", "access"],
         "properties": {
           "access": {
-            "required": ["area", "adapter"],
-            "properties": {
-              "area": { "const": "point", "x-fixed-by": "ADR 0022" },
-              "adapter": { "const": "geojson", "x-fixed-by": "ADR 0022" }
-            }
+            "required": ["area"],
+            "properties": { "area": { "const": "point", "x-fixed-by": "ADR 0022" } }
           }
         }
       },
       "then": {
+        "if": {
+          "required": ["access"],
+          "properties": {
+            "access": { "required": ["adapter"], "properties": { "adapter": { "const": "geojson", "x-fixed-by": "ADR 0022" } } }
+          }
+        },
+        "then": { "properties": { "mapping": { "required": ["effective", "expires"] } } },
         "properties": {
           "mapping": {
-            "required": ["layout", "quiet", "effective", "expires"],
+            "required": ["layout", "quiet"],
             "properties": {
               "nothing": { "const": "all-quiet", "x-fixed-by": "ADR 0047" },
               "area": { "const": "tile", "x-fixed-by": "ADR 0047" },
@@ -753,6 +816,25 @@
         }
       },
       "else": { "properties": { "access": { "properties": { "query": { "properties": { "outlines": false } } } } } }
+    },
+    {
+      "description": "A source that speaks only for sites is asked about them, and each record is placed on its site (ADR 0049). No other source has any of the three.",
+      "if": {
+        "required": ["coverage"],
+        "properties": { "coverage": { "type": "object", "required": ["sites"] } }
+      },
+      "then": {
+        "properties": {
+          "access": { "properties": { "area": { "const": "sites", "x-fixed-by": "ADR 0049" } } },
+          "mapping": { "properties": { "area": { "const": "site", "x-fixed-by": "ADR 0049" } } }
+        }
+      },
+      "else": {
+        "properties": {
+          "access": { "properties": { "area": { "not": { "const": "sites", "x-fixed-by": "ADR 0049" } } } },
+          "mapping": { "properties": { "area": { "not": { "const": "site", "x-fixed-by": "ADR 0049" } } } }
+        }
+      }
     },
     {
       "description": "A record placed by the source's whole coverage needs a coverage that can be drawn: a list of countries, each with an outline kept in sources/shapes.",

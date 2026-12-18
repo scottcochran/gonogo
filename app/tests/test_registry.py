@@ -18,6 +18,7 @@ from agents.sources.registry import (
     BoxNames,
     Coverage,
     FieldMap,
+    KeyName,
     Level,
     Licence,
     Limits,
@@ -234,9 +235,13 @@ def test_a_source_that_is_read_says_what_its_parameters_are_called(registry: Reg
         named = source.access.area == "box" and source.access.adapter != "arcgis"
         assert (source.access.query.box is not None) == named, source.id
         assert (source.access.query.page_size is not None) == (source.access.adapter == "arcgis"), source.id
-        listed = source.access.adapter in ("json", "xml") and source.mapping.nothing != "never"
+        listed = source.access.adapter in ("json", "xml") and source.mapping.nothing not in ("never", "all-quiet")
         assert (source.mapping.records is not None) == listed, source.id
         assert (source.access.query.countries is not None) == (source.access.area == "countries"), source.id
+        sites = source.access.area == "sites"
+        assert (source.access.query.sites is not None) == sites, source.id
+        assert (source.mapping.area == "site") == sites, source.id
+        assert (source.coverage is not None and source.coverage.kind == "sites") == sites, source.id
         assert (source.mapping.code_list is not None) == (source.mapping.area == "country"), source.id
         assert (source.mapping.root is not None) == (source.access.adapter == "xml"), source.id
         if source.mapping.area == "coverage":
@@ -368,10 +373,12 @@ def test_a_limit_nobody_states_has_no_rate(tmp_path: Path, source_schema: Path) 
 
 
 def test_a_key_is_read_as_its_name(tmp_path: Path, source_schema: Path) -> None:
-    write(tmp_path, ASKED.replace("  area: states\n", "  area: states\n  key: TEST_API_KEY\n"))
+    write(
+        tmp_path, ASKED.replace("  area: states\n", "  area: states\n  key: {name: TEST_API_KEY, header: X-Api-Key}\n")
+    )
     access = load_registry(tmp_path, source_schema)["test-alerts"].access
     assert access is not None
-    assert access.key == "TEST_API_KEY"
+    assert access.key == KeyName(name="TEST_API_KEY", header="X-Api-Key", parameter=None)
 
 
 def test_layers_are_read_in_the_order_written(tmp_path: Path, source_schema: Path) -> None:
@@ -533,9 +540,27 @@ def test_one_fault_refuses_the_registry(tmp_path: Path, source_schema: Path, old
         ),
         pytest.param(
             "  area: states\n",
-            "  area: states\n  key: s3cr3t-value\n",
-            "test-alerts.yaml: /access/key: 's3cr3t-value' does not match",
+            "  area: states\n  key: {name: s3cr3t-value, header: X-Api-Key}\n",
+            "test-alerts.yaml: /access/key/name: 's3cr3t-value' does not match",
             id="a key where its name belongs",
+        ),
+        pytest.param(
+            "  area: states\n",
+            "  area: states\n  key: {name: DATABASE_PASSWORD, header: X-Api-Key}\n",
+            "test-alerts.yaml: /access/key/name: 'DATABASE_PASSWORD' does not match",
+            id="another secret named as the key",
+        ),
+        pytest.param(
+            "  area: states\n",
+            "  area: states\n  key: {name: ANTHROPIC_API_KEY, header: X-Api-Key}\n",
+            "test-alerts.yaml: /access/key/name: 'ANTHROPIC_API_KEY' should not be valid under",
+            id="the model's key named as the source's",
+        ),
+        pytest.param(
+            "  area: states\n",
+            "  area: states\n  key: {name: TEST_API_KEY}\n",
+            "test-alerts.yaml: /access/key: {'name': 'TEST_API_KEY'} is not valid under any of the given schemas",
+            id="a key that does not say how it is sent",
         ),
         pytest.param(
             "  page: https://alerts.example/limits\n",
@@ -902,7 +927,7 @@ def test_a_mapping_cannot_be_changed_after_it_is_read(tmp_path: Path, source_sch
             "  area: geometry\n",
             "  area: county-codes\n",
             "test-alerts.yaml: /mapping/area: 'county-codes' is not one of "
-            "['geometry', 'country', 'coverage', 'zones', 'outlines', 'tile']",
+            "['geometry', 'country', 'coverage', 'zones', 'outlines', 'tile', 'site']",
             id="a resolver that does not exist",
         ),
         pytest.param(
@@ -1159,7 +1184,7 @@ def test_a_source_that_sends_no_parameters_says_so_with_an_empty_query(tmp_path:
             OWN_SHAPE,
             "  nothing: no-records\n",
             "  nothing: no-features\n",
-            ["/mapping/nothing: 'no-features' is not one of ['no-records', 'never']"],
+            ["/mapping/nothing: 'no-features' is not one of ['no-records', 'never', 'all-quiet']"],
             id="json that says nothing as a feature collection does",
         ),
         pytest.param(

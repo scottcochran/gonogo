@@ -420,12 +420,39 @@ def wzdx(record: Mapping[str, Any], geometry: Any) -> Prepared:
 _WAYS = ("northbound", "southbound", "eastbound", "westbound")
 
 
+def nps_alerts(record: Mapping[str, Any], geometry: Any) -> Prepared:
+    """One alert from the National Park Service.
+
+    Its title is written for a page of the park's own, such as "Holiday
+    Closures", and names no park. The park's name, which the adapter takes
+    from its outline, goes in front. The link is the park's page of current
+    conditions: six in ten alerts have no link, and the others go to any
+    site. The category is read as it stands by the entry's tables.
+
+    The date beside an alert is when it was last indexed. It is neither when
+    the alert was issued nor when it applies, so it is not read.
+    """
+    title, code, park = (record.get(name) for name in ("title", "parkCode", "site"))
+    if not isinstance(title, str) or not title.strip():
+        raise NotUnderstood("a park alert has no title")
+    if not isinstance(code, str) or not code.isalnum() or not code.isascii():
+        raise NotUnderstood(f"a park alert does not name its park: {code!r}")
+    fields = {
+        "park": park,
+        "category": record.get("category"),
+        "headline": f"{park}: {' '.join(title.split())}" if park else " ".join(title.split()),
+        "link": f"https://www.nps.gov/{code}/planyourvisit/conditions.htm",
+    }
+    return fields, geometry
+
+
 MAPPERS: Mapping[str, Mapper] = {
     "ca-travel-advice": ca_travel_advice,
     "gdacs-alerts": gdacs,
     "uk-fcdo-travel-advice": uk_travel_advice,
     "us-nhc-outlooks": nhc_outlooks,
     "us-nifc-wildfires": wildfires,
+    "us-nps-alerts": nps_alerts,
     "us-nws-alerts": nws_alerts,
     "us-nws-river-gauges": river_gauges,
     "wzdx": wzdx,

@@ -28,7 +28,7 @@
       "us-nifc-fire-history": "unreachable",
       "us-nifc-wildfires": "empty",
       "us-noaa-storm-events": "link-only",
-      "us-nps-alerts": "unreachable",
+      "us-nps-alerts": "not-covered",
       "us-nws-alerts": "unreachable",
       "us-nws-forecast": "unreachable",
       "us-nws-river-gauges": "unreachable",

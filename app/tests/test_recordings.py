@@ -36,6 +36,9 @@ THREE_DAYS = Window(
 # with records is written by hand, and the empty one is a recording.
 NEVER_SEEN = {"us-nhc-outlooks"}
 
+# The parameters that carry a key. No committed response holds one.
+KEY_PARAMETERS = frozenset({"API_KEY"})
+
 # What each committed case was asked: the envelope and the span of time. The
 # first case of a source has records, and the second has none. A source
 # with a page for every place it is asked about never has none.
@@ -47,6 +50,12 @@ QUESTIONS: dict[str, tuple[tuple[dict[str, Any], Window], tuple[dict[str, Any], 
     # The first box touches an invented flood and drought, and the second, in
     # the middle of the Atlantic, nothing.
     "gdacs-alerts": ((box(-95.4, 16.9, -95, 18.5), WEEK), (box(-40, 30, -39, 31), WEEK)),
+    # Two squares of the grid, with one monitor near both. The second box is
+    # one square, where the air is good.
+    "us-airnow": ((box(-105.3, 40.05, -105.2, 40.15), WEEK), (box(-100.9, 46.8, -100.8, 46.9), WEEK)),
+    # Asked about the parks the box touches: Yellowstone and Grand Teton, and
+    # then Arches, which had no alert.
+    "us-nps-alerts": ((box(-111.2, 44.0, -110.4, 45.1), WEEK), (box(-109.6, 38.65, -109.5, 38.75), WEEK)),
     # One page for each country the box touches: Mexico City, in Mexico alone.
     "uk-fcdo-travel-advice": ((box(-99.3, 19.2, -99.0, 19.6), WEEK), None),
     # One file holds every advisory, and each is about the whole country.
@@ -95,7 +104,7 @@ def test_an_answer_with_records_is_whole_and_valid_and_every_value_has_a_row(
     registry: Registry, held: tuple[recorder.Recording, ...], checker: Checker, outlines: Outlines, source_id: str
 ) -> None:
     envelope, window = QUESTIONS[source_id][0]
-    answer = ask(registry[source_id], recorder.replay(held), envelope, window, outlines=outlines)
+    answer = ask(registry[source_id], recorder.replay(held, KEY_PARAMETERS), envelope, window, outlines=outlines)
     assert answer.reached, answer.problem
     assert answer.findings
     assert not answer.nothing
@@ -117,7 +126,7 @@ def test_an_answer_with_no_record_is_the_source_saying_there_is_nothing(
     if nothing is None:
         return
     envelope, window = nothing
-    answer = ask(registry[source_id], recorder.replay(held), envelope, window, outlines=outlines)
+    answer = ask(registry[source_id], recorder.replay(held, KEY_PARAMETERS), envelope, window, outlines=outlines)
     assert answer.reached, answer.problem
     assert answer.nothing
     assert answer.findings == ()

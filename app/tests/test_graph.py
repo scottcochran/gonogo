@@ -528,13 +528,16 @@ def test_the_country_is_the_outline_that_holds_the_destination(outlines: Outline
 def test_a_closure_on_the_way_out_loses_it(registry: Registry) -> None:
     closure = {"kind": "closure", "relation": "on-plan", "meets": ["egress"]}
     assert facts.ways_out([closure], [], registry) == [{"role": "primary", "lost": True}]
-    access = [{"id": "us-nps-alerts", "reached": True}]
+    access = [{"id": "us-wa-work-zones", "reached": True}]
     beside = {"kind": "closure", "relation": "in-margin", "meets": ["egress"]}
     assert facts.ways_out([beside], access, registry) == [{"role": "primary", "lost": False}], "another road"
     work = {"kind": "incident", "relation": "on-plan", "meets": ["egress"]}
     assert facts.ways_out([work], access, registry) == [{"role": "primary", "lost": False}], "narrowed, not shut"
     assert facts.ways_out([], access, registry) == [{"role": "primary", "lost": False}]
     assert facts.ways_out([], [{"id": "us-nws-alerts", "reached": True}], registry) == []
+    parks = [{"id": "us-nps-alerts", "reached": True}]
+    assert facts.ways_out([], parks, registry) == [], "a park says nothing of the road outside it"
+    assert facts.ways_out([closure], parks, registry) == [{"role": "primary", "lost": True}]
 
 
 def test_the_summary_checks(registry: Registry) -> None:

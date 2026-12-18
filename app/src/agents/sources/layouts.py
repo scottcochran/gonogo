@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 
 from agents.sources.reached import NotUnderstood
 
-type Layout = Callable[[str, Mapping[str, Any], Mapping[str, Any]], list[dict[str, Any]]]
+type Layout = Callable[[str, Mapping[str, Any], Any], list[dict[str, Any]]]
 
 # One condition of an icon: its code, and the chance of it where there is one.
 _CONDITION = re.compile(r"([a-z_]+)(?:,(\d{1,3}))?")
@@ -138,4 +138,92 @@ def nws_forecast(point: str, about: Mapping[str, Any], forecast: Mapping[str, An
     return records
 
 
-LAYOUTS: Mapping[str, Layout] = {"us-nws-forecast": nws_forecast}
+# The hours each time zone AirNow writes is from UTC. Its areas are in the
+# United States and the territories. An abbreviation that is not here gives a
+# reading with no time, and its headline still says the time as AirNow does.
+_HOURS = {
+    "AST": -4,
+    "ADT": -3,
+    "EST": -5,
+    "EDT": -4,
+    "CST": -6,
+    "CDT": -5,
+    "MST": -7,
+    "MDT": -6,
+    "PST": -8,
+    "PDT": -7,
+    "AKST": -9,
+    "AKDT": -8,
+    "HST": -10,
+    "HDT": -9,
+    "SST": -11,
+    "CHST": 10,
+}
+
+
+def airnow(point: str, about: Mapping[str, Any], body: Any) -> list[dict[str, Any]]:
+    """The readings AirNow gives for one point: the nearest monitor's for each
+    pollutant, from within 50 miles.
+
+    The answer is a list of readings, or an object that holds an error. "There
+    are no observations available" is sent as an error too, and is no
+    failure: no monitor is near. It gives no reading. Any other error is not
+    an answer.
+
+    The fields were read from what others recorded, and not yet from an answer
+    of our own: AirNow describes them on pages that need an account.
+
+    The headline says that the reading is preliminary, as AirNow asks, and
+    gives its own value and words unaltered.
+    """
+    if isinstance(body, Mapping) and isinstance(body.get("WebServiceError"), list):
+        said = [one.get("Message") if isinstance(one, Mapping) else None for one in body["WebServiceError"]]
+        if said and all(isinstance(one, str) and _NONE_NEAR.match(one) for one in said):
+            return []
+        raise NotUnderstood(f"AirNow answered with an error: {said!r}")
+    if not isinstance(body, list) or not body:
+        raise NotUnderstood("AirNow's answer is not a list of readings")
+    return [_reading(one) for one in body]
+
+
+_NONE_NEAR = re.compile(r"(Error - )?There (are|is) no ")
+
+
+def _reading(record: Any) -> dict[str, Any]:
+    if not isinstance(record, Mapping) or not isinstance(record.get("parameterName"), str):
+        raise NotUnderstood("a reading does not say what it is of")
+    index, category = record.get("nowcastAQI"), record.get("aqiCategoryName")
+    if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+        index = None
+    words = f"{record['parameterName']} air quality index {index}" if index is not None else ""
+    words = words or f"{record['parameterName']} air quality index not given"
+    if isinstance(category, str) and category.strip():
+        words += f", {category}"
+    place = [one.strip() for one in (record.get("siteName"), record.get("reportingAreaName")) if isinstance(one, str)]
+    place = [one for one in dict.fromkeys(place) if one]
+    if place:
+        words += f", at {', '.join(place)}"
+    day, hour, zone = (record.get(name) for name in ("dateObserved", "hourObserved", "localTimeZone"))
+    if all(isinstance(one, str) and one.strip() for one in (day, hour, zone)):
+        words += f", {day} {hour} {zone}"
+    return {
+        "place": place[-1] if place else None,
+        # A reading with no value says nothing, whatever word is beside it.
+        "category": category if index is not None else None,
+        "observed": _observed(day, hour, zone),
+        "headline": f"{words} (preliminary)",
+    }
+
+
+def _observed(day: Any, hour: Any, zone: Any) -> str | None:
+    hours = _HOURS.get(zone.strip().upper()) if isinstance(zone, str) else None
+    if hours is None:
+        return None
+    try:
+        local = datetime.datetime.strptime(f"{day} {hour}", "%Y-%m-%d %H:%M")  # noqa: DTZ007 - the zone is next
+    except ValueError as error:
+        raise NotUnderstood(f"a reading's time is not a time: {day!r} {hour!r}") from error
+    return local.replace(tzinfo=datetime.timezone(datetime.timedelta(hours=hours))).isoformat()
+
+
+LAYOUTS: Mapping[str, Layout] = {"us-airnow": airnow, "us-nws-forecast": nws_forecast}

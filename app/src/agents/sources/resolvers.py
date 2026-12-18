@@ -14,6 +14,8 @@ The ways so far:
              own, which the adapter fetches first
   tile       the square of the grid that the point asked about stands for,
              which the adapter gives (ADR 0047)
+  site       the whole of the site the record is about, such as a park,
+             from its outline, which the adapter gives (ADR 0049)
 
 A zone is looked up in the outlines kept in this repository. One that is not
 kept is fetched by the adapter before the records are placed, and added to
@@ -71,7 +73,7 @@ def place(
         return _whole(coverage, outlines)
     if mapping.area == "zones":
         return _zones(mapping, fields, geometry, outlines)
-    if mapping.area in ("outlines", "tile"):
+    if mapping.area in ("outlines", "tile", "site"):
         return resolve("geometry", {"geometry": geometry})
     if mapping.area != "country":
         return resolve(mapping.area, {"geometry": geometry})

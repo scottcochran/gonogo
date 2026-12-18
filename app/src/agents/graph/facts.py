@@ -10,15 +10,17 @@ says so, and policy counts the part as missing. Nothing is assumed:
 |                 | when no outline does                                        |
 | Coverage        | From the source's coverage and the country. A country that  |
 |                 | is not known counts as covered, so a source that would      |
-|                 | speak and did not is a shortfall, never a gap passed over   |
+|                 | speak and did not is a shortfall, never a gap passed over.  |
+|                 | One that speaks only for sites covers a plan that touches   |
+|                 | one of them (ADR 0049)                                      |
 | A source        | Reached or not, when, and whether it reported findings or   |
 |                 | that there is nothing. Findings outside the envelope are    |
 |                 | counted and dropped. So are the records that can tell       |
 |                 | nothing about a risk (ADR 0048)                             |
 | The way out     | The route the user drew, primary. Said to be open only when |
-|                 | a source for access and traffic answered, and lost when a   |
-|                 | closure lies on it. Otherwise not listed: policy counts it  |
-|                 | as missing                                                  |
+|                 | a source for access and traffic answered that speaks for    |
+|                 | more than sites (ADR 0049), and lost when a closure lies on |
+|                 | it. Otherwise not listed: policy counts it as missing       |
 | Check-ins       | From the window, at the profile's longest gap               |
 """
 
@@ -56,12 +58,15 @@ def country(outlines: Outlines, plan: Mapping[str, Any]) -> str | None:
 def covered(source: Source, where: str | None, envelope: Envelope, outlines: Outlines) -> bool:
     """Whether the source's coverage includes the envelope (ADR 0021). A
     coverage of states must contain all of it: a state's roads feed knows
-    nothing of the next state's."""
+    nothing of the next state's. A source that speaks only for sites, such as
+    parks, covers an envelope that touches one (ADR 0049)."""
     coverage = source.coverage
     if coverage is None or coverage.kind == "global":
         return True
     if coverage.kind == "states":
         return outlines.within_states(envelope.geojson(), coverage.codes)
+    if coverage.kind == "sites":
+        return bool(outlines.sites_touching(envelope.geojson(), coverage.codes[0]))
     if where is None:
         return True
     if coverage.kind == "countries":
@@ -125,12 +130,21 @@ def ways_out(
     """The ways out code can speak for. The primary is the route the user
     drew. It is lost when a closure lies on it (ADR 0031), open when a source
     for access and traffic answered, and otherwise not listed. A closure
-    beside it, in the margin, closes another road. It is a condition."""
+    beside it, in the margin, closes another road. It is a condition.
+
+    A source that speaks only for sites never opens it. A park's alerts say
+    nothing of the road outside the park (ADR 0049)."""
     lost = any(one["kind"] == "closure" and one["relation"] == "on-plan" and "egress" in one["meets"] for one in found)
     if lost:
         return [{"role": "primary", "lost": True}]
-    answered = any(one["reached"] and "access-and-traffic" in registry[one["id"]].domains for one in reports)
+    answered = any(one["reached"] and _speaks_for_roads(registry[one["id"]]) for one in reports)
     return [{"role": "primary", "lost": False}] if answered else []
+
+
+def _speaks_for_roads(source: Source) -> bool:
+    if "access-and-traffic" not in source.domains:
+        return False
+    return source.coverage is None or source.coverage.kind != "sites"
 
 
 def check_ins(start: str, end: str, gap_hours: float) -> list[str]:

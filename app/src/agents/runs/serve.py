@@ -104,7 +104,7 @@ def basemap(environment: Mapping[str, str]) -> Path | None:
 
 def outlines() -> Outlines:
     shapes = ROOT / "sources" / "shapes"
-    files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties")
+    files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties", "nps-parks")
     return load_outlines([shapes / f"{name}.geojson" for name in files], {"gov-uk-names": shapes / "gov-uk-names.yaml"})
 
 

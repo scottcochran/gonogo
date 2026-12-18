@@ -10,5 +10,6 @@ Each is the same two files as a recording in [`../recordings/`](../../README.md#
 | `us-dhs-ntas` | One file with an elevated threat and an imminent threat. No advisory was in force when the feed was asked, so the shape of one is from the Department's description of the feed, and nobody has seen one arrive |
 | `gdacs-alerts` | One list of a flood, a drought and a cyclone, and the outline of each. The cyclone's crosses the 180th meridian |
 | `us-nhc-outlooks` | Where a storm may form, and the cones of storms. The licence allows a recording, and the one in [`../recordings/`](../../README.md#recordings) holds nothing: the season was over. The shape of a record is from the service's own list of its fields, and nobody has seen one arrive |
+| `us-airnow` | Two points near one monitor with unhealthy air, and one point where the air is good. The shape is from what others recorded: nobody here has seen an answer arrive |
 
 A fixture is tested like a recording: every value in it must have a row in the entry's mapping.
