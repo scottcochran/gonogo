@@ -20,7 +20,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | The emergency plan check, with its schemas and golden cases | Built |
 | The emergency tables for the five profiles, the emergency numbers, and the first fixed sentences | Built. The values and the wording are provisional |
 | Source requirements for the five profiles, the lead-time horizons, and the registry of sources, written from [`sources/`](../sources/README.md) by a script | Built. The values are provisional. Every source that is asked has its licence read; the readings are the project owner's to confirm |
-| The numbers the record of past years is counted with, by category of event ([0025](adr/0025-seasonal-and-historical-baselines.md)) | Built. The values are provisional. The code that counts is not written yet |
+| The numbers the record of past years is counted with, by category of event ([0025](adr/0025-seasonal-and-historical-baselines.md)) | Built. The values are provisional. The app counts with them ([0051](adr/0051-counting-past-years-from-uneven-records.md)) |
 | The verdict, with its schemas and golden cases | Built |
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
 | Admission, at its four stages, with its schemas and golden cases | Built |
@@ -208,7 +208,7 @@ Two decision points share one table ([0029](adr/0029-source-requirements-policy.
 
 **The source plan** returns every source of every current row, in the table's order, with how it is required and how old its result may be. It also lists the link-only sources, which are shown to the user and never asked.
 
-**The source plan also returns the baseline numbers** ([0025](adr/0025-seasonal-and-historical-baselines.md)), the same for every profile. The app counts the years in which something happened there at that time of year, and this table says how, and what a count means. The values are first ones.
+**The source plan also returns the baseline numbers** ([0025](adr/0025-seasonal-and-historical-baselines.md)), the same for every profile. The app counts the years in which something happened there at that time of year ([0051](adr/0051-counting-past-years-from-uneven-records.md)), and this table says how, and what a count means. The values are first ones. The fire perimeters have no dates, so they are counted over whole years.
 
 | Category | Past years | Added to each side of the dates | Smallest event | Source of the events |
 | --- | --- | --- | --- | --- |

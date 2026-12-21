@@ -36,6 +36,9 @@ distance of a point, a distance for each kind (ADR 0050):
 
   uv run python -m agents.sources.recorder us-usgs-structures leadville \\
       --near -106.3907,39.1528 --km hospital=100,station=50
+
+A source of the past is asked with --box, --start and --end, the dates of a
+plan, and counted by the numbers in the policy bundle (ADR 0051).
 """
 
 import argparse
@@ -50,9 +53,10 @@ from types import MappingProxyType
 from typing import Any, Self
 
 import httpx
+import yaml
 
 from agents.envelope import within
-from agents.sources import facilities
+from agents.sources import facilities, history
 from agents.sources.adapters.choose import adapter_for
 from agents.sources.answer import Answer
 from agents.sources.client import Client, Response
@@ -161,15 +165,25 @@ def _may_be_recorded(source: Source) -> None:
 
 
 async def record_answer(
-    source: Source, name: str, client: NotingClient, envelope: Mapping[str, Any], window: Window, outlines: Outlines
+    source: Source,
+    name: str,
+    client: NotingClient,
+    envelope: Mapping[str, Any],
+    window: Window,
+    outlines: Outlines,
+    numbers: Mapping[str, Any] | None = None,
 ) -> tuple[Answer, tuple[Recording, ...]]:
     """Ask a source about an envelope through its adapter, and return the
     answer and every response it took. Refuses a source whose licence does
     not allow its results to be passed on, before anything is sent. Raises
-    NotReached if the adapter could not read the answer."""
+    NotReached if the adapter could not read the answer. `numbers` are what
+    a source of the past is counted by."""
     _may_be_recorded(source)
     fetcher = Fetcher(client, MemoryCache(), MemoryEvidence("s3://not-kept"))
-    answer = await adapter_for(source, fetcher, outlines).ask(source, envelope, window)
+    if source.history is not None:
+        answer = await history.ask(fetcher, source, envelope, window, numbers or {}, outlines)
+    else:
+        answer = await adapter_for(source, fetcher, outlines).ask(source, envelope, window)
     if not answer.reached:
         raise NotReached(f"{source.id}: {answer.problem}")
     return answer, _kept(source, name, client)
@@ -261,8 +275,11 @@ async def _main(arguments: argparse.Namespace) -> None:
     window = Window(start=_time(arguments.start), end=_time(arguments.end))
     shapes = arguments.sources / "shapes"
     outlines = load_outlines(sorted(shapes.glob("*.geojson")), {"gov-uk-names": shapes / "gov-uk-names.yaml"})
+    numbers = yaml.safe_load(arguments.baselines.read_text(encoding="utf-8"))
     async with NotingClient.from_environment() as client:
-        answer, kept = await record_answer(source, arguments.name, client, _envelope(arguments.box), window, outlines)
+        answer, kept = await record_answer(
+            source, arguments.name, client, _envelope(arguments.box), window, outlines, numbers
+        )
     _write(arguments.out, source, kept)
     sys.stdout.write("the source reported nothing\n" if answer.nothing else f"{len(answer.findings)} findings\n")
 
@@ -285,6 +302,7 @@ def main() -> None:
     parser.add_argument("--km", help="for a facility source: how far to look for each kind, as hospital=100,station=50")
     parser.add_argument("--sources", type=Path, default=root / "sources")
     parser.add_argument("--schema", type=Path, default=root / "schema" / "source.schema.json")
+    parser.add_argument("--baselines", type=Path, default=root / "policy/bundle/gonogo/baselines/data.yaml")
     parser.add_argument("--out", type=Path, default=root / "app" / "tests" / "recordings")
     asyncio.run(_main(parser.parse_args()))
 

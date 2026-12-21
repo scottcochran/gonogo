@@ -572,6 +572,9 @@ class _Deadline:
     async def ask(self, *given: Any) -> Any:
         return await self._asker.ask(*given)
 
+    async def past(self, *given: Any) -> Any:
+        return await self._asker.past(*given)
+
     async def places(self, *given: Any) -> Listed:
         self._clock.now += datetime.timedelta(hours=1)
         return await self._asker.places(*given)

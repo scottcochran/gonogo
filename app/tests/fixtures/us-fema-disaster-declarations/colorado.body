@@ -1,0 +1,94 @@
+{
+ "metadata": {
+  "skip": 0,
+  "top": 10000,
+  "filter": "",
+  "format": "json",
+  "metadata": true,
+  "entityname": "DisasterDeclarationsSummaries",
+  "version": "v2",
+  "count": 10
+ },
+ "DisasterDeclarationsSummaries": [
+  {
+   "state": "CO",
+   "fipsCountyCode": "065",
+   "designatedArea": "Lake (County)",
+   "incidentType": "Flood",
+   "incidentBeginDate": "2008-09-03T00:00:00.000Z",
+   "incidentEndDate": "2008-09-09T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "065",
+   "designatedArea": "Lake (County)",
+   "incidentType": "Severe Storm",
+   "incidentBeginDate": "2012-08-20T00:00:00.000Z",
+   "incidentEndDate": "2012-08-22T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "013",
+   "designatedArea": "Boulder (County)",
+   "incidentType": "Flood",
+   "incidentBeginDate": "2014-09-10T00:00:00.000Z",
+   "incidentEndDate": "2014-09-20T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "065",
+   "designatedArea": "Lake (County)",
+   "incidentType": "Flood",
+   "incidentBeginDate": "2016-09-28T00:00:00.000Z",
+   "incidentEndDate": "2016-10-02T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "000",
+   "designatedArea": "Statewide",
+   "incidentType": "Snowstorm",
+   "incidentBeginDate": "2019-03-12T00:00:00.000Z",
+   "incidentEndDate": "2019-03-14T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "000",
+   "designatedArea": "Statewide",
+   "incidentType": "Biological",
+   "incidentBeginDate": "2020-01-20T00:00:00.000Z",
+   "incidentEndDate": "2023-05-11T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "000",
+   "designatedArea": "Statewide",
+   "incidentType": "Severe Storm",
+   "incidentBeginDate": "2021-10-01T00:00:00.000Z",
+   "incidentEndDate": "2021-10-04T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "000",
+   "designatedArea": "Southern Ute Indian Reservation",
+   "incidentType": "Flood",
+   "incidentBeginDate": "2023-09-05T00:00:00.000Z",
+   "incidentEndDate": "2023-09-08T00:00:00.000Z"
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "065",
+   "designatedArea": "Lake (County)",
+   "incidentType": "Fire",
+   "incidentBeginDate": "2024-08-19T00:00:00.000Z",
+   "incidentEndDate": null
+  },
+  {
+   "state": "CO",
+   "fipsCountyCode": "065",
+   "designatedArea": "Lake (County)",
+   "incidentType": "Fire",
+   "incidentBeginDate": "2025-06-30T00:00:00.000Z",
+   "incidentEndDate": null
+  }
+ ]
+}

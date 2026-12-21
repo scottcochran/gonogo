@@ -710,13 +710,123 @@
           }
         }
       }
+    },
+    "history": {
+      "description": "How the records of past years are counted (ADR 0025, 0051). A source of the past has a history where another source has a mapping: no record is a finding, and the count of the years with one is. Policy says how many years, how wide a part of the year, the smallest event, and what a count means.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "began"],
+      "properties": {
+        "category": {
+          "description": "The category an event is counted under: the same for every record, or from a table. not_counted lists the values that are known and not counted. A value in neither is not understood, and the source is not reached: it might be a storm.",
+          "type": "object",
+          "additionalProperties": false,
+          "oneOf": [
+            { "required": ["value"], "maxProperties": 1 },
+            { "required": ["field", "table", "not_counted"] }
+          ],
+          "properties": {
+            "value": { "$ref": "#/$defs/counted" },
+            "field": { "$ref": "#/$defs/field" },
+            "table": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/counted" } },
+            "not_counted": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        },
+        "began": {
+          "description": "The field that holds when an event began, and how it is written. year: a whole number, for a source that gives no date. The whole of each calendar year is then counted.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "time"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "time": { "enum": ["epoch-ms", "rfc3339", "year"], "x-fixed-by": "ADR 0051" }
+          }
+        },
+        "ended": {
+          "description": "The field that holds when an event ended, written the same way. A record with none lasted for its first instant.",
+          "$ref": "#/$defs/from_field"
+        },
+        "whole_to": {
+          "description": "The last year the record is whole for, where it stops short of now. The years after it are not counted, and the finding says which years were.",
+          "type": "integer",
+          "minimum": 1950,
+          "maximum": 2100
+        },
+        "size": {
+          "description": "The field that holds an event's size, the number of policy's table it is held against, and the parameter that asks for no smaller one, where there is one.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["number", "field"],
+          "properties": {
+            "number": { "enum": ["min_magnitude", "min_acres"], "x-fixed-by": "ADR 0025" },
+            "field": { "$ref": "#/$defs/field" },
+            "parameter": { "$ref": "#/$defs/parameter" }
+          }
+        },
+        "since": {
+          "description": "For the geojson pattern: the parameter that carries the first day asked about.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parameter"],
+          "properties": { "parameter": { "$ref": "#/$defs/parameter" } }
+        },
+        "without": {
+          "description": "The records that are not events, such as fires that were lit on purpose.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "values"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        },
+        "records": {
+          "description": "For the json pattern: the property of an answer that holds its records.",
+          "$ref": "#/$defs/field"
+        },
+        "county": {
+          "description": "For a source that lists events by county: the fields that hold the state's two letters and the county's three digits, and the values that mean the whole state. A record about anything else, such as a reservation, cannot be placed and is not counted.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "county", "statewide"],
+          "properties": {
+            "state": { "$ref": "#/$defs/field" },
+            "county": { "$ref": "#/$defs/field" },
+            "statewide": {
+              "description": "The field and the values of a record about the whole state.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "values"],
+              "properties": {
+                "field": { "$ref": "#/$defs/field" },
+                "values": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "dependentRequired": {
     "access": ["limits"],
     "limits": ["access"],
     "mapping": ["access"],
-    "listing": ["access"]
+    "listing": ["access"],
+    "history": ["access"]
   },
   "anyOf": [
     { "properties": { "domains": { "minItems": 1 } } },
@@ -742,7 +852,7 @@
       "if": { "properties": { "link_only": { "const": true } } },
       "then": {
         "required": ["link_only_because"],
-        "properties": { "facilities": { "maxItems": 0 }, "access": false, "limits": false, "mapping": false, "listing": false }
+        "properties": { "facilities": { "maxItems": 0 }, "access": false, "limits": false, "mapping": false, "listing": false, "history": false }
       }
     },
     {
@@ -911,6 +1021,37 @@
       }
     },
     {
+      "description": "A source with a history is a record of the past, and nothing it says is about now: it has no mapping and no listing. The three patterns it is read in each say more: a catalogue the parameter for its first day, a feature service nothing, and a list its records and its counties (ADR 0051).",
+      "if": { "type": "object", "required": ["history"] },
+      "then": {
+        "properties": {
+          "mapping": false,
+          "listing": false,
+          "access": { "required": ["query"] }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "access": { "properties": { "adapter": { "const": "geojson", "x-fixed-by": "ADR 0022" }, "area": { "const": "box", "x-fixed-by": "ADR 0022" } } },
+              "history": { "required": ["since"], "properties": { "records": false, "county": false } }
+            }
+          },
+          {
+            "properties": {
+              "access": { "properties": { "adapter": { "const": "arcgis", "x-fixed-by": "ADR 0022" }, "area": { "const": "box", "x-fixed-by": "ADR 0022" } } },
+              "history": { "properties": { "since": false, "records": false, "county": false, "began": { "properties": { "time": { "const": "year", "x-fixed-by": "ADR 0051" } } } } }
+            }
+          },
+          {
+            "properties": {
+              "access": { "properties": { "adapter": { "const": "json", "x-fixed-by": "ADR 0022" }, "area": { "const": "states", "x-fixed-by": "ADR 0022" } } },
+              "history": { "required": ["records", "county"], "properties": { "since": false } }
+            }
+          }
+        ]
+      }
+    },
+    {
       "description": "A source that is link-only because of its terms records the reading that says so, or the page nobody has read yet. A reading that allows storage is no reason.",
       "if": { "properties": { "link_only_because": { "const": "terms", "x-fixed-by": "ADR 0021" } }, "required": ["link_only_because"] },
       "then": {
@@ -920,6 +1061,11 @@
     }
   ],
   "$defs": {
+    "counted": {
+      "description": "A category that policy's baselines table has a row for (ADR 0025). A test compares the two.",
+      "enum": ["Fire", "Geo", "Met"],
+      "x-fixed-by": "ADR 0025"
+    },
     "kind": {
       "enum": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
       "x-vocabulary": "kinds"

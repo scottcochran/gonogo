@@ -55,9 +55,13 @@ _PAGING = ("resultOffset", "resultRecordCount")
 _NEEDED = ("where", "outFields", "orderByFields")
 
 
-def request(source: Source, address: str, envelope: Mapping[str, Any], offset: int = 0) -> tuple[str, dict[str, str]]:
+def request(
+    source: Source, address: str, envelope: Mapping[str, Any], offset: int = 0, *, where: str | None = None
+) -> tuple[str, dict[str, str]]:
     """The address and the parameters of the request for one page of one
-    layer, starting after `offset` records.
+    layer, starting after `offset` records. `where` says which records, for
+    an entry that does not: the years a record of the past is counted over
+    are worked out for each plan (ADR 0051).
 
     Raises ValueError if the entry is not one this adapter can ask.
     """
@@ -70,16 +74,21 @@ def request(source: Source, address: str, envelope: Mapping[str, Any], offset: i
         raise ValueError(f"{source.id} is asked by {access.area}; the {ADAPTER} adapter asks by a box")
     if query.window is not None:
         raise ValueError(f"{source.id} names parameters for a span of time; the {ADAPTER} adapter sends none yet")
-    missing = [name for name in _NEEDED if name not in query.fixed]
+    fixed = dict(query.fixed)
+    if where is not None:
+        if "where" in fixed:
+            raise ValueError(f"{source.id} fixes where, and is asked with another")
+        fixed["where"] = where
+    missing = [name for name in _NEEDED if name not in fixed]
     if missing:
         raise ValueError(f"{source.id} must fix {', '.join(missing)}")
-    taken = sorted(set(query.fixed) & ({*_PROTOCOL, *_BOX, *_PAGING, "geometry"}))
+    taken = sorted(set(fixed) & ({*_PROTOCOL, *_BOX, *_PAGING, "geometry"}))
     if taken:
         raise ValueError(f"{source.id} fixes {', '.join(taken)}, which the {ADAPTER} adapter sets")
     box = box_around(envelope)
     corners = ",".join(common.degrees(value) for value in (box.west, box.south, box.east, box.north))
     parameters = {
-        **query.fixed,
+        **fixed,
         **_PROTOCOL,
         **_BOX,
         "geometry": corners,

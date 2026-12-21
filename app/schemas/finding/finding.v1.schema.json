@@ -92,7 +92,7 @@
       "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
     },
     "headline": {
-      "description": "The source's own words.",
+      "description": "The source's own words. For a baseline, the app's count of the source's records (ADR 0051).",
       "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
     },
     "link": {

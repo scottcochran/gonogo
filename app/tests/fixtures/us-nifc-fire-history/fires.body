@@ -1,0 +1,221 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.42,
+       39.14
+      ],
+      [
+       -106.39,
+       39.14
+      ],
+      [
+       -106.39,
+       39.17
+      ],
+      [
+       -106.42,
+       39.17
+      ],
+      [
+       -106.42,
+       39.14
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2001,
+    "GIS_ACRES": 512.4,
+    "FEATURE_CA": "Wildfire Final Fire Perimeter"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 2,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.35,
+       39.2
+      ],
+      [
+       -106.32,
+       39.2
+      ],
+      [
+       -106.32,
+       39.230000000000004
+      ],
+      [
+       -106.35,
+       39.230000000000004
+      ],
+      [
+       -106.35,
+       39.2
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2007,
+    "GIS_ACRES": null,
+    "FEATURE_CA": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 3,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.4,
+       39.16
+      ],
+      [
+       -106.37,
+       39.16
+      ],
+      [
+       -106.37,
+       39.19
+      ],
+      [
+       -106.4,
+       39.19
+      ],
+      [
+       -106.4,
+       39.16
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2012,
+    "GIS_ACRES": 1203.75,
+    "FEATURE_CA": "Wildfire Final Fire Perimeter"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 4,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.31,
+       39.24
+      ],
+      [
+       -106.28,
+       39.24
+      ],
+      [
+       -106.28,
+       39.27
+      ],
+      [
+       -106.31,
+       39.27
+      ],
+      [
+       -106.31,
+       39.24
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2012,
+    "GIS_ACRES": 340.02,
+    "FEATURE_CA": "Wildfire"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 5,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.38,
+       39.15
+      ],
+      [
+       -106.35,
+       39.15
+      ],
+      [
+       -106.35,
+       39.18
+      ],
+      [
+       -106.38,
+       39.18
+      ],
+      [
+       -106.38,
+       39.15
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2015,
+    "GIS_ACRES": 900.5,
+    "FEATURE_CA": "Prescribed Fire"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 6,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -106.05,
+       38.92
+      ],
+      [
+       -106.02,
+       38.92
+      ],
+      [
+       -106.02,
+       38.95
+      ],
+      [
+       -106.05,
+       38.95
+      ],
+      [
+       -106.05,
+       38.92
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2018,
+    "GIS_ACRES": 8044.1,
+    "FEATURE_CA": "Wildfire Final Fire Perimeter"
+   }
+  }
+ ]
+}

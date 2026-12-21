@@ -1,0 +1,88 @@
+{
+  "profile": "travel",
+  "destination": [
+    {
+      "name": "Halfmoon Creek trailhead",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.3907,
+          39.1528
+        ]
+      }
+    }
+  ],
+  "ingress": {
+    "place": {
+      "name": "Leadville, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.2925,
+          39.2508
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -106.2925,
+          39.2508
+        ],
+        [
+          -106.33,
+          39.21
+        ],
+        [
+          -106.36,
+          39.17
+        ],
+        [
+          -106.3907,
+          39.1528
+        ]
+      ]
+    }
+  },
+  "egress": {
+    "place": {
+      "name": "Leadville, Colorado",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -106.2925,
+          39.2508
+        ]
+      }
+    },
+    "mode": "drive",
+    "route": {
+      "type": "LineString",
+      "coordinates": [
+        [
+          -106.3907,
+          39.1528
+        ],
+        [
+          -106.36,
+          39.17
+        ],
+        [
+          -106.33,
+          39.21
+        ],
+        [
+          -106.2925,
+          39.2508
+        ]
+      ]
+    }
+  },
+  "window": {
+    "arrive": "2027-09-11T16:00:00Z",
+    "depart": "2027-09-11T23:00:00Z",
+    "time_zone": "America/Denver"
+  }
+}

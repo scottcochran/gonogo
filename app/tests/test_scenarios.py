@@ -13,7 +13,7 @@ with the reason (ADR 0040).
 
 How a response is matched. A scenario names its responses: recordings,
 fixtures written by hand, or responses written for the suite. Each answers
-the requests to its address, whatever their parameters: the plan of a
+the requests to its address that name the same parameters, whatever they hold: the plan of a
 scenario is not the plan a recording was made for, and a source asked by a
 box would otherwise never match. Where a scenario holds more than one
 response at one address, the parameters in which they differ tell them
@@ -81,7 +81,8 @@ def by_address(given: Sequence[Recording]) -> httpx.MockTransport:
         group = at.get(str(request.url.copy_with(query=None)), [])
         keys = telling(group)
         asked = dict(request.url.params.multi_items())
-        matched = [one for one in group if all(one.parameters.get(key) == asked.get(key) for key in keys)]
+        named = [one for one in group if set(one.parameters) == set(asked)]
+        matched = [one for one in named if all(one.parameters.get(key) == asked.get(key) for key in keys)]
         if len(matched) != 1:
             raise httpx.ConnectError("no response of the scenario answers this request", request=request)
         recording = matched[0]
@@ -292,13 +293,12 @@ def test_a_suggestion_the_classifier_rejects_changes_nothing(ends: Callable[[str
     assert len(rejected["provenance"]["decisions"]) > len(without["provenance"]["decisions"])
 
 
-# The verdict classes a scenario can reach now. Proceed waits: with no source
-# of facilities and no second way out, no plan has its emergency plan whole
-# (ADR 0031, 0044).
+# The verdict classes a scenario can reach now. Proceed waits: with no second
+# way out, no plan has its emergency plan whole (ADR 0031, 0044).
 CLASSES = {
     "do-not-proceed": None,
     "insufficient-information": None,
-    "proceed": "a facility source and a second way out, so that an emergency plan can be whole",
+    "proceed": "a second way out, so that an emergency plan can be whole",
 }
 
 
@@ -323,9 +323,8 @@ def test_every_finding_gathered_is_shown_whatever_the_class(
 
 # Scenarios ADR 0040 names that cannot be built yet, and what each waits for.
 WAITING = {
-    "a-clear-positive": "a plan that can reach proceed: a facility source and a second way out",
+    "a-clear-positive": "a plan that can reach proceed: a second way out",
     "sources-that-disagree": "two sources read for the same hazard in the same place",
-    "a-plan-far-ahead-with-baselines-only": "the baselines of phase 8",
 }
 
 

@@ -28,5 +28,33 @@ access:
     - https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0
   hosts: [services3.arcgis.com]
   area: box
+  # An outline is simplified to about a hundred metres. A fire is counted and
+  # never drawn.
+  query:
+    fixed:
+      outFields: FIRE_YEAR_INT,GIS_ACRES,FEATURE_CA
+      orderByFields: OBJECTID
+      maxAllowableOffset: "0.001"
+      geometryPrecision: "4"
+    page:
+      size: 2000
 limits:
   stated: false
+# The record has 3,217 fires for 2019, 151 for 2020 and fewer than 100 for
+# each year after, as asked on 2026-12-21. A later year would count as quiet
+# because nobody has written it down, so none is counted. Ask again when the
+# record grows, and move the year.
+#
+# A fire has a year and no date. DATE_CUR says when the record was made. So a
+# fire counts for the whole of its year (ADR 0051).
+history:
+  category: {value: Fire}
+  began: {field: FIRE_YEAR_INT, time: year}
+  whole_to: 2019
+  size:
+    number: min_acres
+    field: GIS_ACRES
+  # Lit on purpose. A record with no kind is counted.
+  without:
+    field: FEATURE_CA
+    values: [Prescribed Fire]

@@ -8,7 +8,8 @@
 #   years          how many past years to ask about
 #   widen_weeks    how many weeks to add to each side of the plan's dates. 26
 #                  on each side is the whole year, for a hazard that has no
-#                  season
+#                  season. A source that gives no dates is counted over
+#                  whole years, whatever this says (ADR 0051)
 #   min_magnitude  the smallest earthquake that counts
 #   min_acres      the smallest fire that counts. An event whose record gives
 #                  no size counts

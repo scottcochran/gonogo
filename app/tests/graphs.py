@@ -66,6 +66,8 @@ class FakeAsker:
         self._hang = set(hang)
         self._lists = dict(lists or {})
         self.asked: list[str] = []
+        # What the sources of the past were counted by.
+        self.numbers: Mapping[str, Any] = {}
         # Each facility source asked, with the areas it was asked about.
         self.listed: dict[str, Mapping[str, Mapping[str, Any]]] = {}
 
@@ -74,6 +76,12 @@ class FakeAsker:
         if source.id in self._hang:
             await asyncio.Event().wait()
         return self._lists.get(source.id) or not_listed(source.id, "no list was given for it")
+
+    async def past(
+        self, source: Source, envelope: Mapping[str, Any], window: Window, numbers: Mapping[str, Any]
+    ) -> Answer:
+        self.numbers = numbers
+        return await self.ask(source, envelope, window)
 
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer:
         self.asked.append(source.id)
