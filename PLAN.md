@@ -83,13 +83,13 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 
 | Plan | Contains | State | GitHub |
 | --- | --- | --- | --- |
-| 1 | Confirm 0024, with the router measured; ADR 0052, the second way out | Committed, no pull request yet | |
-| 2 | The router on one machine: the script that builds a state, the client, recorded answers for the tests | Committed, no pull request yet | |
-| 3 | A route offered on the Confirm screen, between places the user marked | Committed, no pull request yet | |
-| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | Committed, no pull request yet | |
-| 5 | Closures: a way round, and a way out that is lost | Committed, no pull request yet | |
-| 6 | Place names: the gazetteer, and a list to pick from | Committed, no pull request yet | |
-| 7 | Close the local part: a scenario that reaches `proceed`, the notice for a plan far ahead (ADR 0055), and the documents | Committed, no pull request yet | |
+| 1 | Confirm 0024, with the router measured; ADR 0052, the second way out | In review, one pull request for all seven | #53 |
+| 2 | The router on one machine: the script that builds a state, the client, recorded answers for the tests | In review, one pull request for all seven | #53 |
+| 3 | A route offered on the Confirm screen, between places the user marked | In review, one pull request for all seven | #53 |
+| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | In review, one pull request for all seven | #53 |
+| 5 | Closures: a way round, and a way out that is lost | In review, one pull request for all seven | #53 |
+| 6 | Place names: the gazetteer, and a list to pick from | In review, one pull request for all seven | #53 |
+| 7 | Close the local part: a scenario that reaches `proceed`, the notice for a plan far ahead (ADR 0055), and the documents | In review, one pull request for all seven | #53 |
 
 Pull requests outside a phase: #3 (`scripts/check.sh`), #4 and #5 (budget alerts), #13 (the comparison with other tools), #20 (licence), #21 (the rename to gonogo), #27 and #28 (the repository made ready to be public).
 
