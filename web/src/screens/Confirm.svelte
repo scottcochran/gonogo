@@ -4,16 +4,49 @@
   narrow one, with one button under it that marks the place chosen in the
   itinerary. The itinerary lists the plan in order: the start, the points
   the way passes through, the destination, the way back, then the times.
+  When the service has a router, a button finds the way between the places by
+  road (ADR 0024). It is shown on the map and in words, and is part of the
+  plan only once the user confirms.
   Every mark is also written in text, any place can be typed as
   coordinates, and nothing needs a drag (WCAG 2.5.7).
 -->
 <script lang="ts">
   import MapView, { type Marked, type Routed } from "../components/MapView.svelte";
   import type { Plan, Position } from "../generated/plan";
-  import { fromDraft, MODES, PROFILES, toPlan, typed, written, type Form, type Mark, type Question } from "../lib/plan";
+  import { Refused, type Roads, type Way } from "../lib/api";
+  import { distance, duration } from "../lib/briefing";
+  import {
+    asked,
+    found,
+    fromDraft,
+    gaps,
+    lineOf,
+    modeOf,
+    MODES,
+    PROFILES,
+    stops,
+    toPlan,
+    typed,
+    written,
+    type Direction,
+    type Form,
+    type Mark,
+    type Mode,
+    type Question,
+  } from "../lib/plan";
   import { deviceZone, knownZone, zones } from "../lib/time";
 
-  let { question, onconfirm }: { question: Question; onconfirm: (plan: Plan) => Promise<void> } = $props();
+  let {
+    question,
+    roads,
+    onfind,
+    onconfirm,
+  }: {
+    question: Question;
+    roads?: Roads | undefined;
+    onfind?: (places: Position[], mode: Mode) => Promise<Way>;
+    onconfirm: (plan: Plan) => Promise<void>;
+  } = $props();
 
   // The form starts from the draft the run asked with, and is the user's from then on.
   const draft = (): Form => fromDraft(question.draft, deviceZone());
@@ -51,18 +84,105 @@
     }),
   );
 
-  function line(points: (Position | undefined)[]): Position[] {
-    return points.filter((each): each is Position => each !== undefined);
+  // The way back has a line of its own when it is another way, or when the
+  // router found it: one-way roads can part it from the way there.
+  const routes: Routed[] = $derived([
+    { id: "there", label: "The way there", coordinates: lineOf(form, "there") },
+    ...(form.sameWayBack && found(form, "back") === undefined
+      ? []
+      : [{ id: "back", label: "The way back", coordinates: lineOf(form, "back") }]),
+  ]);
+
+  // Finding a way. What went wrong is kept with what was asked, so it goes
+  // when the user moves a place.
+  const WAYS: Record<Direction, string> = { there: "The way there", back: "The way back" };
+  let trouble: Partial<Record<Direction, { asked: string; words: string }>> = $state({});
+  let finding: Promise<void> | undefined = $state();
+
+  function wrongWith(leg: Direction): string | undefined {
+    const held = trouble[leg];
+    return held?.asked === asked(form, leg) ? held.words : undefined;
   }
 
-  const there = $derived(line([form.start.at, ...form.pointsThere, form.destination.at]));
-  const back = $derived(
-    form.sameWayBack ? [...there].reverse() : line([form.destination.at, ...form.pointsBack, form.end.at]),
-  );
-  const routes: Routed[] = $derived([
-    { id: "there", label: "The way there", coordinates: there },
-    ...(form.sameWayBack ? [] : [{ id: "back", label: "The way back", coordinates: back }]),
-  ]);
+  // Whether the form still holds a way found for what it no longer asks.
+  function outdated(leg: Direction): boolean {
+    const held = leg === "there" ? form.foundThere : form.foundBack;
+    return held !== undefined && found(form, leg) === undefined;
+  }
+
+  function ends(leg: Direction): [string, string] {
+    const name: Record<Key, string> = { ...MARKING };
+    if (leg === "there") return [name.start, name.destination];
+    return [name.destination, form.sameWayBack ? name.start : name.end];
+  }
+
+  async function findOne(leg: Direction): Promise<void> {
+    if (onfind === undefined) return;
+    const question = asked(form, leg);
+    delete trouble[leg];
+    // A way found for what is no longer asked is not kept beside the answer.
+    if (outdated(leg)) {
+      if (leg === "there") form.foundThere = undefined;
+      else form.foundBack = undefined;
+    }
+    try {
+      const way = await onfind($state.snapshot(stops(form, leg)), modeOf(form, leg));
+      if (!way.found) {
+        trouble[leg] = { asked: question, words: `No way was found: ${way.why}. The roads cover ${roads?.covers}.` };
+        return;
+      }
+      const held = {
+        asked: question,
+        line: way.route.coordinates,
+        distance_m: way.distance_m,
+        duration_minutes: way.duration_minutes,
+        gaps_m: way.gaps_m,
+      };
+      if (leg === "there") form.foundThere = held;
+      else form.foundBack = held;
+    } catch (error) {
+      const words =
+        error instanceof Refused && error.status === 422
+          ? "The service can find a way through no more than 20 places. Remove a point and try again."
+          : "The service could not look for a way. Try again, or keep the straight lines.";
+      trouble[leg] = { asked: question, words };
+    }
+  }
+
+  function find(leg: Direction): void {
+    if (finding !== undefined) return;
+    const legs: Direction[] = leg === "there" && form.sameWayBack ? ["there", "back"] : [leg];
+    const marks: Key[] = leg === "there" ? ["start", "destination"] : ["destination", "end"];
+    const lacking = marks.filter((key) => form[key].at === undefined);
+    if (lacking.length > 0) {
+      const words = `Mark ${lacking.map((key) => MARKING[key]).join(" and ")} first.`;
+      trouble[leg] = { asked: asked(form, leg), words };
+      said = words;
+      return;
+    }
+    said = "Finding the way.";
+    finding = Promise.all(legs.map(findOne)).then(() => {
+      finding = undefined;
+      said = legs.map((each) => `${WAYS[each]}: ${wrongWith(each) ?? sentence(each)}`).join(" ");
+      if (found(form, leg) !== undefined) map?.frame(lineOf(form, leg));
+    });
+  }
+
+  function sentence(leg: Direction): string {
+    const way = found(form, leg);
+    if (way === undefined) return "The places changed while the way was looked for. Find it again.";
+    return `${distance(way.distance_m)}, about ${duration(way.duration_minutes)} without traffic.`;
+  }
+
+  function day(date: string): string {
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(date));
+  }
+
+  function drawByHand(leg: Direction): void {
+    if (leg === "there") form.foundThere = undefined;
+    if (leg === "back" || form.sameWayBack) form.foundBack = undefined;
+    said = `${WAYS[leg]} is drawn in straight lines.`;
+  }
 
   // The way back appears and goes with the box. The place it adds is the one
   // to mark next, and one no longer shown must not be marked.
@@ -110,16 +230,18 @@
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    const found = toPlan(form);
+    // A way asked for is part of the plan: the plan waits for it.
+    await finding;
+    const made = toPlan(form);
     if (!knownZone(form.zone)) {
-      problems = ["Choose the destination's time zone from the list.", ...("problems" in found ? found.problems : [])];
-    } else if ("problems" in found) {
-      problems = found.problems;
+      problems = ["Choose the destination's time zone from the list.", ...("problems" in made ? made.problems : [])];
+    } else if ("problems" in made) {
+      problems = made.problems;
     } else {
       problems = [];
       sending = true;
       try {
-        await onconfirm(found.plan);
+        await onconfirm(made.plan);
       } finally {
         sending = false;
       }
@@ -180,6 +302,47 @@
   </li>
 {/snippet}
 
+{#snippet described(leg: Direction)}
+  {@const way = found(form, leg)}
+  {@const problem = wrongWith(leg)}
+  {#if problem !== undefined}
+    <p class="error"><strong>{WAYS[leg]}:</strong> {problem}</p>
+  {/if}
+  {#if way !== undefined}
+    <p><strong>{WAYS[leg]}:</strong> {sentence(leg)}</p>
+    {#each gaps(way, ends(leg), distance) as gap (gap)}
+      <p class="gap">{gap}</p>
+    {/each}
+  {:else if outdated(leg)}
+    <p>{WAYS[leg]} is drawn in straight lines again, because a place or the way of travelling changed.</p>
+  {:else if leg === "back" && problem !== undefined && found(form, "there") !== undefined}
+    <p>The way back is drawn as the way there, reversed.</p>
+  {/if}
+{/snippet}
+
+{#snippet finder(leg: Direction)}
+  {#if roads !== undefined && onfind !== undefined}
+    <div class="finder" id={`found-${leg}`}>
+      {@render described(leg)}
+      {#if leg === "there" && form.sameWayBack}
+        {@render described("back")}
+      {/if}
+      <button type="button" class="secondary" onclick={() => find(leg)}>
+        {finding === undefined ? `Find ${WAYS[leg].toLowerCase()} by road` : "Finding the way"}
+      </button>
+      {#if found(form, leg) !== undefined}
+        <button type="button" class="link" onclick={() => drawByHand(leg)}>
+          Use straight lines instead<span class="visually-hidden"> for {WAYS[leg].toLowerCase()}</span>
+        </button>
+      {/if}
+      <p class="hint">
+        {#if found(form, leg) === undefined}Until a way is found, straight lines join the places.{/if}
+        Roads: © OpenStreetMap contributors, {roads.covers}, as of {day(roads.data_date)}.
+      </p>
+    </div>
+  {/if}
+{/snippet}
+
 <form class="confirm" onsubmit={submit} novalidate aria-labelledby="confirm-heading">
   <div class="map">
     <MapView bind:this={map} label="Map for marking your plan" {marks} {routes} />
@@ -236,6 +399,7 @@
           {@render points(form.pointsThere, "the way there")}
           {@render stop("destination", form.destination)}
         </ol>
+        {@render finder("there")}
       </section>
 
       <label class="choice">
@@ -264,6 +428,7 @@
             {@render points(form.pointsBack, "the way back")}
             {@render stop("end", form.end)}
           </ol>
+          {@render finder("back")}
         </section>
       {/if}
     </div>
@@ -442,6 +607,19 @@
     gap: var(--space-2);
     align-items: center;
     color: var(--color-text-muted);
+  }
+
+  .finder {
+    margin: var(--space-2) 0 var(--space-3);
+  }
+
+  .finder p {
+    margin: var(--space-2) 0;
+  }
+
+  .finder .gap {
+    padding-left: var(--space-2);
+    border-left: 3px solid var(--color-accent);
   }
 
   .typed {

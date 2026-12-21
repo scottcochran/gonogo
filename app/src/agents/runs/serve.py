@@ -23,6 +23,11 @@ It reads:
                         repository, for the same reason
   GONOGO_BASEMAP        the map's basemap, cut by scripts/get-basemap.sh.
                         Optional; never inside the repository
+  GONOGO_ROUTES         the folder of roads scripts/build-routes.sh wrote. With
+                        it the router runs beside OPA, and the app offers a
+                        way between places (ADR 0024). Optional; it needs
+                        the dependency group "router", and is never inside
+                        the repository
   MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
   SOURCES_LIVE          1 to ask the live sources, with SOURCES_CONTACT set.
                         Otherwise the sources answer from the recordings
@@ -50,6 +55,8 @@ from agents.models.claude import from_environment
 from agents.models.roles import Shapes
 from agents.policy.client import CONTRACT, Policy, Unavailable
 from agents.policy.local import LocalOPA
+from agents.routes.client import Router
+from agents.routes.local import LocalRouter
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import Events
@@ -102,6 +109,23 @@ def basemap(environment: Mapping[str, str]) -> Path | None:
     return path
 
 
+def roads(environment: Mapping[str, str]) -> LocalRouter | None:
+    """The router, on the roads at GONOGO_ROUTES, or None. Roads that were
+    named and cannot be served stop the start: a user who asked for them
+    should not find out from a screen that lacks them."""
+    given = environment.get("GONOGO_ROUTES")
+    if not given:
+        sys.stderr.write("GONOGO_ROUTES is not set: ways are drawn by hand (scripts/build-routes.sh)\n")
+        return None
+    folder = Path(given).expanduser().resolve()
+    if ROOT in folder.parents:
+        raise SystemExit("GONOGO_ROUTES must be outside the repository")
+    try:
+        return LocalRouter(folder)
+    except FileNotFoundError as error:
+        raise SystemExit(str(error)) from error
+
+
 def outlines() -> Outlines:
     shapes = ROOT / "sources" / "shapes"
     files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties", "nps-parks")
@@ -128,6 +152,11 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
             days = await policy.retention()
         except Unavailable as error:
             raise SystemExit(f"policy gives no retention period: {error}") from error
+        local = roads(environment)
+        router = None
+        if local is not None:
+            stack.enter_context(local)
+            router = await stack.enter_async_context(Router(local.address, local.data_date, covers=local.covers))
         client = await stack.enter_async_context(sources_client(environment, ROOT / "app" / "tests" / "recordings"))
         saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(store)))
         documents = Documents(schemas)
@@ -148,7 +177,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         tiles = basemap(environment)
         packs = Packs(downloads(environment))
         exporter = Exporter(app, services, packs, counts, days, tiles)
-        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs)
+        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs, router)
         api = create(runs, ROOT / "web", tiles)
         working = asyncio.create_task(worker.serve(queue))
         exporting = asyncio.create_task(exporter.serve())

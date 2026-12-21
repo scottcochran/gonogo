@@ -97,6 +97,7 @@ def test_the_line_is_as_long_as_the_router_says(name: str) -> None:
 def test_a_way_through_a_point_is_one_line() -> None:
     route = ask(replaying("through"), LUTSEN, BETWEEN, GRAND_MARAIS)
     assert len(recorded("through")["answer"]["trip"]["legs"]) == 2
+    assert len(route.gaps_m) == 3
     assert all(a != b for a, b in zip(route.line, route.line[1:], strict=False))
 
 
@@ -113,6 +114,16 @@ def test_a_place_far_from_any_road_is_told_by_its_gap() -> None:
     route = ask(replaying("lake"), (-90.3, 47.55), GRAND_MARAIS)
     assert route.gaps_m[0] == pytest.approx(22_000, abs=1_000)
     assert route.gaps_m[1] < 100
+
+
+def test_the_way_in_a_plan_runs_from_place_to_place() -> None:
+    """So the ground between a place and its road is assessed too."""
+    places = ((-90.3, 47.55), GRAND_MARAIS)
+    route = ask(replaying("lake"), *places)
+    line = route.joined(places)["coordinates"]
+    assert (line[0], line[-1]) == (list(places[0]), list(places[1]))
+    assert line[1:-1] == route.geojson()["coordinates"]
+    assert route.joined((route.line[0], route.line[-1])) == route.geojson()
 
 
 # No route, and no answer
@@ -163,6 +174,7 @@ def _changed(change: Callable[[dict[str, Any]], object]) -> dict[str, Any]:
         pytest.param([], id="not an object"),
         pytest.param({}, id="no trip"),
         pytest.param(_changed(lambda trip: trip.update(legs=[])), id="no legs"),
+        pytest.param(_changed(lambda trip: trip["legs"].append(trip["legs"][0])), id="a leg too many"),
         pytest.param(_changed(lambda trip: trip.update(units="miles")), id="miles"),
         pytest.param(_changed(lambda trip: trip.update(status=1)), id="a status that is not found"),
         pytest.param(_changed(lambda trip: trip["summary"].pop("time")), id="no time"),

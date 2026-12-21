@@ -57,6 +57,8 @@ class LocalRouter:
         about = json.loads((folder / "routes.json").read_text(encoding="utf-8"))
         self.state: str = about["state"]
         self.data_date = datetime.date.fromisoformat(about["data_date"])
+        # The state's name, as Geofabrik writes it, for a user to read.
+        self.covers = self.state.replace("-", " ").title()
         self.address = ""
         self._folder = folder
         self._service = service or program()

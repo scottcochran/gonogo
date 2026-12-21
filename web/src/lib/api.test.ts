@@ -30,6 +30,19 @@ describe("api", () => {
     expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
   });
 
+  it("asks for a way with the places in the body, and never in the address", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(200, { found: false, why: "no road joins the places" }, seen));
+    const places: [number, number][] = [
+      [-90.675, 47.647],
+      [-90.334, 47.75],
+    ];
+    expect(await api.way(RUN, "t".repeat(32), places, "drive")).toEqual({ found: false, why: "no road joins the places" });
+    expect(new URL(seen[0]?.url ?? "").pathname + new URL(seen[0]?.url ?? "").search).toBe(`/runs/${RUN}/way`);
+    expect(await seen[0]?.json()).toEqual({ places, mode: "drive" });
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
   it("deletes a run with its token", async () => {
     const seen: Request[] = [];
     const api = new Api("", async (input, init) => {

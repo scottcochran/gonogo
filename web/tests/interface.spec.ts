@@ -107,6 +107,40 @@ async function typeAt(page: Page, key: "start" | "destination" | "end", text: st
   await stop.getByRole("button", { name: /^Use these/ }).click();
 }
 
+// A service with a router, and the way it gives there and back.
+const BEND = [-105.7, 39.5];
+const RETURN = [-105.8, 39.4];
+type Asked = { places: number[][]; mode: string };
+async function withRoads(page: Page, answer?: (asked: Asked) => { status?: number; json: unknown }): Promise<Asked[]> {
+  const asked: Asked[] = [];
+  await page.route(`**/runs/${RUN}/way`, (route) => {
+    const body = route.request().postDataJSON() as Asked;
+    asked.push(body);
+    const back = (body.places[0]?.[0] ?? 0) < -106;
+    const line = [body.places[0], back ? RETURN : BEND, body.places.at(-1)];
+    const way = {
+      found: true,
+      route: { type: "LineString", coordinates: line },
+      distance_m: back ? 166_000 : 164_000,
+      duration_minutes: back ? 132 : 130,
+      gaps_m: back ? [2_400, 12] : [12, 2_400],
+    };
+    return route.fulfill(answer?.(body) ?? { json: way });
+  });
+  await withRun(page);
+  await events(page, [stream(ASKED, WAITING)]);
+  const router = { covers: "Colorado", data_date: "2026-12-20" };
+  await threads(page, [{ run: RUN, state: "waiting", asking: [QUESTION], router }]);
+  await page.goto(`/#/runs/${RUN}`);
+  await expect(page.getByText(/base map is not available/)).toBeVisible();
+  return asked;
+}
+
+async function markBoth(page: Page): Promise<void> {
+  await typeAt(page, "start", "39.7392, -104.9903");
+  await typeAt(page, "destination", "39.2508, -106.2925");
+}
+
 async function ending(
   page: Page,
   ended: Record<string, unknown>,
@@ -279,6 +313,15 @@ const SCREENS: Screen[] = [
     open: async (page) => {
       await page.goto("/#/saved");
       await expect(page.getByText("No briefings are saved on this device.")).toBeVisible();
+    },
+  },
+  {
+    name: "confirm, a way found",
+    open: async (page) => {
+      await withRoads(page);
+      await markBoth(page);
+      await page.getByRole("button", { name: "Find the way there by road" }).click();
+      await expect(page.locator("#found-there")).toContainText("The way back: 166.0 km");
     },
   },
   {
@@ -488,6 +531,82 @@ test("a plan marked by typed coordinates and the map's centre is sent, and the r
     egress: { route: { coordinates: [[-106.2925, 39.2508], [-104.9903, 39.7392], [-104.9903, 39.7392]] } },
     window: { arrive: "2027-08-14T16:00:00Z", depart: "2027-08-16T18:00:00Z", time_zone: "America/Denver" },
   });
+});
+
+test("a way found by road is described, drawn and sent as the plan's route", async ({ page }) => {
+  let sent: unknown;
+  await page.route(`**/threads/${RUN}/resume`, (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 202, json: { run: RUN } });
+  });
+  const asked = await withRoads(page);
+  const find = page.getByRole("button", { name: "Find the way there by road" });
+  await find.click();
+  await expect(page.locator("#found-there")).toContainText("Mark the start and the destination first.");
+  expect(asked).toEqual([]);
+
+  await markBoth(page);
+  await find.click();
+  const found = page.locator("#found-there");
+  await expect(found).toContainText("The way there: 164.0 km (101.9 mi), about 2 h 10 min without traffic.");
+  await expect(found).toContainText("The way back: 166.0 km (103.1 mi), about 2 h 12 min without traffic.");
+  await expect(found).toContainText("The nearest road is 2.4 km (1.5 mi) from the destination.");
+  await expect(found).toContainText("OpenStreetMap contributors, Colorado");
+  // Two places, the way there, and the way back.
+  await expect(page.locator("[data-drawn]")).toHaveAttribute("data-drawn", "4");
+  expect(asked).toEqual([
+    { places: [[-104.9903, 39.7392], [-106.2925, 39.2508]], mode: "drive" },
+    { places: [[-106.2925, 39.2508], [-104.9903, 39.7392]], mode: "drive" },
+  ]);
+
+  await page.getByRole("button", { name: "Confirm the plan" }).click();
+  await expect.poll(() => sent).toMatchObject({
+    answer: {
+      plan: {
+        ingress: { route: { coordinates: [[-104.9903, 39.7392], BEND, [-106.2925, 39.2508]] } },
+        egress: { route: { coordinates: [[-106.2925, 39.2508], RETURN, [-104.9903, 39.7392]] } },
+      },
+    },
+  });
+});
+
+test("a way found is dropped when the way of travelling changes, and can be given up", async ({ page }) => {
+  await withRoads(page);
+  await markBoth(page);
+  const find = page.getByRole("button", { name: "Find the way there by road" });
+  const found = page.locator("#found-there");
+  await find.click();
+  await expect(found).toContainText("164.0 km");
+  await page.getByLabel("How you travel there").selectOption("cycle");
+  await expect(found).not.toContainText("164.0 km");
+  await expect(found).toContainText("drawn in straight lines again");
+  await find.click();
+  await expect(found).toContainText("164.0 km");
+  await expect(found).not.toContainText("drawn in straight lines again");
+  await page.getByRole("button", { name: "Use straight lines instead for the way there" }).click();
+  await expect(found).not.toContainText("164.0 km");
+  await expect(found).toContainText("Until a way is found, straight lines join the places.");
+});
+
+test("no way, and a service that could not look, are said apart", async ({ page }) => {
+  let down = false;
+  await withRoads(page, () =>
+    down ? { status: 503, json: { detail: "" } } : { json: { found: false, why: "no road joins the places" } },
+  );
+  await markBoth(page);
+  const find = page.getByRole("button", { name: "Find the way there by road" });
+  const found = page.locator("#found-there");
+  await find.click();
+  await expect(found).toContainText("No way was found: no road joins the places. The roads cover Colorado.");
+  down = true;
+  await find.click();
+  await expect(found).toContainText("The service could not look for a way.");
+  await expect(found).not.toContainText("No way was found");
+});
+
+test("a service with no router offers no way by road", async ({ page }) => {
+  await asking(page);
+  await expect(page.getByRole("button", { name: /by road/ })).toHaveCount(0);
 });
 
 test("another way back is found from the box, and its place is the next to mark", async ({ page }) => {

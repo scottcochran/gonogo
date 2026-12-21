@@ -85,8 +85,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | --- | --- | --- | --- |
 | 1 | Confirm 0024, with the router measured; ADR 0052, the second way out | Committed, no pull request yet | |
 | 2 | The router on one machine: the script that builds a state, the client, recorded answers for the tests | Committed, no pull request yet | |
-| 3 | A route offered on the Confirm screen, between places the user marked | In progress | |
-| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | Not started | |
+| 3 | A route offered on the Confirm screen, between places the user marked | Committed, no pull request yet | |
+| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | In progress | |
 | 5 | Closures: a way round, and a way out that is lost | Not started | |
 | 6 | Place names: the gazetteer, and a list to pick from | Not started | |
 | 7 | Close the local part: a scenario that reaches `proceed`, and the documents | Not started | |

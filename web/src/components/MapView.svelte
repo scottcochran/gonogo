@@ -132,6 +132,14 @@
     map?.easeTo({ center: at, zoom: Math.max(map.getZoom(), 12), duration: 0 });
   }
 
+  // Shows a whole line.
+  export function frame(line: readonly Position[]): void {
+    const [first] = line;
+    if (first === undefined) return;
+    const box = line.reduce((all, at) => all.extend(at), new maplibregl.LngLatBounds(first, first));
+    map?.fitBounds(box, { padding: 48, maxZoom: 14, duration: 0 });
+  }
+
   function dark(): boolean {
     const chosen = document.documentElement.dataset.theme;
     return chosen === "dark" || (chosen !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);

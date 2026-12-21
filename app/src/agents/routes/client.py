@@ -18,8 +18,9 @@ Three things can come back, and they are kept apart:
 
 **The router moves a place to the nearest road, and does not say so.** Asked
 from the middle of Lake Superior on 2026-12-21, it answered from a street 22
-km away. So each Route gives how far each end is from the place asked about,
-and the caller decides what that means.
+km away. So each Route gives how far the way is from each place asked about,
+and its line in a plan starts and ends at the places themselves (`joined`), so
+the ground between is assessed too.
 
 A question is always sent as a POST. The router writes the first line of each
 request to its log, and that line would otherwise hold the places. No message
@@ -73,23 +74,40 @@ class Route:
     line: tuple[Position, ...]
     distance_m: int
     duration_minutes: int
-    # How far the first and the last place asked about are from the line's
-    # ends, in metres.
-    gaps_m: tuple[int, int]
+    # How far each place asked about is from where the way passes it, in
+    # metres, in the order asked.
+    gaps_m: tuple[int, ...]
     # The day of the map data the router was built from.
     data_date: datetime.date
 
     def geojson(self) -> dict[str, Any]:
         return {"type": "LineString", "coordinates": [list(position) for position in self.line]}
 
+    def joined(self, places: Sequence[Position]) -> dict[str, Any]:
+        """The way as a plan holds it: from the first place to the last, with
+        a straight line from each to the road it is nearest."""
+        line = list(self.line)
+        if line[0] != places[0]:
+            line.insert(0, places[0])
+        if line[-1] != places[-1]:
+            line.append(places[-1])
+        return {"type": "LineString", "coordinates": [list(position) for position in line]}
+
 
 class Router:
     """Asks one router. Use it as `async with Router(...) as router`."""
 
     def __init__(
-        self, address: str, data_date: datetime.date, *, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        address: str,
+        data_date: datetime.date,
+        *,
+        covers: str = "",
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        self._data_date = data_date
+        """`covers` names what the roads cover, for the user to read."""
+        self.data_date = data_date
+        self.covers = covers
         self._http = httpx.AsyncClient(base_url=address, transport=transport, timeout=httpx.Timeout(TIMEOUT_SECONDS))
 
     async def __aenter__(self) -> Self:
@@ -139,12 +157,19 @@ class Router:
         try:
             trip = body["trip"]
             line: list[Position] = []
+            # Where the way passes each place: the start of each leg, and
+            # the end of the last.
+            passed: list[Position] = []
             for leg in trip["legs"]:
                 part = decoded(leg["shape"])
+                passed.append(part[0])
                 # A leg starts where the one before it ended.
                 line.extend(part[1:] if line and part[:1] == line[-1:] else part)
+            passed.append(line[-1])
             length, seconds = float(trip["summary"]["length"]), float(trip["summary"]["time"])
             if trip["status"] != 0 or trip["units"] != "kilometers" or len(line) < 2:
+                raise ValueError
+            if len(passed) != len(places):
                 raise ValueError
             if not (math.isfinite(length) and math.isfinite(seconds) and length >= 0 and seconds >= 0):
                 raise ValueError
@@ -154,8 +179,8 @@ class Router:
             line=tuple(line),
             distance_m=round(length * 1000),
             duration_minutes=math.ceil(seconds / 60),
-            gaps_m=(round(apart_m(places[0], line[0])), round(apart_m(places[-1], line[-1]))),
-            data_date=self._data_date,
+            gaps_m=tuple(round(apart_m(place, at)) for place, at in zip(places, passed, strict=True)),
+            data_date=self.data_date,
         )
 
 

@@ -27,6 +27,7 @@ from agents.graph.services import Documents, Services
 from agents.models.answer import ModelFailure
 from agents.models.fake import FakeModel
 from agents.policy.client import Policy, Unavailable
+from agents.routes.client import Router
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import COMPLETED, FAILED, INTERRUPTED, STARTED, STEP, Events, Unsendable
@@ -34,7 +35,7 @@ from agents.runs.exporter import Exporter
 from agents.runs.packs import Packs
 from agents.runs.readmodel import ReadModel
 from agents.runs.retention import made, sweep
-from agents.runs.serve import ROOT, checkpoints, downloads
+from agents.runs.serve import ROOT, checkpoints, downloads, roads
 from agents.runs.worker import BEGIN, Request, Worker
 from agents.sources.outlines import Outlines
 from agents.sources.registry import Registry
@@ -290,6 +291,88 @@ def test_only_a_waiting_run_is_answered(setting: Setting) -> None:
         return [first.status_code, again.status_code]
 
     assert setting.run(work) == [202, 409]
+
+
+# A way between places
+
+
+LUTSEN, GRAND_MARAIS = [-90.675, 47.647], [-90.334, 47.75]
+ALONG_THE_SHORE = {"places": [LUTSEN, GRAND_MARAIS], "mode": "drive"}
+
+
+def the_router(status: int = 200, answer: Any = None) -> Router:
+    """A router that gives the recorded way, or the answer given."""
+    if answer is None:
+        kept = Path(__file__).parent / "routes" / "drive.json"
+        answer = json.loads(kept.read_text(encoding="utf-8"))["answer"]
+    transport = httpx.MockTransport(lambda _: httpx.Response(status, json=answer))
+    return Router("http://router.test", datetime.date(2026, 12, 20), covers="Minnesota", transport=transport)
+
+
+def test_a_way_is_offered_while_the_run_waits_for_its_plan(setting: Setting) -> None:
+    async def work(app: App) -> tuple[dict[str, Any], dict[str, Any]]:
+        app.runs.router = the_router()
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        asked = (await app.http.get(f"/threads/{thread}", headers=held)).json()
+        return asked, (await app.http.post(f"/runs/{thread}/way", headers=held, json=ALONG_THE_SHORE)).json()
+
+    asked, way = setting.run(work)
+    assert asked["router"] == {"covers": "Minnesota", "data_date": "2026-12-20"}
+    assert (way["found"], way["distance_m"], way["duration_minutes"]) == (True, 28_726, 21)
+    assert len(way["gaps_m"]) == 2
+    line = way["route"]["coordinates"]
+    assert (way["route"]["type"], line[0], line[-1]) == ("LineString", LUTSEN, GRAND_MARAIS)
+
+
+def test_no_way_says_why_and_no_answer_is_not_no_way(setting: Setting) -> None:
+    async def work(app: App) -> list[httpx.Response]:
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        found = []
+        for router in (the_router(400, {"error_code": 171}), the_router(500, {}), None):
+            app.runs.router = router
+            found.append(await app.http.post(f"/runs/{thread}/way", headers=held, json=ALONG_THE_SHORE))
+        assert "router" not in (await app.http.get(f"/threads/{thread}", headers=held)).json()
+        return found
+
+    none, failed, absent = setting.run(work)
+    assert none.json() == {"found": False, "why": "no road the router knows is near one of the places"}
+    assert [each.status_code for each in (none, failed, absent)] == [200, 503, 503]
+
+
+def test_a_way_needs_the_run_s_token_a_waiting_run_and_whole_places(setting: Setting) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> list[int]:
+        app.runs.router = the_router()
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        codes = [(await app.http.post(f"/runs/{thread}/way", json=ALONG_THE_SHORE)).status_code]
+        for wrong in (
+            {"places": [LUTSEN], "mode": "drive"},
+            {"places": [LUTSEN] * 21, "mode": "drive"},
+            {"places": [LUTSEN, [47.75, -190]], "mode": "drive"},
+            {"places": [LUTSEN, GRAND_MARAIS], "mode": "fly"},
+        ):
+            codes.append((await app.http.post(f"/runs/{thread}/way", headers=held, json=wrong)).status_code)
+        await app.http.post(f"/threads/{thread}/resume", headers=held, json={"answer": {"plan": plan}})
+        await app.follow(thread, held)
+        codes.append((await app.http.post(f"/runs/{thread}/way", headers=held, json=ALONG_THE_SHORE)).status_code)
+        return codes
+
+    assert setting.run(work) == [404, 422, 422, 422, 422, 409]
+
+
+def test_roads_are_optional_and_never_kept_in_the_repository(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert roads({}) is None
+    assert "drawn by hand" in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="outside the repository"):
+        roads({"GONOGO_ROUTES": str(ROOT / "routes")})
+    with pytest.raises(SystemExit, match=r"build-routes\.sh"):
+        roads({"GONOGO_ROUTES": str(tmp_path)})
 
 
 def test_a_deleted_run_is_gone_with_its_checkpoints(setting: Setting) -> None:

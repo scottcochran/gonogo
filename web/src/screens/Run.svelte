@@ -17,12 +17,12 @@
   import Keeping from "../components/Keeping.svelte";
   import Progress from "../components/Progress.svelte";
   import Result from "../components/Result.svelte";
-  import { Api, tokenFor, Unreachable, Refused, Unexpected, type Ended } from "../lib/api";
+  import { Api, tokenFor, Unreachable, Refused, Unexpected, type Ended, type Roads, type Way } from "../lib/api";
   import type { Briefing } from "../lib/briefing";
   import { CLOUDS, cloudOf, home, WHERE, type Cloud } from "../lib/clouds";
   import { follow, STEP } from "../lib/events";
-  import type { Plan } from "../generated/plan";
-  import type { Question } from "../lib/plan";
+  import type { Plan, Position } from "../generated/plan";
+  import type { Mode, Question } from "../lib/plan";
   import { href } from "../lib/routes";
   import { Shelf } from "../lib/saved";
   // The map is large, so Confirm and the map load only when a run asks, and
@@ -50,6 +50,8 @@
   let phase: Phase = $state("following");
   let finished: string[] = $state([]);
   let question: Question | undefined = $state();
+  // The roads the service can find a way on, when it has a router.
+  let roads: Roads | undefined = $state();
   let asked = $state(0);
   let ended: Ended | undefined = $state();
   let briefing: Briefing | undefined = $state();
@@ -79,6 +81,7 @@
     const asking = thread.asking?.find(isQuestion);
     if (thread.state === "waiting" && asking !== undefined) {
       question = asking;
+      roads = thread.router;
       asked += 1;
       phase = "asking";
       return true;
@@ -153,6 +156,12 @@
     void go();
   }
 
+  async function find(places: Position[], mode: Mode): Promise<Way> {
+    const token = tokenFor(localStorage, run);
+    if (token === undefined || service === undefined) throw new Unreachable("this device cannot ask for the run");
+    return service.way(run, token, places, mode);
+  }
+
   onMount(() => {
     void go();
     shelf.get(run).then(
@@ -211,7 +220,7 @@
       {#await confirming()}
         <p>Loading the map.</p>
       {:then { default: Confirm }}
-        <Confirm {question} onconfirm={confirm} />
+        <Confirm {question} {roads} onfind={find} onconfirm={confirm} />
       {:catch}
         <p class="error" role="alert">The map could not be loaded. Check your connection and reload the page.</p>
       {/await}

@@ -98,7 +98,7 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 
 ## Asking for a route
 
-Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. Nothing in the graph or the web app asks it yet ([PLAN](../PLAN.md#progress), phase 10).
+Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. The api offers a way while a run waits for its plan, and the user confirms it on the map. Nothing in the graph asks the router yet ([PLAN](../PLAN.md#progress), phase 10).
 
 | Module | Does |
 | --- | --- |
@@ -107,11 +107,11 @@ Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](
 
 **No way is an answer, and no answer is a failure.** `NoRoute` means the router looked and found none. `RouterFailure` means nobody knows. The two are never read as one.
 
-**A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to its end of the line.
+**A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to where the way passes it. In a plan the line runs from place to place, with a straight line to the nearest road at each end, so the ground between is assessed too.
 
 **Nothing is logged.** The router's log is off, and each question is a POST, because its log would hold the first line of a request.
 
-Build the data once, then run with the `router` group:
+The app runs the router itself when `GONOGO_ROUTES` is set ([below](#running-the-app-on-this-machine)). To ask it by hand, build the data once and use the `router` group:
 
 ```bash
 scripts/build-routes.sh minnesota
@@ -283,13 +283,16 @@ It starts the pinned OPA on the built bundle and checks its digest and contract 
 
 The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `scripts/get-basemap.sh`, kept outside the repository. Without it the map draws the plan on a plain background ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
 
+The roads are the folder at `GONOGO_ROUTES`, one state built by `scripts/build-routes.sh`, kept outside the repository. The app then starts the router beside OPA, and needs `uv run --group router`. Without it every way is drawn by hand ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). A folder that is named and cannot be served stops the start.
+
 | Route | Does |
 | --- | --- |
 | `POST /runs` | `{"request": "...", "session": "..."}`. Queues a run and returns `{"run", "token"}`. The token is shown once and kept only as its hash |
 | `GET /runs/{id}` | What the run is doing, from its events: `queued`, `running`, `waiting` or `ended`, and how it ended |
 | `GET /runs/{id}/events` | Its events as server-sent events, until it waits or ends. `Last-Event-ID` resumes after an event |
-| `GET /threads/{id}` | What it is asking, or how it ended and its briefing, from its checkpoints |
+| `GET /threads/{id}` | What it is asking, with what the router's roads cover and their date when there is one, or how it ended and its briefing, from its checkpoints |
 | `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
+| `POST /runs/{id}/way` | `{"places": [[lon, lat], ...], "mode": "drive"}`, 2 to 20 places. A way through them from the router, or why there is none. 409 when the run is not waiting for its plan, 503 when there is no router or it gave no answer |
 | `POST /runs/{id}/pack` | `{"session": "..."}`. Asks for the briefing's download pack, described below. 409 when the run has no briefing |
 | `GET /runs/{id}/pack` | Whether the pack is `none`, `building`, `ready`, `refused` or `failed`. When ready: its size in bytes, its name, whether it has a map, and the sources left out. When refused: policy's reasons and when to try again |
 | `GET /runs/{id}/pack.zip` | The pack, when it is ready. No cache may keep it |

@@ -1,8 +1,8 @@
 // plan.ts: the plan the user confirms (ADR 0017, 0044). The run asks for it
 // at an interrupt, with the draft intake made, the parts it lacks, and what
-// was wrong with the last answer. On one machine there is no router: the
-// user marks each place and the points a route passes through, and a route
-// runs from the start through those points to the destination.
+// was wrong with the last answer. The user marks each place and the points a
+// way passes through. The way between them is the router's when the user
+// asked for it (ADR 0024), and otherwise a straight line from each to the next.
 import type { Leg, Plan, Position } from "../generated/plan";
 import { toLocal, toUtc } from "./time";
 
@@ -53,16 +53,28 @@ export interface Mark {
   at?: Position;
 }
 
+// A way the router found, and what it was asked. It counts only while the
+// form still asks the same: a place moved since then has no way found.
+export interface Found {
+  asked: string;
+  line: Position[];
+  distance_m: number;
+  duration_minutes: number;
+  gaps_m: number[];
+}
+
 export interface Form {
   profile?: Profile;
   destination: Mark;
   start: Mark;
   modeThere: Mode;
   pointsThere: Position[];
+  foundThere?: Found | undefined;
   sameWayBack: boolean;
   end: Mark;
   modeBack: Mode;
   pointsBack: Position[];
+  foundBack?: Found | undefined;
   arrive: string;
   depart: string;
   zone: string;
@@ -117,6 +129,55 @@ export function fromDraft(draft: Partial<Plan>, zone: string): Form {
   return form;
 }
 
+export type Direction = "there" | "back";
+
+// The places a way runs through, in order, as far as they are marked.
+export function stops(form: Form, leg: Direction): Position[] {
+  const known = (all: (Position | undefined)[]): Position[] => all.filter((each) => each !== undefined);
+  const there = [form.start.at, ...form.pointsThere, form.destination.at];
+  if (leg === "there") return known(there);
+  return known(form.sameWayBack ? there.reverse() : [form.destination.at, ...form.pointsBack, form.end.at]);
+}
+
+export function modeOf(form: Form, leg: Direction): Mode {
+  return leg === "there" || form.sameWayBack ? form.modeThere : form.modeBack;
+}
+
+// What the router would be asked now, to compare with what it was asked.
+export function asked(form: Form, leg: Direction): string {
+  return JSON.stringify([modeOf(form, leg), stops(form, leg)]);
+}
+
+// The way found for the leg, while it still answers what the form asks.
+export function found(form: Form, leg: Direction): Found | undefined {
+  const way = leg === "there" ? form.foundThere : form.foundBack;
+  return way !== undefined && way.asked === asked(form, leg) ? way : undefined;
+}
+
+// The line of a leg. A way back the same way with none of its own is the way
+// there, reversed.
+export function lineOf(form: Form, leg: Direction): Position[] {
+  const way = found(form, leg);
+  if (way !== undefined) return way.line;
+  if (leg === "back" && form.sameWayBack) return [...lineOf(form, "there")].reverse();
+  return stops(form, leg);
+}
+
+// A place this far from the way is told to the user, in metres. Nearer is a
+// car park or a wide road.
+const FAR_M = 200;
+
+// Which places the way passes far from, in words.
+export function gaps(way: Found, ends: readonly [string, string], said: (metres: number) => string): string[] {
+  const last = way.gaps_m.length - 1;
+  return way.gaps_m.flatMap((metres, index) => {
+    if (metres <= FAR_M) return [];
+    if (index === 0) return [`The nearest road is ${said(metres)} from ${ends[0]}. A straight line joins them.`];
+    if (index === last) return [`The nearest road is ${said(metres)} from ${ends[1]}. A straight line joins them.`];
+    return [`The way passes ${said(metres)} from point ${index}.`];
+  });
+}
+
 function place(each: Mark, at: Position): Plan["destination"][number] {
   const name = each.name.trim();
   return name === "" ? { geometry: { type: "Point", coordinates: at } } : { name, geometry: { type: "Point", coordinates: at } };
@@ -148,12 +209,8 @@ export function toPlan(form: Form): { plan: Plan } | { problems: string[] } {
   ) {
     return { problems };
   }
-  const there = [form.start.at, ...form.pointsThere, form.destination.at];
-  const back = form.sameWayBack
-    ? [...there].reverse()
-    : [form.destination.at, ...form.pointsBack, end.at];
-  const [a, b, ...rest] = there;
-  const [c, d, ...others] = back;
+  const [a, b, ...rest] = lineOf(form, "there");
+  const [c, d, ...others] = lineOf(form, "back");
   if (a === undefined || b === undefined || c === undefined || d === undefined) return { problems: ["Mark the route."] };
   return {
     plan: {
