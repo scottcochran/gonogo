@@ -10,10 +10,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "build", "contract", "labels", "lead_time", "limits", "numbers", "profiles", "prompts", "registry", "scales",
+        "baselines", "build", "contract", "labels", "lead_time", "limits", "numbers", "profiles", "prompts", "registry", "scales",
         "text", "vocabulary"
       ],
       "properties": {
+        "baselines": { "$ref": "#/$defs/baselines" },
         "build": {
           "description": "Written by scripts/build-policy.sh. The policy digest names the bundle on every decision and briefing.",
           "type": "object",
@@ -374,6 +375,68 @@
     }
   },
   "$defs": {
+    "baselines": {
+      "description": "How the record of past years is counted, by category of event (ADR 0025).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Fire", "Geo", "Met"],
+      "properties": {
+        "Fire": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["years", "widen_weeks", "min_acres", "bands"],
+          "properties": {
+            "years": { "$ref": "#/$defs/past_years" },
+            "widen_weeks": { "$ref": "#/$defs/widen_weeks" },
+            "min_acres": { "description": "The smallest fire that counts.", "type": "integer", "minimum": 1 },
+            "bands": { "$ref": "#/$defs/baseline_bands" }
+          }
+        },
+        "Geo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["years", "widen_weeks", "min_magnitude", "bands"],
+          "properties": {
+            "years": { "$ref": "#/$defs/past_years" },
+            "widen_weeks": { "$ref": "#/$defs/widen_weeks" },
+            "min_magnitude": { "description": "The smallest earthquake that counts.", "type": "number", "minimum": 1, "maximum": 10 },
+            "bands": { "$ref": "#/$defs/baseline_bands" }
+          }
+        },
+        "Met": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["years", "widen_weeks", "bands"],
+          "properties": {
+            "years": { "$ref": "#/$defs/past_years" },
+            "widen_weeks": { "$ref": "#/$defs/widen_weeks" },
+            "bands": { "$ref": "#/$defs/baseline_bands" }
+          }
+        }
+      }
+    },
+    "past_years": { "description": "How many past years to ask about.", "type": "integer", "minimum": 1, "maximum": 100 },
+    "widen_weeks": {
+      "description": "Weeks added to each side of the plan's dates. 26 is the whole year.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 26
+    },
+    "baseline_bands": {
+      "description": "What a count of years means, the most years first. The first band the count reaches applies.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["min_years", "severity", "certainty"],
+        "properties": {
+          "min_years": { "type": "integer", "minimum": 1 },
+          "severity": { "enum": ["Minor", "Moderate"] },
+          "certainty": { "enum": ["Unlikely", "Possible"] }
+        }
+      }
+    },
     "hours": {
       "description": "A whole number of hours, at least one.",
       "type": "integer",

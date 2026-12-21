@@ -1,5 +1,6 @@
 package gonogo.sources.plan_test
 
+import data.gonogo.baselines_test
 import data.gonogo.profiles_test
 import data.gonogo.sources.plan
 
@@ -32,6 +33,7 @@ no_plan := {
 	"lead_times": [],
 	"ask": [],
 	"link_only": [],
+	"baselines": {},
 }
 
 # ---- Golden cases ----------------------------------------------------------------
@@ -117,6 +119,24 @@ test_each_domain_is_asked_by_its_own_lead_time if {
 		{"source": "us-nws-forecast", "domain": "weather", "requirement": "required", "max_age_hours": 6},
 		{"source": "us-nhc-outlooks", "domain": "weather", "requirement": "expected", "max_age_hours": 6},
 	]
+}
+
+# ---- The numbers for the record of past years (ADR 0025) ----------------------------
+
+# The same table for every profile and lead time, as it is typed out in
+# baselines_test.rego.
+test_the_plan_carries_the_baseline_numbers[note] if {
+	some [profile, band] in grid
+	note := sprintf("%s/%s", [profile, band])
+	decision := plan.decision with input as asked(profile, starts[band])
+	decision.baselines == {category: row |
+		some category, expected in baselines_test.expected_baselines
+		row := object.union(expected.numbers, {"bands": [line |
+			some band_row in expected.bands
+			line := {"min_years": band_row[0], "severity": band_row[1], "certainty": band_row[2]}
+		]})
+	}
+	count(decision.baselines) == 3
 }
 
 # ---- Link-only sources -------------------------------------------------------------

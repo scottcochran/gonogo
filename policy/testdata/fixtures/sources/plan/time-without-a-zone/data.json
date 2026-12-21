@@ -15,6 +15,7 @@
     ],
     "lead_times": [],
     "ask": [],
-    "link_only": []
+    "link_only": [],
+    "baselines": {}
   }
 }

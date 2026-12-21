@@ -13,13 +13,14 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 5. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)) |
+| The contract version | Built, at 5. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)), and to 6 on 2026-12-21, when the source plan's answer gained the baseline numbers |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
 | The emergency plan check, with its schemas and golden cases | Built |
 | The emergency tables for the five profiles, the emergency numbers, and the first fixed sentences | Built. The values and the wording are provisional |
 | Source requirements for the five profiles, the lead-time horizons, and the registry of sources, written from [`sources/`](../sources/README.md) by a script | Built. The values are provisional. Every source that is asked has its licence read; the readings are the project owner's to confirm |
+| The numbers the record of past years is counted with, by category of event ([0025](adr/0025-seasonal-and-historical-baselines.md)) | Built. The values are provisional. The code that counts is not written yet |
 | The verdict, with its schemas and golden cases | Built |
 | Thresholds for the three civilian profiles, what always blocks them, and how long a verdict holds | Built. The values are provisional. The two responder profiles are held, with no limits yet |
 | Admission, at its four stages, with its schemas and golden cases | Built |
@@ -80,7 +81,7 @@ The app asks policy at seven fixed points in a run ([0026](adr/0026-policy-engin
 | --- | --- | --- | --- |
 | Admission | `gonogo.admission` | Whether a request is taken: quotas, size, scope, the emergency check. Asked three times, as the request, the plan and the envelope become known, and once for each download pack | Refuse, with the emergency guidance |
 | Prompt | `gonogo.prompt` | The prompt text for a model role and, once the plan has one, a profile | No prompt. The step fails |
-| Source plan | `gonogo.sources.plan` | Which sources to ask, and how each is required | No plan. The run fails |
+| Source plan | `gonogo.sources.plan` | Which sources to ask, how each is required, and the numbers the past is counted with | No plan. The run fails |
 | Sufficiency | `gonogo.sources.sufficiency` | The status of each source, and whether each domain has enough | Not sufficient |
 | Emergency plan | `gonogo.emergency` | What the emergency plan must contain, and whether it does | Not complete |
 | Verdict | `gonogo.verdict` | The class, what blocks, what is short, the conditions, when the verdict expires, and the fixed words that state it | `insufficient-information` |
@@ -206,6 +207,23 @@ Two decision points share one table ([0029](adr/0029-source-requirements-policy.
 **Lead time is per domain.** Each domain has a horizon in hours. A plan that starts at or inside it is `near` for that domain; beyond it, `far`. A plan five days ahead is near for weather and far for hazards and roads.
 
 **The source plan** returns every source of every current row, in the table's order, with how it is required and how old its result may be. It also lists the link-only sources, which are shown to the user and never asked.
+
+**The source plan also returns the baseline numbers** ([0025](adr/0025-seasonal-and-historical-baselines.md)), the same for every profile. The app counts the years in which something happened there at that time of year, and this table says how, and what a count means. The values are first ones.
+
+| Category | Past years | Added to each side of the dates | Smallest event | Source of the events |
+| --- | --- | --- | --- | --- |
+| `Fire` | 20 | 4 weeks | 300 acres | Fire perimeters, and disasters declared for a fire |
+| `Geo` | 50 | 26 weeks, so the whole year: earthquakes have no season | Magnitude 5 | The earthquake catalogue |
+| `Met` | 20 | 4 weeks | None: a declaration has no size | Disasters declared for a storm or a flood |
+
+| Years with an event | Severity | Certainty |
+| --- | --- | --- |
+| Half of them or more | `Moderate` | `Possible` |
+| One in five or more | `Minor` | `Possible` |
+| Any | `Minor` | `Unlikely` |
+| None | No finding | |
+
+No band goes higher, so a record of past years never reads as a warning. A category with no row is not counted: a pandemic is declared everywhere at once.
 
 **The sufficiency check** is sent facts about each source and names its status from them.
 
