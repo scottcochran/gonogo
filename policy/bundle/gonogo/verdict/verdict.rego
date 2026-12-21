@@ -5,6 +5,7 @@
 package gonogo.verdict
 
 import data.gonogo.emergency
+import data.gonogo.lead_time
 import data.gonogo.lib.levels
 import data.gonogo.lib.units
 import data.gonogo.profiles
@@ -75,7 +76,20 @@ result(class, rules) := {
 	# word from the text table (ADR 0020). They come with the class, in one
 	# answer, so what a briefing says can never differ from what was decided.
 	"sentence": text.verdicts[class],
-	"notices": [notice | some notice in text.notices],
+	"notices": [notice |
+		some part in [far_ahead_notices, text.notices]
+		some notice in part
+	],
+}
+
+# A plan that starts beyond the time to check again carries one more notice,
+# before the others, whatever the class (ADR 0055). A start that does not
+# parse adds none: the sufficiency check has then judged nothing.
+far_ahead_notices := [notice | far_ahead; some notice in text.far_ahead]
+
+far_ahead if {
+	lead_ns := time.parse_rfc3339_ns(input.envelope.window.start) - now_ns
+	lead_ns > lead_time.check_again_hours * units.hour_ns
 }
 
 # The input can be judged: the profile's table says whether it has limits

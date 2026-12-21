@@ -28,7 +28,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | The prompt for each model role, with its schemas and golden cases | Built |
 | The prompts table: one shared part, one part for each role, and additions by profile | Built. The wording is a first draft. Only the selection and the joining are tested here; the wording is judged by the model suite, against a real model ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)) |
 | Release, with its schemas and golden cases | Built |
-| The sentence for each class of verdict, the standing notices, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
+| The sentence for each class of verdict, the standing notices, the notice for a plan more than two weeks away, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
 | The app code that asks it, the decision log's mask and the read-only interface | Built, in phase 9 ([app](../app/README.md#asking-policy), `policy/system`) |
 | The OPA sidecar in the pod | To come, in phase 4 |
 
@@ -307,6 +307,8 @@ A condition names the first reason that applies, in the order above. A finding t
 **The verdict says when it expires** ([0020](adr/0020-briefing-contract.md)). `valid_until` is the earliest of three times: the first expiry among the current findings, the time each source relied on stops being fresh (when it was fetched, plus its strictest maximum age), and the time of the decision plus the profile's cap. With the provisional registry a plan that starts soon relies on feeds that are good for one hour, so its verdict holds for an hour at most.
 
 **The verdict carries its own words** ([0020](adr/0020-briefing-contract.md)). Every verdict but the default returns the fixed sentence for its class and the standing notices, word for word from the text table. They come in the same answer as the class, so what a briefing says can never differ from what was decided. The positive sentence says that no registered source reported a reason not to go, and that this is not a statement that the plan is safe ([0016](adr/0016-the-application-plan-risk-briefings.md)). The verdict the app sets when policy fails has its words in the web app, because the bundle may be what failed.
+
+**A plan more than two weeks away says so first** ([0055](adr/0055-a-plan-far-ahead-says-to-check-again.md)). Its forecast does not exist yet, and policy does not require one. So whatever the class, one more notice comes before the standing ones: ask for a new briefing within two weeks of leaving. The time is `lead_time.check_again_hours`.
 
 **Adding a finding never helps.** Each finding is placed on its own, and none cancels another. A finding added to a plan can only add to the lists, bring the expiry forward, and leave the class where it was or move it towards `do-not-proceed` ([0029](adr/0029-source-requirements-policy.md)).
 

@@ -14,3 +14,8 @@ horizon_hours:
   "health": 336
   "security": 336
   "seasonal-and-historical": 168
+
+# Beyond this many hours to the start of the window, the verdict carries the
+# notice in text.far_ahead: check again nearer the date (ADR 0055). The
+# sentence says two weeks in words, so the two change together.
+check_again_hours: 336

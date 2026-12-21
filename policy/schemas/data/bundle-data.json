@@ -34,11 +34,12 @@
           }
         },
         "lead_time": {
-          "description": "For each domain, how many hours ahead a plan may start and still be near (ADR 0029).",
+          "description": "For each domain, how many hours ahead a plan may start and still be near (ADR 0029), and beyond how many a briefing says to check again (ADR 0055).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["horizon_hours"],
+          "required": ["check_again_hours", "horizon_hours"],
           "properties": {
+            "check_again_hours": { "$ref": "#/$defs/hours" },
             "horizon_hours": {
               "type": "object",
               "additionalProperties": false,
@@ -265,8 +266,9 @@
           "description": "The fixed sentences a briefing and a refusal carry (ADR 0020, 0031, 0034).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["emergency", "notices", "refusals", "release", "verdicts"],
+          "required": ["emergency", "far_ahead", "notices", "refusals", "release", "verdicts"],
           "properties": {
+            "far_ahead": { "$ref": "#/$defs/sentences" },
             "verdicts": {
               "description": "The sentence that states each class of verdict (ADR 0020).",
               "type": "object",

@@ -41,7 +41,7 @@ export type Briefing = {
   emergency_plan?: EmergencyPlan;
 };
 /**
- * The standing notices, in the order they are shown: fixed sentences, word for word from the policy bundle's text table (ADR 0020). The verdict decision returns them with every verdict it reaches. The release decision adds one when the briefing is shown without its summary (ADR 0028). An emergency or a not-assessed briefing has none: its fixed text is in the web app, because the bundle may be what failed.
+ * The standing notices, in the order they are shown: fixed sentences, word for word from the policy bundle's text table (ADR 0020). The verdict decision returns them with every verdict it reaches, and puts one before them when the plan is more than two weeks away (ADR 0055). The release decision adds one when the briefing is shown without its summary (ADR 0028). An emergency or a not-assessed briefing has none: its fixed text is in the web app, because the bundle may be what failed.
  *
  * @minItems 1
  *

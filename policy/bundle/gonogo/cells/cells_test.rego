@@ -397,5 +397,5 @@ test_every_refusal_has_a_sentence_and_the_reverse if {
 }
 
 test_the_text_table_has_exactly_these_parts if {
-	object.keys(text) == {"emergency", "refusals", "verdicts", "notices", "release"}
+	object.keys(text) == {"emergency", "refusals", "verdicts", "far_ahead", "notices", "release"}
 }

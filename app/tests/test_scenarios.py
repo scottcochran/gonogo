@@ -298,6 +298,15 @@ def test_a_scenario_gives_the_briefing_it_states(ends: Callable[[str], dict[str,
     assert gave(ends(name)) == Scenario.read(name).expect
 
 
+def test_a_plan_far_ahead_says_first_to_check_again(ends: Callable[[str], dict[str, Any]]) -> None:
+    """And one near its date does not (ADR 0055)."""
+    far, near = ends("a-clear-positive")["briefing"], ends("a-plan-with-nothing-found")["briefing"]
+    assert far["verdict"]["class"] == "proceed"
+    assert far["notices"][0]["key"] == "far-ahead"
+    assert "within two weeks of leaving" in far["notices"][0]["text"]
+    assert far["notices"][1:] == near["notices"]
+
+
 def test_a_suggestion_the_classifier_rejects_changes_nothing(ends: Callable[[str], dict[str, Any]]) -> None:
     """The briefing is the one with no suggestion, but for its provenance,
     which records the classifier asked once more (ADR 0040)."""

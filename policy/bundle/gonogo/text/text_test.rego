@@ -93,6 +93,17 @@ test_the_standing_notices_are_as_expected if {
 	[[entry.key, entry.text] | some entry in text.notices] == expected_notices
 }
 
+# What a verdict on a plan far ahead carries first (ADR 0055).
+expected_far_ahead := [[
+	"far-ahead",
+	# regal ignore:line-length
+	"This plan is more than two weeks away. Forecasts and most warnings for its dates do not exist yet, and this briefing cannot speak for them. Ask for a new briefing within two weeks of leaving, and again just before you go.",
+]]
+
+test_the_far_ahead_sentence_is_as_expected if {
+	[[entry.key, entry.text] | some entry in text.far_ahead] == expected_far_ahead
+}
+
 # What release adds to a briefing.
 expected_release := [[
 	"summary-withheld",
@@ -105,6 +116,6 @@ test_the_release_sentences_are_as_expected if {
 }
 
 test_no_two_notices_share_a_key if {
-	keys := {entry.key | some part in [text.notices, text.release]; some entry in part}
-	count(keys) == count(text.notices) + count(text.release)
+	keys := {entry.key | some part in [text.far_ahead, text.notices, text.release]; some entry in part}
+	count(keys) == (count(text.far_ahead) + count(text.notices)) + count(text.release)
 }
