@@ -103,6 +103,10 @@
           "rule": "verdict.condition.below-severity"
         }
       ]
+    },
+    "help": {
+      "lists": {},
+      "nearest": []
     }
   }
 }

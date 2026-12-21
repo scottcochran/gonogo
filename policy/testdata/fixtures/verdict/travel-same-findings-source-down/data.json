@@ -161,7 +161,7 @@
       {
         "kind": "hospital",
         "distance_m": 12000,
-        "source": "us-cms-hospitals",
+        "source": "us-usgs-structures",
         "fetched": "2026-06-20T00:00:00Z"
       }
     ],

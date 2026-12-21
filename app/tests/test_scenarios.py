@@ -186,6 +186,12 @@ def gave(end: Mapping[str, Any]) -> dict[str, Any]:
     }
     if verdict is not None:
         shown["verdict"] = {key: value for key, value in verdict.items() if key not in ("sentence", "valid_until")}
+    plan = briefing.get("emergency_plan")
+    if plan is not None:
+        shown["help"] = {
+            "lists": {line["id"]: "answered" if line["reached"] else "unreachable" for line in plan["lists"]},
+            "nearest": [f"{one['kind']}: {one['name']}, {one['distance_m']} m" for one in plan["facilities"]],
+        }
     if "summary" not in briefing and briefing["outcome"]["kind"] == "assessed":
         shown["summary"] = "withheld"
     return shown

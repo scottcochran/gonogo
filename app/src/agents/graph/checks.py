@@ -11,7 +11,8 @@ are vocabulary.briefing_checks and vocabulary.summary_checks.
 | emergency-plan        | The briefing has its emergency plan                      |
 | triggers              | Every condition has a turn-back trigger                  |
 | links                 | Every link outside the summary is to a registered        |
-|                       | source's host                                            |
+|                       | source's host: the findings', the ledger's and the       |
+|                       | facility lists'                                          |
 | summary: complete     | The model gave a whole summary                           |
 | summary: verdict      | It states the class and conditions policy set, no others |
 | summary: cited        | Every sentence that is not marked background cites a     |
@@ -75,6 +76,7 @@ def briefing_checks(briefing: Mapping[str, Any], verdict: Mapping[str, Any], hos
     plan = briefing.get("emergency_plan")
     triggered = {trigger["finding"] for trigger in plan["triggers"]} if plan else set()
     links = [found["link"] for found in briefing["findings"]] + [source["link"] for source in briefing["sources"]]
+    links += [listed["link"] for listed in (plan or {}).get("lists", [])]
     return {
         "notices": briefing.get("verdict", {}).get("sentence") == verdict.get("sentence")
         and all(notice in notices for notice in verdict.get("notices", [])),

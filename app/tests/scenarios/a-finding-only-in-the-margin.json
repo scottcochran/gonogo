@@ -102,6 +102,13 @@
           "rule": "verdict.condition.in-margin"
         }
       ]
+    },
+    "help": {
+      "lists": {
+        "us-fema-open-shelters": "unreachable",
+        "us-usgs-structures": "unreachable"
+      },
+      "nearest": []
     }
   }
 }

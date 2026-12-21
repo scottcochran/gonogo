@@ -24,6 +24,7 @@ from agents.models.fake import FakeModel
 from agents.models.roles import Shapes
 from agents.policy.client import Policy
 from agents.sources.answer import Answer, not_reached
+from agents.sources.facilities import Listed, not_listed
 from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.registry import Registry, Source
@@ -51,13 +52,28 @@ class Clock:
 
 
 class FakeAsker:
-    """Answers each source with the answer given for it. A source with none
-    is not reached; a source listed in `hang` never answers."""
+    """Answers each source with the answer given for it, and each facility
+    source with the list given for it. A source with none is not reached; a
+    source listed in `hang` never answers."""
 
-    def __init__(self, answers: Mapping[str, Answer] | None = None, hang: Sequence[str] = ()) -> None:
+    def __init__(
+        self,
+        answers: Mapping[str, Answer] | None = None,
+        hang: Sequence[str] = (),
+        lists: Mapping[str, Listed] | None = None,
+    ) -> None:
         self._answers = dict(answers or {})
         self._hang = set(hang)
+        self._lists = dict(lists or {})
         self.asked: list[str] = []
+        # Each facility source asked, with the areas it was asked about.
+        self.listed: dict[str, Mapping[str, Mapping[str, Any]]] = {}
+
+    async def places(self, source: Source, areas: Mapping[str, Mapping[str, Any]]) -> Listed:
+        self.listed[source.id] = areas
+        if source.id in self._hang:
+            await asyncio.Event().wait()
+        return self._lists.get(source.id) or not_listed(source.id, "no list was given for it")
 
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer:
         self.asked.append(source.id)

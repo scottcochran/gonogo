@@ -97,12 +97,18 @@ def routes(
 
 
 def emergency_plan(
-    decision: Mapping[str, Any], triggers: Sequence[Mapping[str, str]], check_ins: Sequence[str]
+    decision: Mapping[str, Any],
+    triggers: Sequence[Mapping[str, str]],
+    check_ins: Sequence[str],
+    facilities: Sequence[Mapping[str, Any]],
+    lists: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """The emergency plan. No facility source is read yet, so there are no
-    facilities, and policy names that as a shortfall (ADR 0044)."""
+    """The emergency plan: the nearest places the facility sources listed,
+    and each list that was asked (ADR 0050). A kind that policy requires and
+    no list gave is a shortfall on the verdict."""
     return {
-        "facilities": [],
+        "facilities": [dict(place) for place in facilities],
+        "lists": [dict(line) for line in lists],
         "numbers": list(decision.get("numbers", [])),
         "instructions": list(decision.get("instructions", [])),
         "triggers": list(triggers),

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema/source.schema.json
 # Shelters that are open now, from the Federal Emergency Management Agency.
-# A facility source, for the emergency plan.
+# A facility source, for the emergency plan (ADR 0050).
 id: us-fema-open-shelters
 name: Open shelters
 link: https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer
@@ -14,10 +14,11 @@ coverage:
   countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 6
 link_only: false
-# In doubt. The service states no terms of its own, and its records come
-# from the American Red Cross. This reading is of the Agency's website terms.
-# It is settled when the facility sources are built, or the source becomes
-# link-only.
+# The service states no terms of its own, and its records come from the
+# American Red Cross. This reading is of the Agency's website terms. So a
+# shelter is stored and shown in a briefing, and is not passed on: it is left
+# out of a download pack, and no recording is kept in the repository
+# (ADR 0050).
 licence:
   terms: https://www.fema.gov/about/website-information
   read: "2026-12-10"
@@ -30,5 +31,25 @@ access:
     - https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0
   hosts: [gis.fema.gov]
   area: box
+  # No shelter was open on 2026-12-20, so nobody here has seen a record. The
+  # fields are the ones the service describes.
+  query:
+    fixed:
+      where: 1=1
+      outFields: shelter_name,shelter_status
+      orderByFields: objectid
+    page:
+      size: 2000
 limits:
   stated: false
+# OPEN is taken to be the word for an open shelter. A record with any other
+# word fails the answer, so the first one that differs is seen.
+listing:
+  name:
+    field: shelter_name
+  layers:
+    - address: https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0
+      kind: shelter
+  open:
+    field: shelter_status
+    values: [OPEN]

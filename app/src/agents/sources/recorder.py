@@ -30,6 +30,12 @@ would send, and keeps each response the answer took: one, or as many as the
 source needs. One is kept under the name given, and several under the name
 and a number, in the order they arrived. An answer the adapter cannot read
 is not kept.
+
+A facility source lists places, and is asked about everywhere within some
+distance of a point, a distance for each kind (ADR 0050):
+
+  uv run python -m agents.sources.recorder us-usgs-structures leadville \\
+      --near -106.3907,39.1528 --km hospital=100,station=50
 """
 
 import argparse
@@ -45,10 +51,13 @@ from typing import Any, Self
 
 import httpx
 
+from agents.envelope import within
+from agents.sources import facilities
 from agents.sources.adapters.choose import adapter_for
 from agents.sources.answer import Answer
 from agents.sources.client import Client, Response
 from agents.sources.clock import stamp
+from agents.sources.facilities import Listed
 from agents.sources.fetch import Fetcher
 from agents.sources.outlines import Outlines, load_outlines
 from agents.sources.question import Window
@@ -163,8 +172,27 @@ async def record_answer(
     answer = await adapter_for(source, fetcher, outlines).ask(source, envelope, window)
     if not answer.reached:
         raise NotReached(f"{source.id}: {answer.problem}")
+    return answer, _kept(source, name, client)
+
+
+async def record_places(
+    source: Source, name: str, client: NotingClient, areas: Mapping[str, Mapping[str, Any]]
+) -> tuple[Listed, tuple[Recording, ...]]:
+    """Ask a facility source for the places of each kind in that kind's
+    area, and return its list and every response it took. Refuses and
+    raises as record_answer does."""
+    _may_be_recorded(source)
+    fetcher = Fetcher(client, MemoryCache(), MemoryEvidence("s3://not-kept"))
+    listed = await facilities.ask(fetcher, source, areas)
+    if not listed.reached:
+        raise NotReached(f"{source.id}: {listed.problem}")
+    return listed, _kept(source, name, client)
+
+
+def _kept(source: Source, name: str, client: NotingClient) -> tuple[Recording, ...]:
+    """Every response an answer took, in the order they arrived."""
     several = len(client.noted) > 1
-    return answer, tuple(
+    return tuple(
         Recording(
             source=source.id,
             name=f"{name}-{number}" if several else name,
@@ -209,19 +237,40 @@ def _envelope(box: str) -> dict[str, object]:
     return {"type": "Polygon", "coordinates": [ring]}
 
 
+def _areas(near: str, km: str) -> dict[str, dict[str, Any]]:
+    """Everywhere within each kind's distance of a point."""
+    longitude, latitude = (float(part) for part in near.split(","))
+    plan = {"destination": [{"geometry": {"type": "Point", "coordinates": [longitude, latitude]}}]}
+    reach = dict(part.split("=") for part in km.split(","))
+    return {kind: within(plan, float(distance) * 1000.0) for kind, distance in reach.items()}
+
+
 async def _main(arguments: argparse.Namespace) -> None:
     registry = load_registry(arguments.sources, arguments.schema)
     source = registry[arguments.source]
+    if source.listing is not None:
+        if not (arguments.near and arguments.km):
+            raise SystemExit(f"{source.id} lists facilities: give --near and --km")
+        async with NotingClient.from_environment() as client:
+            listed, kept = await record_places(source, arguments.name, client, _areas(arguments.near, arguments.km))
+        _write(arguments.out, source, kept)
+        sys.stdout.write(f"{len(listed.places)} places\n")
+        return
+    if not (arguments.box and arguments.start and arguments.end):
+        raise SystemExit(f"{source.id} reports hazards: give --box, --start and --end")
     window = Window(start=_time(arguments.start), end=_time(arguments.end))
     shapes = arguments.sources / "shapes"
     outlines = load_outlines(sorted(shapes.glob("*.geojson")), {"gov-uk-names": shapes / "gov-uk-names.yaml"})
     async with NotingClient.from_environment() as client:
         answer, kept = await record_answer(source, arguments.name, client, _envelope(arguments.box), window, outlines)
-    for recording in kept:
-        write(arguments.out, recording)
-        where = arguments.out / source.id / recording.name
-        sys.stdout.write(f"recorded {len(recording.body)} bytes as {where}.body\n")
+    _write(arguments.out, source, kept)
     sys.stdout.write("the source reported nothing\n" if answer.nothing else f"{len(answer.findings)} findings\n")
+
+
+def _write(out: Path, source: Source, kept: Iterable[Recording]) -> None:
+    for recording in kept:
+        write(out, recording)
+        sys.stdout.write(f"recorded {len(recording.body)} bytes as {out / source.id / recording.name}.body\n")
 
 
 def main() -> None:
@@ -229,9 +278,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Record one response of a source, for the tests.")
     parser.add_argument("source", help="the source's id in the registry")
     parser.add_argument("name", help="a name for the case, such as quakes")
-    parser.add_argument("--box", required=True, help="west,south,east,north in degrees")
-    parser.add_argument("--start", required=True, help="the start of the time asked about, as 2026-12-01T00:00:00Z")
-    parser.add_argument("--end", required=True, help="its end, in the same form")
+    parser.add_argument("--box", help="west,south,east,north in degrees")
+    parser.add_argument("--start", help="the start of the time asked about, as 2026-12-01T00:00:00Z")
+    parser.add_argument("--end", help="its end, in the same form")
+    parser.add_argument("--near", help="for a facility source: longitude,latitude in degrees")
+    parser.add_argument("--km", help="for a facility source: how far to look for each kind, as hospital=100,station=50")
     parser.add_argument("--sources", type=Path, default=root / "sources")
     parser.add_argument("--schema", type=Path, default=root / "schema" / "source.schema.json")
     parser.add_argument("--out", type=Path, default=root / "app" / "tests" / "recordings")

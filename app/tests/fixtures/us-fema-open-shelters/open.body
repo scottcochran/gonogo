@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-106.2931,39.2467]},"properties":{"shelter_name":"Invented Middle School Gymnasium","shelter_status":"OPEN"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-106.1306,38.8417]},"properties":{"shelter_name":"Invented County Fairgrounds Hall","shelter_status":"OPEN"}}]}

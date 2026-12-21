@@ -9,7 +9,9 @@ next. The order is fixed here, in code:
   admit_plan      admission at the plan: the profile's margins and limits
   envelope        the envelope, and admission at its size
   source_plan     policy lists the sources; the specialists fan out
-  specialist      one per domain, in parallel, each asking its sources
+  specialist      one per domain, in parallel, each asking its sources,
+                  and one more for the lists of hospitals, shelters and
+                  stations
   sufficiency     policy judges what came back
   emergency       code's facts, policy's check of the emergency plan
   verdict         policy's verdict, and a turn-back trigger per condition
@@ -36,7 +38,7 @@ from langgraph.types import Command, Send, interrupt
 
 from agents.envelope import Envelope, EnvelopeError, Margins, build
 from agents.graph import briefing as package
-from agents.graph import checks, facts, phrases
+from agents.graph import checks, facts, nearest, phrases
 from agents.graph import plan as plans
 from agents.graph.services import Services
 from agents.graph.state import State
@@ -47,6 +49,7 @@ from agents.policy.client import Decision, PolicyFailure, Unavailable
 from agents.sources.answer import Answer as SourceAnswer
 from agents.sources.answer import not_reached
 from agents.sources.clock import stamp
+from agents.sources.facilities import Listed, not_listed
 from agents.sources.question import Window
 
 # The labels each decision point acts on (policy/bundle/gonogo/labels). The
@@ -177,8 +180,9 @@ async def envelope(state: State, services: Services) -> Command[str]:
 
 async def source_plan(state: State, services: Services) -> Command[str]:
     """Policy lists the sources. Each is asked by the specialist of the
-    first domain it is listed under, so none is asked twice. The deadline
-    counts from here (ADR 0018)."""
+    first domain it is listed under, so none is asked twice. The facility
+    sources are asked beside them (ADR 0050). The deadline counts from here
+    (ADR 0018)."""
     built = _envelope(state["plan"], state["admitted"])
     update: Update = {"decisions": []}
     question = {
@@ -199,28 +203,28 @@ async def source_plan(state: State, services: Services) -> Command[str]:
         if line["source"] not in placed:
             placed.add(line["source"])
             by_domain.setdefault(line["domain"], []).append(line["source"])
+    task = {
+        "plan": state["plan"],
+        "admitted": state["admitted"],
+        "country": state.get("place", {}).get("country"),
+        "deadline": deadline,
+    }
     sends = [
-        Send(
-            "specialist",
-            {
-                "domain": domain,
-                "sources": by_domain[domain],
-                "plan": state["plan"],
-                "admitted": state["admitted"],
-                "country": state.get("place", {}).get("country"),
-                "deadline": deadline,
-            },
-        )
+        Send("specialist", {"domain": domain, "sources": by_domain[domain], **task})
         for domain in DOMAINS
         if domain in by_domain
     ]
-    return Command(goto=sends or "sufficiency", update=update)
+    sends.append(Send("specialist", {"lists": True, **task}))
+    return Command(goto=sends, update=update)
 
 
 async def specialist(task: Mapping[str, Any], services: Services) -> Update:
     """One domain's sources, asked at once, each through its adapter
     (ADR 0022). A source that has not answered by the deadline is not
-    reached; one that fails does not stop the others."""
+    reached; one that fails does not stop the others. One specialist asks
+    the facility sources, in the same way."""
+    if task.get("lists"):
+        return await _facilities(task, services)
     built = _envelope(task["plan"], task["admitted"])
     area = built.geojson()
     window = Window(start=built.start, end=built.end)
@@ -241,6 +245,26 @@ async def specialist(task: Mapping[str, Any], services: Services) -> Update:
             answer = _answered(source.id, asking[source.id])
         reports.append(facts.report(answer, source, covering[source.id], built))
     return {"reports": reports}
+
+
+async def _facilities(task: Mapping[str, Any], services: Services) -> Update:
+    """The facility sources that cover the plan, asked at once for the
+    places near the destination (ADR 0050). Policy says how near, by kind:
+    admission returned the profile's table."""
+    plan, table = task["plan"], task["admitted"]["emergency_plan"]["facilities"]
+    built = _envelope(plan, task["admitted"])
+    sources = nearest.sources(services.registry, task["country"], built, services.outlines)
+    try:
+        areas = nearest.areas(plan, table)
+    except ValueError as error:
+        # An area that cannot be asked about, such as one across the 180th
+        # meridian (question.py). No list was asked, and each says why.
+        return {"listed": [nearest.report(not_listed(one.id, str(error)), one, plan, table) for one in sources]}
+    asking = {source.id: asyncio.ensure_future(services.asker.places(source, areas)) for source in sources}
+    left = (_time(task["deadline"]) - services.clock()).total_seconds()
+    if asking:
+        await asyncio.wait(asking.values(), timeout=max(left, 0))
+    return {"listed": [nearest.report(_listed(one.id, asking[one.id]), one, plan, table) for one in sources]}
 
 
 async def sufficiency(state: State, services: Services) -> Command[str]:
@@ -267,9 +291,10 @@ async def emergency(state: State, services: Services) -> Command[str]:
     found = facts.findings(reports, DOMAINS)
     window = {"start": stamp(built.start), "end": stamp(built.end)}
     gap = state["admitted"]["emergency_plan"]["check_in_max_gap_hours"]
-    known = {
+    known: dict[str, Any] = {
         "ways_out": facts.ways_out(found, reports, services.registry),
         "check_ins": facts.check_ins(window["start"], window["end"], gap),
+        "facilities": nearest.facilities(state.get("listed", [])),
     }
     update: Update = {"decisions": [], "emergency_facts": known}
     question = {
@@ -278,7 +303,7 @@ async def emergency(state: State, services: Services) -> Command[str]:
         "place": _place(state),
         "envelope": {"window": window},
         "routes": {"egress": known["ways_out"]},
-        "facilities": [],
+        "facilities": nearest.for_policy(known["facilities"]),
         "communications": {"gaps_reported": False},
         "check_ins": known["check_ins"],
     }
@@ -300,7 +325,7 @@ async def verdict(state: State, services: Services) -> Command[str]:
         "envelope": {"window": {"start": stamp(built.start), "end": stamp(built.end)}},
         "sources": [facts.policy_facts(report) for report in reports],
         "routes": {"egress": known["ways_out"]},
-        "facilities": [],
+        "facilities": nearest.for_policy(known["facilities"]),
         "communications": {"gaps_reported": False},
         "check_ins": known["check_ins"],
         "findings": [facts.for_verdict(found) for found in facts.findings(reports, DOMAINS)],
@@ -509,6 +534,16 @@ def _answered(identifier: str, task: "asyncio.Future[SourceAnswer]") -> SourceAn
     return task.result()
 
 
+def _listed(identifier: str, task: "asyncio.Future[Listed]") -> Listed:
+    if not task.done():
+        task.cancel()
+        return not_listed(identifier, "no answer before the run's deadline")
+    error = task.exception()
+    if error is not None:
+        return not_listed(identifier, f"reading the list failed: {type(error).__name__}")
+    return task.result()
+
+
 def _for_narrate(found: Mapping[str, Any], services: Services) -> dict[str, Any]:
     """What narrate is told of a finding: what it says, where it stands,
     and the source by name."""
@@ -547,7 +582,11 @@ def _assessed(state: Mapping[str, Any], services: Services, *, summary: bool, no
         "envelope": built.document(),
         "routes": package.routes(state["plan"], state["admitted"]["margins"], state["emergency_facts"]["ways_out"]),
         "emergency_plan": package.emergency_plan(
-            state["emergency"], state["triggers"], state["emergency_facts"]["check_ins"]
+            state["emergency"],
+            state["triggers"],
+            state["emergency_facts"]["check_ins"],
+            state["emergency_facts"]["facilities"],
+            nearest.lists(state.get("listed", []), services.registry),
         ),
     }
     answer = state["summary"]["answer"]

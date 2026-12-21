@@ -95,6 +95,13 @@ def read(source: Source, fetched: Fetched, first: int = 1) -> common.Page:
     mapping = common.mapping_of(source)
     if mapping.nothing != "no-features":
         raise ValueError(f"{source.id}: the {ADAPTER} adapter does not know an empty answer named {mapping.nothing}")
+    listed, more = features(fetched)
+    return common.page(source, common.of_features(listed, first), fetched, first=first, more=more)
+
+
+def features(fetched: Fetched) -> tuple[list[Any], bool]:
+    """The features of one response, and whether the layer says there are
+    more. Raises NotUnderstood for a response that is not a page."""
     body = common.parsed(fetched)
     if isinstance(body, Mapping) and "error" in body:
         raise NotUnderstood(f"the service answered with an error: {_said(body['error'])}")
@@ -103,7 +110,7 @@ def read(source: Source, fetched: Fetched, first: int = 1) -> common.Page:
     more = isinstance(properties, Mapping) and properties.get("exceededTransferLimit") is True
     if more and not listed:
         raise NotUnderstood("the service says there is more and gave no record")
-    return common.page(source, common.of_features(listed, first), fetched, first=first, more=more)
+    return listed, more
 
 
 def _said(error: Any) -> str:

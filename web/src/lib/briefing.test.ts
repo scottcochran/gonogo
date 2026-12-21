@@ -9,7 +9,9 @@ import {
   distance,
   duration,
   extent,
+  listName,
   meets,
+  noneListed,
   outOfDate,
   routeName,
   shortfall,
@@ -104,6 +106,61 @@ describe("the ledger", () => {
     expect(status(line({ facts: { covered: true, reached: true, fetched: "2026-07-18T02:00:00Z", reported: "nothing" } }))).toBe(
       "Answered, with nothing for this plan",
     );
+  });
+});
+
+describe("the nearest help", () => {
+  const plan = () => structuredClone(example("assessed-proceed").emergency_plan!);
+
+  it("names a place's list from the emergency plan, which the ledger does not hold", () => {
+    expect(listName(plan(), "us-usgs-structures")).toBe("National structures");
+    expect(listName(plan(), "a-list-not-named")).toBe("a-list-not-named");
+  });
+
+  it("says that a list did not answer, and never that nothing is near", () => {
+    expect(noneListed(plan())).toEqual([
+      "The list of open shelters did not answer: Open shelters. None is shown, and some may be near.",
+    ]);
+  });
+
+  it("says that a list answered and nothing is near enough", () => {
+    const answered = plan();
+    answered.lists = (answered.lists ?? []).map((each) => ({ ...each, reached: true, fetched: "2026-07-18T02:00:56Z" }));
+    answered.facilities = answered.facilities.filter((each) => each.kind !== "hospital");
+    expect(noneListed(answered)).toEqual([
+      "No hospitals were found within the distance this kind of plan allows.",
+      "No open shelters were found within the distance this kind of plan allows.",
+    ]);
+  });
+
+  it("does not guess for a briefing made before the lists were named", () => {
+    const older = plan();
+    delete older.lists;
+    expect(noneListed(older)).toEqual([]);
+    expect(listName(older, "us-usgs-structures")).toBe("us-usgs-structures");
+    older.facilities = [];
+    expect(noneListed(older)).toEqual(["No hospital, shelter or station is listed."]);
+  });
+
+  it("says that a pack left a list's places out", () => {
+    const packed = plan();
+    packed.lists = (packed.lists ?? []).map((each) =>
+      each.id === "us-fema-open-shelters" ? { ...each, reached: true, withheld: true as const } : each,
+    );
+    expect(noneListed(packed)).toEqual([
+      "The open shelters are left out of this copy: Open shelters may not be passed on.",
+    ]);
+  });
+
+  it("says that no list covers the place", () => {
+    const abroad = plan();
+    abroad.lists = [];
+    abroad.facilities = [];
+    expect(noneListed(abroad)).toEqual([
+      "No list of hospitals covers this place.",
+      "No list of open shelters covers this place.",
+      "No list of stations covers this place.",
+    ]);
   });
 });
 

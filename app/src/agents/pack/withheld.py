@@ -71,12 +71,19 @@ def for_the_pack(briefing: Mapping[str, Any], registry: Registry) -> tuple[dict[
     plan = kept.get("emergency_plan")
     if plan is not None:
         facilities = []
+        taken = set()
         for facility in plan.get("facilities", []):
             if may_pass_on(facility["source"], registry):
                 facilities.append(facility)
             else:
                 leave(facility["source"]).facilities += 1
+                taken.add(facility["source"])
         plan["facilities"] = facilities
+        # A list whose places were taken out says so: no shelter here must
+        # not read as none found (ADR 0050).
+        for listed in plan.get("lists", []):
+            if listed["id"] in taken:
+                listed["withheld"] = True
         gaps = []
         for gap in plan.get("communications", {}).get("gaps", []):
             if may_pass_on(gap["source"], registry):

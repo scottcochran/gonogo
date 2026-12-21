@@ -1,0 +1,20 @@
+{
+  "address": "https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer/0/query",
+  "parameters": {
+    "f": "geojson",
+    "geometry": "-106.970551,38.70314,-105.810849,39.60246",
+    "geometryType": "esriGeometryEnvelope",
+    "inSR": "4326",
+    "orderByFields": "objectid",
+    "outFields": "shelter_name,shelter_status",
+    "outSR": "4326",
+    "resultOffset": "0",
+    "resultRecordCount": "2000",
+    "returnGeometry": "true",
+    "spatialRel": "esriSpatialRelIntersects",
+    "where": "1=1"
+  },
+  "status": 200,
+  "content_type": "application/geo+json;charset=UTF-8",
+  "recorded": "2026-12-20T17:00:00Z"
+}

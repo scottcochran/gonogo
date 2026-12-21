@@ -5,7 +5,8 @@ another process (ADR 0010). The envelope is not kept, only the plan and the
 margins it is built from: building it again gives the same envelope.
 
 A list several stages add to has a reducer that joins them. The specialists
-run in parallel and each adds its sources' reports.
+run in parallel and each adds its sources' reports. The facility sources
+are asked beside them.
 """
 
 import operator
@@ -36,6 +37,8 @@ class State(TypedDict):
     deadline: NotRequired[str]
     asked: NotRequired[dict[str, Any]]
     reports: Annotated[list[dict[str, Any]], operator.add]
+    # What each facility source listed near the destination (ADR 0050).
+    listed: Annotated[list[dict[str, Any]], operator.add]
     sufficiency: NotRequired[dict[str, Any]]
     emergency_facts: NotRequired[dict[str, Any]]
     emergency: NotRequired[dict[str, Any]]
@@ -55,4 +58,6 @@ class State(TypedDict):
 
 def start(thread: str, request: str, counts: dict[str, Any]) -> State:
     """The state a run starts from."""
-    return State(thread=thread, request=request, counts=counts, reports=[], decisions=[], models=[], tokens=0)
+    return State(
+        thread=thread, request=request, counts=counts, reports=[], listed=[], decisions=[], models=[], tokens=0
+    )

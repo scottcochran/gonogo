@@ -27,6 +27,7 @@ from agents.pack.stamp import CHECK_AGAIN, OSM, OSM_LICENCE, Stamp
 from agents.pack.withheld import Left
 from agents.pack.words import (
     DOMAIN_WORDS,
+    FACILITY_LIMITS,
     FACILITY_WORDS,
     FAILURE_NOTICE,
     FAILURE_SENTENCE,
@@ -39,6 +40,7 @@ from agents.pack.words import (
     distance,
     duration,
     left_out,
+    none_listed,
     shortfall,
     status,
 )
@@ -289,6 +291,11 @@ def _emergency(r: _Reader, numbers: Sequence[Mapping[str, str]]) -> str:
             )
         # Numbered, as their marks are on the map.
         out.append("<h2>Nearest help</h2>" + _list(items, "ol"))
+        out.append(f"<p>{escape(FACILITY_LIMITS)}</p>")
+    none = none_listed(plan)
+    if none:
+        heading = "" if facilities else "<h2>Nearest help</h2>"
+        out.append(heading + "".join(f"<p>{escape(each)}</p>" for each in none))
     triggers = plan.get("triggers", [])
     if triggers:
         held = r.briefing.get("routes") or {}

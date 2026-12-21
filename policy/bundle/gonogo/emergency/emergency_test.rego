@@ -60,7 +60,7 @@ primary := {"role": "primary", "lost": false}
 
 alternate := {"role": "alternate", "lost": false, "independent": true}
 
-hospital := {"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals", "fetched": now}
+hospital := {"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures", "fetched": now}
 
 shelter := {"kind": "shelter", "distance_m": 5000, "source": "us-fema-open-shelters", "fetched": now}
 

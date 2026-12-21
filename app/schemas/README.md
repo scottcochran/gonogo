@@ -145,6 +145,8 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | A ledger line counts the records that can tell nothing about a risk | 0048 |
 | An alternate way out carries `independent`: whether it avoids the stretch of the primary most likely to close. No other route does | 0031 |
 | The emergency plan carries `instructions`: the fixed sentences the emergency decision chose, each with its name in the text table | 0020, 0031 |
+| The emergency plan carries `lists`: each facility source that was asked, with its name and whether it answered. A facility source is not a ledger line, so its name is nowhere else. Optional, so that a briefing made before it still opens. In a pack, a list whose places were left out is marked `withheld` | 0021, 0037, 0050 |
+| A facility's distance is in a straight line | 0050 |
 | The briefing names its own schema and version | 0020 |
 | A policy verdict carries `sentence`: the fixed sentence for its class, returned by the verdict decision with the class | 0020 |
 | An assessed briefing carries `notices`: the standing notices the verdict decision returned, each with its name in the text table. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028 |

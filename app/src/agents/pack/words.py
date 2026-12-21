@@ -92,11 +92,50 @@ def duration(minutes: int) -> str:
     return f"{hours} h {rest} min" if rest else f"{hours} h"
 
 
+# The lists do not say whether a station is staffed (ADR 0050).
 FACILITY_WORDS = {
     "hospital": "Hospital",
     "shelter": "Shelter",
-    "station": "Staffed station",
+    "station": "Station",
 }
+
+FACILITY_PLURALS = {"hospital": "hospitals", "shelter": "open shelters", "station": "stations"}
+
+# What the lists cannot tell, said wherever a place is listed (ADR 0050).
+FACILITY_LIMITS = (
+    "Distances are in a straight line. The way by road is longer. The lists do not say which hospital has an "
+    "emergency department, or whether a station is staffed. Check before you rely on one."
+)
+
+
+def none_listed(plan: Mapping[str, Any]) -> list[str]:
+    """For each kind with no place listed, why, as the web app says it: no
+    list covers the place, the list did not answer, or it answered and
+    nothing is near enough. A pack says when it left them out. A briefing made before the lists were named does
+    not say which, and neither does this."""
+    facilities = plan.get("facilities", [])
+    if "lists" not in plan:
+        return [] if facilities else ["No hospital, shelter or station is listed."]
+    said = []
+    for kind, plural in FACILITY_PLURALS.items():
+        if any(each["kind"] == kind for each in facilities):
+            continue
+        lists = [each for each in plan["lists"] if kind in each["kinds"]]
+        silent = [each["name"] for each in lists if not each["reached"]]
+        withheld = [each["name"] for each in lists if each.get("withheld")]
+        if withheld:
+            said.append(f"The {plural} are left out of this copy: {', '.join(withheld)} may not be passed on.")
+        elif not lists:
+            said.append(f"No list of {plural} covers this place.")
+        elif len(silent) == len(lists):
+            said.append(
+                f"The list of {plural} did not answer: {', '.join(silent)}. None is shown, and some may be near."
+            )
+        else:
+            rest = f" {', '.join(silent)} did not answer." if silent else ""
+            said.append(f"No {plural} were found within the distance this kind of plan allows.{rest}")
+    return said
+
 
 PROFILE_WORDS = {
     "travel": "Travel",

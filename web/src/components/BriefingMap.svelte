@@ -138,7 +138,7 @@
     <li>
       <svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true" focusable="false">
         <circle cx="20" cy="8" r="6" style:fill="var(--color-proceed)" />
-      </svg>Emergency point: hospital, shelter or staffed station
+      </svg>Emergency point: hospital, shelter or station
     </li>
   {/if}
 </ul>
