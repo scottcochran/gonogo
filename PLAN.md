@@ -75,9 +75,21 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | 7d | Sources that need a key: AirNow, NPS alerts; ADR 0049 | Merged | #49 |
 | 8 | Facility sources: hospitals and stations from the structures data, open shelters; ADR 0050 | Merged | #50 |
 | 9 | Baseline numbers in policy | Merged | #51 |
-| 10 | Baseline counting: earthquakes, fires, declared disasters; ADR 0051 | In review, one pull request with 11 and 12 | |
-| 11 | Checks on extracted text | In review, with 10 | |
-| 12 | Close phase 8: `docs/sources.md`, and the script that asks every source once | In review, with 10 | |
+| 10 | Baseline counting: earthquakes, fires, declared disasters; ADR 0051 | Merged | #52 |
+| 11 | Checks on extracted text | Merged | #52 |
+| 12 | Close phase 8: `docs/sources.md`, and the script that asks every source once | Merged | #52 |
+
+**Phase 10 pull requests, the part on one machine.** The node pool, the buckets and the router in each cluster wait for the clouds.
+
+| Plan | Contains | State | GitHub |
+| --- | --- | --- | --- |
+| 1 | Confirm 0024, with the router measured; ADR 0052, the second way out | Committed, no pull request yet | |
+| 2 | The router on one machine: the script that builds a state, the client, a small extract for the tests | Not started | |
+| 3 | A route offered on the Confirm screen, between places the user marked | Not started | |
+| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | Not started | |
+| 5 | Closures: a way round, and a way out that is lost | Not started | |
+| 6 | Place names: the gazetteer, and a list to pick from | Not started | |
+| 7 | Close the local part: a scenario that reaches `proceed`, and the documents | Not started | |
 
 Pull requests outside a phase: #3 (`scripts/check.sh`), #4 and #5 (budget alerts), #13 (the comparison with other tools), #20 (licence), #21 (the rename to gonogo), #27 and #28 (the repository made ready to be public).
 
@@ -125,6 +137,7 @@ Status snapshot, 2026-12-11:
 | Weather zones | The outlines of the Weather Service's zones kept in `sources/shapes/`, built by a script; a zone not kept is fetched; alerts asked by the areas the envelope's zones are in | [0043](docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md) |
 | Order of work | The graph, then the web app, built on one machine with stand-ins for each cloud part; the rest of the sources paused; speech last | [0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md) |
 | Local sources | A local run asks the live sources when `SOURCES_LIVE=1` and a contact address are set; tests never do | [0045](docs/adr/0045-a-local-run-may-ask-the-live-sources.md) |
+| Second way out | Asked for with the first road ruled out, then measured; counts only when it shares no more than policy allows at each end; none for a route drawn by hand | [0052](docs/adr/0052-a-second-way-out-that-stands-apart.md) |
 | Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
 | Baselines | Seasonal and historical context from catalogues that can be asked about an area, counted by code with numbers from policy, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
 | Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed: a policy failure is a negative recommendation | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |
@@ -205,7 +218,8 @@ Phases 7 to 13 build the advisory application. Phases 7 to 9 and 11 are built on
 For the advisory application:
 
 - The domain name, where its DNS is hosted, and how a first visit finds a healthy cloud ([0033](docs/adr/0033-public-entry-and-client-side-cloud-selection.md)).
-- Which phase follows the rest of phase 8: routes or the clouds ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). A plan in the United States now has its hospital ([0050](docs/adr/0050-facilities-from-the-national-structures-data.md)). Until the rest of the sources come and a route gives a second way out, no plan can get `proceed`.
+- Routes follow phase 8, chosen on 2026-12-21, on one machine first ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). A plan in the United States now has its hospital ([0050](docs/adr/0050-facilities-from-the-national-structures-data.md)). Until a route gives a second way out, no plan can get `proceed`. After that, one can only where a road feed answers, in Minnesota, Washington and Wisconsin, and not near its date while `us-cdc-health-alerts` has no access ([0052](docs/adr/0052-a-second-way-out-that-stands-apart.md)).
+- The local router serves Minnesota, chosen on 2026-12-21, because it has a road feed. The local basemap is Colorado, so one for Minnesota has to be cut. How much of the first way out the second may share at each end: 5 km, a first value.
 - The speed assumed on a route with no travel time: 40 km/h by car, 10 by bicycle, 3 on foot, in every profile. Low on purpose, so the window opens earlier. First values, the project owner's to set ([0017](docs/adr/0017-plan-model-and-assessment-envelope.md)).
 - The run's deadline, 120 seconds from the start of the fan-out, and each role's `effort`. First values, the project owner's to set ([0018](docs/adr/0018-assessment-graph.md)).
 - A model key for running the app on one machine, held in `.env` and never committed. The tests need none ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).
