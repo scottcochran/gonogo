@@ -291,3 +291,38 @@ def test_a_finding_is_placed(
     assert (placed["relation"], placed["meets"]) == expected, name
     assert checker.problems("urn:gonogo:schema:finding:v1", placed) == []
     assert {key: value for key, value in placed.items() if key not in ("relation", "meets")} == found
+
+
+def side(*places: tuple[float, float]) -> dict[str, Any]:
+    """A line through places given in metres east and north of a point on the
+    way in."""
+    return {
+        "type": "LineString",
+        "coordinates": [[LON + east / 85_200, 40.1 + north / 111_195] for east, north in places],
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "geometry", "on"),
+    [
+        ("the other carriageway", side((20, 0), (20, 2_000)), True),
+        ("a short closure beside the line", side((20, 0), (20, 60)), True),
+        ("a point beside the line", point(LON + 20 / 85_200, 40.1), True),
+        ("a point on another road", point(LON + 80 / 85_200, 40.1), False),
+        ("a side street that ends at the way", side((10, 0), (800, 0)), False),
+        ("a road that crosses it", side((-800, 0), (800, 0)), True),
+        ("a road beside it", side((120, 0), (120, 2_000)), False),
+    ],
+)
+def test_a_finding_about_roads_is_on_the_road_it_runs_along(name: str, geometry: dict[str, Any], on: bool) -> None:
+    """ADR 0053. Anything else is where it is drawn: a river gauge beside a
+    bridge says nothing of the bridge."""
+    found = candidate(geometry)
+    for more, expected in (
+        ({"kind": "closure"}, on),
+        ({"kind": "incident", "domain": "access-and-traffic"}, on),
+        ({"kind": "observation"}, name == "a road that crosses it"),
+    ):
+        placed = place(found | more, meridian())
+        assert placed is not None
+        assert (placed["relation"] == "on-plan") is expected, (name, more)

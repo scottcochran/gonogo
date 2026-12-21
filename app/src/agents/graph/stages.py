@@ -294,15 +294,18 @@ async def sufficiency(state: State, services: Services) -> Command[str]:
 
 
 async def emergency(state: State, services: Services) -> Command[str]:
-    """The emergency plan's facts, as code knows them, and policy's check
-    of them (ADR 0031)."""
+    """The emergency plan's facts, as code knows them, with a way round each
+    closure on a way out (ADR 0053), and policy's check of them (ADR 0031)."""
     built = _envelope(state)
     reports = _asked_reports(state)
     found = facts.findings(reports, DOMAINS)
     window = {"start": stamp(built.start), "end": stamp(built.end)}
     gap = state["admitted"]["emergency_plan"]["check_in_max_gap_hours"]
+    table = state["admitted"]["emergency_plan"]["egress"]
+    rounds = await ways.go_round(state["plan"], state.get("routed", {}), table, found, built, services.router)
     known: dict[str, Any] = {
-        "ways_out": facts.ways_out(found, reports, services.registry, built),
+        "ways_out": facts.ways_out(found, reports, services.registry, built, rounds),
+        "rounds": rounds,
         "check_ins": facts.check_ins(window["start"], window["end"], gap),
         "facilities": nearest.facilities(state.get("listed", [])),
     }
@@ -602,6 +605,7 @@ def _assessed(state: Mapping[str, Any], services: Services, *, summary: bool, no
             state["admitted"]["margins"],
             state["emergency_facts"]["ways_out"],
             state.get("routed", {}),
+            state["emergency_facts"].get("rounds", {}),
         ),
         "emergency_plan": package.emergency_plan(
             state["emergency"],

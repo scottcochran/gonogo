@@ -258,6 +258,8 @@ Every briefing carries an emergency plan, whatever its verdict ([0031](adr/0031-
 
 **The app marks an alternate as independent, by policy's number.** `egress.shared_ends_km` is how far a second way out may run with the first at each end ([0052](adr/0052-a-second-way-out-that-stands-apart.md)). Admission returns it with the rest of the table. The app asks the router for a way that keeps to it, measures the answer, and reports only one that does.
 
+**A way out with a closure on it is lost when there is no way round** ([0053](adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). The app asks the router for one before it reports the way. With one, the way is open.
+
 **Every way out lost is its own answer.** `egress_lost` is true when at least one way out was reported and all are lost. That makes the verdict negative ([0030](adr/0030-verdict-thresholds.md)). With no way out reported, none is known to be lost: the primary is missing, which makes the verdict insufficient.
 
 **The answer carries the plan's fixed content.** It returns the emergency numbers and the fixed sentences that apply, word for word from the bundle. Coverage is said to be unknown unless a source reports gaps; no report is never read as good coverage. An incomplete plan carries its numbers and sentences all the same.

@@ -8,6 +8,8 @@ first ruled out: points along it, and a way that uses none of those roads.
                 line is not one the router drew. A line drawn by hand cannot
                 be compared with a road
   second_way    a way that stands apart from a first one, or None
+  blocked       where closures lie on a way, as points to rule out
+  stands_apart  whether two ways do, as when one has gone round a closure
 
 **What is shared is measured, never assumed.** Points five kilometres apart
 can leave a stretch between them open, and the router will take it: asked on
@@ -33,9 +35,10 @@ from typing import Any
 import numpy as np
 import shapely
 from shapely.geometry import LineString
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import substring
 
-from agents.envelope import SAME_ROAD_M, Projection, projected
+from agents.envelope import SAME_ROAD_M, Projection, on_road, projected, road_along
 from agents.routes.client import NoRoute, Position, Route, Router
 
 # Two roads that cross are within SAME_ROAD_M of each other for about 100
@@ -67,7 +70,7 @@ async def confirmed(router: Router, line: Sequence[Sequence[float]], mode: str) 
     points: list[Position] = [(float(point[0]), float(point[1])) for point in line]
     ends = [points[0], points[-1]]
     forward, _ = projected(LineString(points))
-    drawn = _flat(points, forward)
+    drawn = flat(points, forward)
     corners = shapely.points(shapely.get_coordinates(drawn))
     through: set[int] = set()
     for _ in range(MOST_THROUGH + 1):
@@ -75,7 +78,7 @@ async def confirmed(router: Router, line: Sequence[Sequence[float]], mode: str) 
             route = await router.route([ends[0], *(points[index] for index in sorted(through)), ends[1]], mode)
         except NoRoute:
             return None
-        answer = _flat(route.joined(ends)["coordinates"], forward)
+        answer = flat(route.joined(ends)["coordinates"], forward)
         if _same(drawn, answer):
             return route
         away = np.atleast_1d(shapely.distance(corners, answer))
@@ -87,34 +90,54 @@ async def confirmed(router: Router, line: Sequence[Sequence[float]], mode: str) 
 
 
 async def second_way(
-    router: Router, first: Route, ends: Sequence[Position], mode: str, shared_m: float
+    router: Router,
+    first: Sequence[Any],
+    ends: Sequence[Position],
+    mode: str,
+    shared_m: float,
+    closures: Sequence[BaseGeometry] = (),
+    shut: Sequence[Position] = (),
 ) -> Route | None:
     """A way between the ends that shares no more than `shared_m` with the
-    first at each end, or None. Raises RouterFailure."""
-    forward, back = projected(LineString(first.line))
-    along = _flat(first.line, forward)
+    first at each end, and that no closure lies on, or None. `shut` is where
+    closures are already known to lie on a second way. Raises
+    RouterFailure."""
+    forward, back = projected(LineString(first))
+    along = flat(first, forward)
     if along.length <= 0:
         return None
     end = min(shared_m, along.length / 4)
     closer: list[float] = []
+    closed = list(shut)
     crossing: Route | None = None
     for _ in range(TRIES):
-        avoid = _positions(along, [*_spread(along.length, end, MOST_POINTS - len(closer)), *closer], back)
+        left = MOST_POINTS - len(closer) - len(closed)
+        if left <= 0:
+            break
+        avoid = [*positions(along, [*_spread(along.length, end, left), *closer], back), *closed]
         try:
             route = await router.route(ends, mode, avoid=avoid)
         except NoRoute:
             return crossing
-        shared = _shared(along, _flat(route.line, forward), end)
-        if not shared:
+        shared = _shared(along, flat(route.line, forward), end)
+        met = blocked(route.joined(ends)["coordinates"], closures)
+        if not shared and not met:
             return route
-        if crossing is None and all(stop - start <= LONGEST_CROSSING_M for start, stop in shared):
+        if crossing is None and not met and all(stop - start <= LONGEST_CROSSING_M for start, stop in shared):
             crossing = route
         for start, stop in shared:
             count = min(POINTS_A_STRETCH, max(1, round((stop - start) / CLOSEST_POINTS_M)))
             closer += [start + (stop - start) * (index + 0.5) / count for index in range(count)]
-        if len(closer) >= MOST_POINTS:
-            break
+        closed += met
     return crossing
+
+
+def stands_apart(first: Sequence[Any], other: Sequence[Any], shared_m: float) -> bool:
+    """Whether two ways share no more than each end, but for crossings."""
+    forward, _ = projected(LineString(first))
+    along = flat(first, forward)
+    end = min(shared_m, along.length / 4)
+    return all(stop - start <= LONGEST_CROSSING_M for start, stop in _shared(along, flat(other, forward), end))
 
 
 def _spread(length: float, end: float, most: int) -> list[float]:
@@ -146,11 +169,30 @@ def _same(one: LineString, other: LineString) -> bool:
     )
 
 
-def _flat(line: Sequence[Any], forward: Projection) -> LineString:
-    flat: LineString = shapely.transform(LineString(line), forward)
-    return flat
+def flat(line: Sequence[Any], forward: Projection) -> LineString:
+    """A line in the projection, in metres."""
+    found: LineString = shapely.transform(LineString(line), forward)
+    return found
 
 
-def _positions(along: LineString, distances: Sequence[float], back: Projection) -> list[Position]:
+def positions(along: LineString, distances: Sequence[float], back: Projection) -> list[Position]:
+    """The places at these distances along a projected line."""
     points = np.array([along.interpolate(distance).coords[0] for distance in distances])
     return [(round(float(lon), 6), round(float(lat), 6)) for lon, lat in back(points)]
+
+
+def blocked(line: Sequence[Any], closures: Sequence[BaseGeometry]) -> list[Position]:
+    """Points on the line, wherever a closure lies on it."""
+    way = road_along(LineString(line))
+    forward, back = projected(way.line)
+    along = flat(line, forward)
+    distances: list[float] = []
+    for closure in closures:
+        if not on_road(closure, way):
+            continue
+        beside = shapely.buffer(shapely.transform(closure, forward), SAME_ROAD_M)
+        for part in shapely.get_parts(shapely.line_merge(shapely.intersection(along, beside))):
+            start = along.project(shapely.Point(part.coords[0]))
+            count = min(POINTS_A_STRETCH, max(1, round(part.length / CLOSEST_POINTS_M)))
+            distances += [min(along.length, start + part.length * (index + 0.5) / count) for index in range(count)]
+    return positions(along, distances, back) if distances else []

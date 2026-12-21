@@ -75,15 +75,21 @@ def ledger(
     return lines
 
 
+_ROUND = ("distance_m", "duration_minutes", "avoids")
+
+
 def routes(
     plan: Mapping[str, Any],
     margins: Mapping[str, Any],
     ways_out: Sequence[Mapping[str, Any]],
     routed: Mapping[str, Any],
+    rounds: Mapping[str, Any],
 ) -> dict[str, Any]:
     """The plan's own way for each leg, and the second way out, or why there
-    is none (ADR 0052). A way the router drew has the router's length and
-    time. One drawn by hand has its own length, at the speed policy assumes."""
+    is none (ADR 0052). A way out that goes round a closure is drawn as it
+    goes, and names the closures it avoids (ADR 0053). A way the router drew
+    has the router's length and time. One drawn by hand has its own length,
+    at the speed policy assumes."""
     lost = {way["role"]: way["lost"] for way in ways_out}
     found: dict[str, Any] = {}
     for leg in ("ingress", "egress"):
@@ -109,6 +115,10 @@ def routes(
                 "independent": True,
             }
         )
+    for line in found["egress"]:
+        way = rounds.get(line["role"])
+        if way is not None:
+            line.update({"geometry": way["route"], **{key: way[key] for key in _ROUND}})
     for key in ("no_second_way", "data_date"):
         if key in routed:
             found[key] = routed[key]

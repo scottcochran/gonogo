@@ -13,5 +13,6 @@ Answers of the router ([0024](../../../docs/adr/0024-geocoding-and-routes-on-ope
 | `second-shore.json` | Every question of one search for a second way out ([0052](../../../docs/adr/0052-a-second-way-out-that-stands-apart.md)), Grand Marais to Lutsen. It finds one |
 | `second-crossing.json` | The same, Lutsen to Duluth. The first answers share a stretch, and the last only crosses |
 | `second-dead-end.json` | The same, from the end of the Gunflint Trail to Duluth. There is none |
+| `round-shore.json` | Every question asked for a way round closures placed on the two ways of `second-shore.json` ([0053](../../../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)): on the first, on the second and on both. Two of the five have none that counts |
 
 The routes are drawn from OpenStreetMap, © OpenStreetMap contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).

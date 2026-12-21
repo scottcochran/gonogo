@@ -45,7 +45,15 @@ code that asks sources about a box refuses the first already (question.py).
 Placing a finding: it is outside, and dropped, unless both its area and its
 period meet the envelope. It is on the plan when they also meet the plan
 itself: the places, the routes and the plan's own period. Otherwise it is
-in the margin. A finding with no start is taken to have begun already, and
+in the margin.
+
+A road is not a line. Two maps draw one a few metres apart, and a feed may
+draw the other carriageway. So a finding about roads, drawn as a line or as
+points, is on a way when it touches it or runs beside it within SAME_ROAD_M
+(ADR 0053). A side street that only reaches the way does not. A finding about
+anything else, such as a river gauge by a bridge, is where it is drawn.
+
+A finding with no start is taken to have begun already, and
 one with no end to last: a time a source left out never moves a finding out
 of the envelope.
 """
@@ -78,9 +86,13 @@ LONGEST_EDGE_M = 1_000.0
 # Segments in a quarter circle of a buffer.
 QUARTER_SEGMENTS = 16
 
-# How near two roads are to be the same one (ADR 0052). A closure this near a
-# way lies on it: no two maps draw a road along quite the same line.
+# How near two lines are to be the same road (ADR 0052, 0053).
 SAME_ROAD_M = 50.0
+
+# How far a line must run beside a way to be on it. A street that ends at the
+# way is within SAME_ROAD_M of it for about 50 metres, and one that crosses it
+# for about 100. A line shorter than twice this needs half its own length.
+ALONG_M = 150.0
 
 Projection = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
@@ -143,6 +155,14 @@ class Margins:
 
 
 @dataclass(frozen=True, slots=True)
+class Way:
+    """A way in or out: its line, and the ground within SAME_ROAD_M of it."""
+
+    line: LineString
+    road: BaseGeometry
+
+
+@dataclass(frozen=True, slots=True)
 class Envelope:
     """The envelope, and the plan it was widened from."""
 
@@ -155,10 +175,11 @@ class Envelope:
     plan_start: datetime.datetime
     plan_end: datetime.datetime
     margins: Margins
-    # The way out in the plan, the second one if there is one, and when the
-    # party is back by the longer of them.
-    way_out: BaseGeometry
-    second_way_out: BaseGeometry | None
+    # The ways in the plan, the second way out if there is one, and when the
+    # party is back by the longer way out.
+    way_in: Way
+    way_out: Way
+    second_way_out: Way | None
     back_by: datetime.datetime
 
     @property
@@ -244,8 +265,9 @@ def build(plan: Mapping[str, Any], margins: Margins, second: Mapping[str, Any] |
         plan_start=plan_start,
         plan_end=plan_end,
         margins=margins,
-        way_out=routes["egress"],
-        second_way_out=other,
+        way_in=road_along(routes["ingress"]),
+        way_out=road_along(routes["egress"]),
+        second_way_out=road_along(other) if other is not None else None,
         back_by=back_by,
     )
     _check_reach(envelope.whole)
@@ -267,25 +289,56 @@ def place(candidate: Mapping[str, Any], envelope: Envelope) -> dict[str, Any] | 
     meets = [name for name in PARTS if shapely.intersects(area, envelope.part(name))]
     if not meets:
         return None
-    on_plan = shapely.intersects(area, envelope.plan_area) and _overlaps(
-        start, end, envelope.plan_start, envelope.plan_end
+    on_plan = _overlaps(start, end, envelope.plan_start, envelope.plan_end) and (
+        shapely.intersects(area, envelope.plan_area)
+        or (_of_roads(candidate) and any(on_road(area, way) for way in (envelope.way_in, envelope.way_out)))
     )
     return {**candidate, "relation": "on-plan" if on_plan else "in-margin", "meets": meets}
 
 
-def lies_on(found: Mapping[str, Any], way: BaseGeometry, envelope: Envelope) -> bool:
+def _of_roads(found: Mapping[str, Any]) -> bool:
+    return found.get("kind") == "closure" or found.get("domain") == "access-and-traffic"
+
+
+def road_along(line: LineString) -> Way:
+    return Way(line=line, road=_buffer(line, SAME_ROAD_M))
+
+
+def on_road(area: BaseGeometry, way: Way) -> bool:
+    """Whether an area is on a way: it touches the line, or is a point on the
+    road, or a line that runs along it (ADR 0053)."""
+    if shapely.intersects(area, way.line):
+        return True
+    for part in shapely.get_parts(area):
+        if part.geom_type == "Point" and shapely.intersects(part, way.road):
+            return True
+        if part.geom_type == "LineString":
+            beside = sum(_length_m(each) for each in _lines(shapely.intersection(part, way.road)))
+            if beside > 0 and beside >= min(ALONG_M, _length_m(part) / 2):
+                return True
+    return False
+
+
+def _lines(area: BaseGeometry) -> list[LineString]:
+    return [part for part in shapely.get_parts(area) if part.geom_type == "LineString"]
+
+
+def lies_on(found: Mapping[str, Any], way: Way, envelope: Envelope) -> bool:
     """Whether a finding is on a way out while the party may be on it."""
+    return current(found, envelope) and on_road(_valid(shape(found["area"]["geometry"])), way)
+
+
+def current(found: Mapping[str, Any], envelope: Envelope) -> bool:
+    """Whether a finding's period meets the time the party is out."""
     began = found.get("effective", found.get("issued"))
     start = _time(began) if began else None
     end = _time(found["expires"]) if "expires" in found else None
-    if not _overlaps(start, end, envelope.plan_start, envelope.back_by):
-        return False
-    return bool(shapely.intersects(_valid(shape(found["area"]["geometry"])), _buffer(way, SAME_ROAD_M)))
+    return _overlaps(start, end, envelope.plan_start, envelope.back_by)
 
 
-def near(found: Mapping[str, Any], way: BaseGeometry, envelope: Envelope) -> bool:
+def near(found: Mapping[str, Any], way: Way, envelope: Envelope) -> bool:
     """Whether a finding's area meets the corridor along one way out."""
-    corridor = _buffer(way, envelope.margins.egress.corridor_width_km * 1000.0)
+    corridor = _buffer(way.line, envelope.margins.egress.corridor_width_km * 1000.0)
     return bool(shapely.intersects(_valid(shape(found["area"]["geometry"])), corridor))
 
 

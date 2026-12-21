@@ -242,15 +242,20 @@ def _findings(r: _Reader) -> str:
 
 def _routes(r: _Reader) -> str:
     held = r.briefing.get("routes") or {}
+    headlines = {found["id"]: found["headline"] for found in r.briefing.get("findings", [])}
     rows = []
     for leg in LEGS:
         for route in held.get(leg, []):
             far = distance(route["distance_m"]) if "distance_m" in route else ""
             long = f"about {duration(route['duration_minutes'])}" if "duration_minutes" in route else ""
-            state = "A finding may close it" if route.get("lost") else ""
+            state = ""
+            if route.get("lost"):
+                state = "Lost: a closure lies on it with no way round"
+            elif route.get("avoids"):
+                state = f"Goes round: {'; '.join(headlines.get(each, each) for each in route['avoids'])}"
             rows.append(
                 f"<tr><td>{escape(route_name(leg, route, held.get(leg, [])))}</td>"
-                f"<td>{far}</td><td>{long}</td><td>{state}</td></tr>"
+                f"<td>{far}</td><td>{long}</td><td>{escape(state)}</td></tr>"
             )
     if not rows:
         return ""

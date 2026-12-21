@@ -637,6 +637,14 @@ export interface Route {
    */
   lost?: boolean;
   /**
+   * On a way out that goes round a closure: the findings it goes round (ADR 0053). Its geometry, length and time are those of the way round.
+   *
+   * @minItems 1
+   *
+   * Items: A short lower-case identifier. It is unique among its own kind within one document; code checks that, a schema cannot.
+   */
+  avoids?: [string, ...string[]];
+  /**
    * On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).
    */
   independent?: boolean;
@@ -664,6 +672,14 @@ export interface Route1 {
    * On a way out: whether a closure lies on it with no way round (ADR 0031).
    */
   lost?: boolean;
+  /**
+   * On a way out that goes round a closure: the findings it goes round (ADR 0053). Its geometry, length and time are those of the way round.
+   *
+   * @minItems 1
+   *
+   * Items: A short lower-case identifier. It is unique among its own kind within one document; code checks that, a schema cannot.
+   */
+  avoids?: [string, ...string[]];
   /**
    * On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).
    */

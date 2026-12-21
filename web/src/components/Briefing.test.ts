@@ -56,6 +56,17 @@ describe("Briefing", () => {
     expect(screen.getAllByText("If it comes about, leave by the way out.")).toHaveLength(2);
   });
 
+  it("names the closure a way out goes round", () => {
+    const briefing = example("assessed-proceed");
+    const way = briefing.routes?.egress[0];
+    const finding = briefing.findings?.[0];
+    if (way === undefined || finding === undefined) throw new Error("no way out, or no finding");
+    Object.assign(way, { avoids: [finding.id], lost: false });
+    render(Briefing, { briefing, now: BEFORE });
+    const said = screen.getByText(/It goes round a closure, and is not the way in your plan/);
+    expect(said.textContent).toContain(finding.headline);
+  });
+
   it("says why there is no second way out, and never calls a way open that no source spoke for", () => {
     const briefing = example("assessed-proceed");
     if (briefing.routes === undefined) throw new Error("the example has no routes");

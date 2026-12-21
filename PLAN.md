@@ -87,8 +87,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | 2 | The router on one machine: the script that builds a state, the client, recorded answers for the tests | Committed, no pull request yet | |
 | 3 | A route offered on the Confirm screen, between places the user marked | Committed, no pull request yet | |
 | 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | Committed, no pull request yet | |
-| 5 | Closures: a way round, and a way out that is lost | In progress | |
-| 6 | Place names: the gazetteer, and a list to pick from | Not started | |
+| 5 | Closures: a way round, and a way out that is lost | Committed, no pull request yet | |
+| 6 | Place names: the gazetteer, and a list to pick from | In progress | |
 | 7 | Close the local part: a scenario that reaches `proceed`, and the documents | Not started | |
 
 Pull requests outside a phase: #3 (`scripts/check.sh`), #4 and #5 (budget alerts), #13 (the comparison with other tools), #20 (licence), #21 (the rename to gonogo), #27 and #28 (the repository made ready to be public).
@@ -138,6 +138,7 @@ Status snapshot, 2026-12-11:
 | Order of work | The graph, then the web app, built on one machine with stand-ins for each cloud part; the rest of the sources paused; speech last | [0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md) |
 | Local sources | A local run asks the live sources when `SOURCES_LIVE=1` and a contact address are set; tests never do | [0045](docs/adr/0045-a-local-run-may-ask-the-live-sources.md) |
 | Second way out | Asked for with the first road ruled out, then measured; counts only when it shares no more than policy allows at each end; none for a route drawn by hand | [0052](docs/adr/0052-a-second-way-out-that-stands-apart.md) |
+| Closures | A finding about roads is on a way when it runs within 50 m of it. A way out goes round a closure when the router finds a way inside the area assessed, and is lost otherwise | [0053](docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md) |
 | Geocoding and routes | Valhalla and an open gazetteer in each cluster; closures and incidents from government road feeds | [0024](docs/adr/0024-geocoding-and-routes-on-open-data.md) |
 | Baselines | Seasonal and historical context from catalogues that can be asked about an area, counted by code with numbers from policy, never from model memory | [0025](docs/adr/0025-seasonal-and-historical-baselines.md) |
 | Policy engine | An OPA sidecar asked at seven fixed points; time passed in; only allowlisted built-ins; fail closed: a policy failure is a negative recommendation | [0026](docs/adr/0026-policy-engine-opa-sidecar.md) |

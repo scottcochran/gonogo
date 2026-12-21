@@ -238,6 +238,21 @@ def test_an_emergency_gives_the_numbers_first(repository: Path) -> None:
     assert page.index("<strong>999</strong>") < page.index("<h2>Map</h2>")
 
 
+def test_a_way_round_a_closure_names_it(repository: Path) -> None:
+    """ADR 0053. A way that is lost says so too."""
+    briefing = example(repository, "assessed-proceed")
+    way, found = briefing["routes"]["egress"][0], briefing["findings"][0]
+    way["avoids"], found["headline"] = [found["id"]], "Road <shut> at the bridge"
+
+    def page() -> str:
+        return html(briefing, briefing, [], stamp(briefing, NOW), FALLBACK_NUMBERS, [], False)
+
+    assert "Goes round: Road &lt;shut&gt; at the bridge" in page()
+    del way["avoids"]
+    way["lost"] = True
+    assert "Lost: a closure lies on it with no way round" in page()
+
+
 def test_what_a_source_wrote_is_shown_as_text(repository: Path, registry: Registry) -> None:
     """Fetched text is data (ADR 0023): markup in it is never rendered."""
     briefing = example(repository, "assessed-proceed")

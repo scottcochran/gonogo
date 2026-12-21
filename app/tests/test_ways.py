@@ -1,11 +1,12 @@
-"""test_ways.py: the second way out, from the search to the briefing
-(ADR 0052).
+"""test_ways.py: the second way out, and the way round a closure, from the
+search to the briefing (ADR 0052, 0053).
 
-The router's side is three recorded conversations (tests/routes/second-*),
-each every question one search asked, with its answer. A question that was
+The router's side is recorded conversations (tests/routes/second-* and
+round-shore), each every question one search asked, with its answer. A question that was
 not recorded fails the test, so a change to how the search asks shows here.
 """
 
+import dataclasses
 import datetime
 import itertools
 import json
@@ -15,14 +16,14 @@ from typing import Any
 
 import httpx
 import pytest
-from shapely.geometry import LineString
+from shapely.geometry import LineString, shape
 
-from agents.envelope import Envelope, Margins, build
+from agents.envelope import Envelope, Margins, build, on_road, road_along
 from agents.graph import facts, ways
 from agents.models.fake import FakeModel
 from agents.policy.client import Policy
 from agents.routes.client import Position, Router, apart_m, decoded
-from agents.routes.second import confirmed, second_way
+from agents.routes.second import confirmed, second_way, stands_apart
 from agents.sources.outlines import Outlines
 from agents.sources.registry import Registry
 from graphs import FakeAsker, answered, narration, recordings, run_to_end, services, shapes, the_plan
@@ -42,9 +43,11 @@ LEG = {"lon": 1e-5, "lat": 1e-5}
 
 
 def kept(name: str) -> list[dict[str, Any]]:
-    found: list[dict[str, Any]] = json.loads(
-        (Path(__file__).parent / "routes" / f"second-{name}.json").read_text(encoding="utf-8")
-    )
+    folder = Path(__file__).parent / "routes"
+    found: list[dict[str, Any]] = []
+    for path in (folder / f"second-{name}.json", folder / f"round-{name}.json"):
+        if path.exists():
+            found += json.loads(path.read_text(encoding="utf-8"))
     return found
 
 
@@ -207,7 +210,7 @@ def test_a_way_that_always_shares_is_not_given() -> None:
             "http://router.test", datetime.date(2026, 12, 20), transport=httpx.MockTransport(same)
         ) as router:
             way = await router.route(ends("shore"), "drive")
-            return await second_way(router, way, ends("shore"), "drive", 5_000.0)
+            return await second_way(router, way.line, ends("shore"), "drive", 5_000.0)
 
     assert run(work()) is None
     assert 1 < len(asked) <= 5
@@ -271,7 +274,7 @@ def test_each_way_out_is_lost_by_a_closure_on_it(repository: Path, registry: Reg
     _, envelope, second = both(repository)
     access = [{"id": "us-mn-work-zones", "reached": True}]
     middle = second["coordinates"][len(second["coordinates"]) // 2]
-    first = envelope.way_out.coords[len(envelope.way_out.coords) // 2]
+    first = envelope.way_out.line.coords[len(envelope.way_out.line.coords) // 2]
     primary, alternate = {"role": "primary"}, {"role": "alternate", "independent": True}
 
     def said(found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -293,7 +296,7 @@ def test_each_way_out_is_lost_by_a_closure_on_it(repository: Path, registry: Reg
 def test_a_condition_near_the_first_way_says_to_leave_by_the_second(repository: Path) -> None:
     alone, envelope, second = both(repository)
     opened = [{"role": "primary", "lost": False}, {"role": "alternate", "independent": True, "lost": False}]
-    first = envelope.way_out.coords[len(envelope.way_out.coords) // 2]
+    first = envelope.way_out.line.coords[len(envelope.way_out.line.coords) // 2]
     lake = closure([first[0] + 0.02, first[1] - 0.05])
     inland = closure(second["coordinates"][len(second["coordinates"]) // 2])
     assert facts.leave_by(lake, opened, envelope) == "egress-alternate"
@@ -302,7 +305,154 @@ def test_a_condition_near_the_first_way_says_to_leave_by_the_second(repository: 
     assert facts.leave_by(lake, opened, alone) == "egress-primary", "there is no second"
 
 
+# A way round a closure
+
+
+def along(line: Sequence[Any], part: float, name: str) -> dict[str, Any]:
+    """A closure as a feed draws one: a stretch of the road, eleven metres to
+    the side."""
+    at = int(len(line) * part)
+    stretch = [[lon, round(lat + 0.0001, 6)] for lon, lat in line[at : at + 12]]
+    return {"id": name, "kind": "closure", "area": {"geometry": {"type": "LineString", "coordinates": stretch}}}
+
+
+@dataclasses.dataclass
+class Shore:
+    """Grand Marais to Lutsen: the shore road, and a way inland."""
+
+    plan: dict[str, Any]
+    routed: dict[str, Any]
+    envelope: Envelope
+    first: list[Any]
+    second: list[Any]
+
+    def round(self, *closures: Mapping[str, Any], envelope: Envelope | None = None) -> dict[str, Any]:
+        async def work() -> dict[str, Any]:
+            async with the_router("shore") as router:
+                return await ways.go_round(self.plan, self.routed, TABLE, closures, envelope or self.envelope, router)
+
+        return run(work())
+
+
+@pytest.fixture
+def shore(repository: Path) -> Shore:
+    plan = shore_plan(repository)
+    routed = find("shore", plan)
+    second = routed["second"]["route"]
+    return Shore(
+        plan, routed, build(plan, MARGINS, second), plan["egress"]["route"]["coordinates"], second["coordinates"]
+    )
+
+
+def test_a_way_out_goes_round_a_closure(shore: Shore) -> None:
+    shut = along(shore.first, 0.5, "a")
+    found = shore.round(shut)
+    assert list(found) == ["primary"]
+    way = found["primary"]
+    assert (way["distance_m"], way["duration_minutes"], way["avoids"]) == (30_709, 29, ["a"])
+    line = way["route"]["coordinates"]
+    assert (line[0], line[-1]) == (shore.first[0], shore.first[-1])
+    assert not on_road(shape(shut["area"]["geometry"]), road_along(LineString(line)))
+    assert stands_apart(shore.second, line, 5_000.0)
+    assert shore.round() == {}, "nothing is shut"
+
+
+def test_a_second_way_goes_round_and_still_keeps_off_the_first(shore: Shore) -> None:
+    """With only the closure ruled out, the router goes back to the first."""
+    shut = along(shore.second, 0.5, "b")
+    found = shore.round(shut)
+    assert list(found) == ["alternate"]
+    assert (found["alternate"]["distance_m"], found["alternate"]["avoids"]) == (40_196, ["b"])
+    line = found["alternate"]["route"]["coordinates"]
+    assert stands_apart(shore.first, line, 5_000.0)
+    assert not on_road(shape(shut["area"]["geometry"]), road_along(LineString(line)))
+
+
+def test_both_ways_go_round_and_stand_apart(shore: Shore) -> None:
+    found = shore.round(along(shore.first, 0.5, "a"), along(shore.second, 0.5, "b"))
+    assert [(role, way["avoids"]) for role, way in found.items()] == [("primary", ["a"]), ("alternate", ["b"])]
+    one, other = (way["route"]["coordinates"] for way in found.values())
+    assert stands_apart(one, other, 5_000.0)
+
+
+@pytest.mark.parametrize("which", ["first", "second"])
+def test_a_way_out_with_no_way_round_is_lost(shore: Shore, registry: Registry, which: str) -> None:
+    line, role = (shore.first, "primary") if which == "first" else (shore.second, "alternate")
+    shut = along(line, 0.8, "a")
+    rounds = shore.round(shut)
+    assert rounds == {}
+    access = [{"id": "us-mn-work-zones", "reached": True}]
+    said = facts.ways_out([shut], access, registry, shore.envelope, rounds)
+    assert [way["role"] for way in said if way["lost"]] == [role]
+
+
+def test_a_way_round_that_leaves_the_area_assessed_does_not_count(shore: Shore) -> None:
+    """Beyond it no source was asked, so another closure would not be seen."""
+    margins = dataclasses.replace(MARGINS, egress=dataclasses.replace(MARGINS.egress, corridor_width_km=1))
+    narrow = build(shore.plan, margins, shore.routed["second"]["route"])
+    assert shore.round(along(shore.first, 0.5, "a"), envelope=narrow) == {}
+
+
+def test_no_way_round_is_asked_for_a_way_drawn_by_hand_or_with_no_router(shore: Shore) -> None:
+    shut = [along(shore.first, 0.5, "a")]
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    async def work(routed: Mapping[str, Any]) -> dict[str, Any]:
+        async with Router(
+            "http://router.test", datetime.date(2026, 12, 20), transport=httpx.MockTransport(refuse)
+        ) as router:
+            return await ways.go_round(shore.plan, routed, TABLE, shut, shore.envelope, router)
+
+    assert run(work(shore.routed)) == {}
+    assert run(work({"no_second_way": "drawn-by-hand"})) == {}
+    assert run(ways.go_round(shore.plan, shore.routed, TABLE, shut, shore.envelope, None)) == {}
+
+
 # The briefing
+
+
+def test_a_run_goes_round_a_closure_of_the_second_way(
+    opa: RunningOPA,
+    decision_schemas: Path,
+    registry: Registry,
+    outlines: Outlines,
+    repository: Path,
+    shore: Shore,
+) -> None:
+    """The closure is in the margin, so the plan is not blocked, and the way
+    out is still there. The shore road's own closure blocks the plan, though
+    there is a way round it."""
+    path = repository / "app/schemas/finding/examples/v1/valid/closure-extracted.json"
+    example = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("relation", "meets", "quote"):
+        del example[key]
+    example |= {"source": {"id": "us-mn-work-zones", "tier": 1}, "method": "mapped", "link": "https://511mn.org/"}
+
+    async def work(line: list[Any]) -> dict[str, Any]:
+        shut = example | {"area": {"name": "A road", **along(line, 0.5, "a")["area"]}}
+        asker = FakeAsker({"us-mn-work-zones": answered("us-mn-work-zones", shut)})
+        said = narration("insufficient-information", [], [])
+        async with Policy(opa.address, decision_schemas) as policy, the_router("shore") as router:
+            model = FakeModel(shapes(repository), recordings([said, said]))
+            built = services(policy, model, asker, registry, outlines, repository, opa.digest)
+            built.router = router
+            return await run_to_end(built, shore.plan)
+
+    end = run(work(shore.second))
+    primary, alternate = end["briefing"]["routes"]["egress"]
+    assert "avoids" not in primary
+    assert (alternate["distance_m"], alternate["lost"]) == (40_196, False)
+    assert alternate["avoids"] == [end["briefing"]["findings"][0]["id"]]
+    assert "egress-alternate" not in end["emergency"]["missing"]
+    assert end["briefing"]["verdict"]["class"] != "do-not-proceed"
+
+    end = run(work(shore.first))
+    primary, alternate = end["briefing"]["routes"]["egress"]
+    assert (primary["distance_m"], primary["lost"], len(primary["avoids"])) == (30_709, False, 1)
+    assert end["briefing"]["verdict"]["class"] == "do-not-proceed"
+    assert end["briefing"]["plan"]["egress"]["route"]["coordinates"] == shore.first, "the plan is as confirmed"
 
 
 @pytest.mark.parametrize("answers", [True, False], ids=["the road feed answered", "it did not"])

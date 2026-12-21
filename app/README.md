@@ -104,6 +104,7 @@ Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](
 | --- | --- |
 | `routes/client.py` | Asks for the way through two or more places, by one mode, with up to 50 roads ruled out. Gives the line, its length, its time without traffic, and the date of the roads |
 | `routes/second.py` | Tells whether a line is one the router drew, and finds a second way that stands apart from it |
+| `routes/round.py` | Asks for a way round the closures on a way |
 | `routes/local.py` | Runs the router on this machine, on the loopback address, on the data `scripts/build-routes.sh` wrote |
 
 **No way is an answer, and no answer is a failure.** `NoRoute` means the router looked and found none. `RouterFailure` means nobody knows. The two are never read as one.
@@ -111,6 +112,8 @@ Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](
 **A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to where the way passes it. In a plan the line runs from place to place, with a straight line to the nearest road at each end, so the ground between is assessed too.
 
 **A second way out is found by ruling out the first** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). Up to 48 points along the first way are ruled out, and the answer is laid over the first way and measured. Where the two run within 50 m of each other, the points are set closer and the router is asked again, up to four times. They may share a stretch at each end, by policy's number and never more than a quarter of the way. They may cross: beside each other for 200 m, or for 500 m when no cleaner answer comes. A line the router did not draw has no second way.
+
+**A way round a closure is found the same way** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). The road is ruled out where the closure lies on the way, and the answer is laid over every closure. If it meets one, that road is ruled out too, up to four times. A second way out goes round with the first ruled out as well, or the router would go back to it.
 
 **Nothing is logged.** The router's log is off, and each question is a POST, because its log would hold the first line of a request.
 
@@ -191,6 +194,8 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **A finding is placed by its area and its period.** It is outside, and dropped, unless both meet the envelope. It is on the plan when they also meet the places, the routes and the plan's own period; otherwise it is in the margin. A time a source left out never moves a finding out: no start means it has begun, no end means it lasts.
 
+**A finding about roads is on the road it runs along** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). A feed may draw the other carriageway, twenty metres from the plan's line. So a closure, or any finding of access and traffic, is on a way when it touches it, is a point within 50 m of it, or runs within 50 m of it for 150 m or half its own length. A side street that only reaches the way is not on it. Any other finding is where it is drawn.
+
 **The geometry suite** ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) checks a radius and a corridor against the test's own distance formula, a window worked out by hand, an area against the circle's, the event example of the plan schema against the envelope stored in `tests/envelopes/`, and eleven fixed findings placed by hand. A change meant to move an envelope rewrites the stored one, and the diff shows it.
 
 ## The assessment graph
@@ -210,9 +215,11 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
 
-**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies within 50 m of it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere both ways out are missing, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it with no way round ([0031](../docs/adr/0031-emergency-planning-policy.md), [0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). A closure of another road is a condition. Three states have such a source. Elsewhere both ways out are missing, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
 
 **The second way out is not the plan** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). The sources are asked about it, and the window stays open for the longer way. A finding on it is in the margin, not on the plan. When a condition is near the first way and not near the second, its turn-back trigger says to leave by the second. The briefing says why when there is none: the way was drawn by hand, the router found none, or it could not be asked.
+
+**A way round counts when three things hold** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). No closure lies on it, it stays inside the area the sources were asked about, and it stands apart from the other way out, unless that one is shut. The `emergency` stage asks for it, once the sources have answered. The briefing draws the way as it goes round and names the closures it avoids. The plan stays as confirmed, so a closure of the plan's own road still blocks it.
 
 **What past years were like is counted, not told** ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)). The source plan returns policy's numbers: how many years, how wide a season, the smallest event, and what a count means. `sources/history.py` asks each source of the past, counts the years with an event, and writes one finding for each count, in fixed words. It is a condition and never blocks.
 

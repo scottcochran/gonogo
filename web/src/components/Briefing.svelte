@@ -356,6 +356,8 @@
                   )} without traffic{/if}.
                 {#if "lost" in route && route.lost === true}
                   <strong class="lost">Lost: a closure lies on it with no way round.</strong>
+                {:else if "avoids" in route && route.avoids !== undefined}
+                  It goes round a closure, and is not the way in your plan: {route.avoids.map(cited).join("; ")}.
                 {:else if "lost" in route}
                   No source reported a closure on it.
                 {/if}

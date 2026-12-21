@@ -21,7 +21,8 @@ says so, and policy counts the part as missing. Nothing is assumed:
 |                 | found, if any (ADR 0052). Each is said to be open only when |
 |                 | a source for access and traffic answered that speaks for    |
 |                 | more than sites (ADR 0049), and lost when a closure lies on |
-|                 | it. Otherwise not listed: policy counts it as missing       |
+|                 | it and there is no way round (ADR 0053). Otherwise not      |
+|                 | listed: policy counts it as missing                         |
 | Check-ins       | From the window, at the profile's longest gap               |
 """
 
@@ -126,18 +127,23 @@ def for_verdict(found: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def ways_out(
-    found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]], registry: Registry, envelope: Envelope
+    found: Sequence[Mapping[str, Any]],
+    reports: Sequence[Mapping[str, Any]],
+    registry: Registry,
+    envelope: Envelope,
+    rounds: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """The ways out code can speak for: the plan's own, and the second one
     code found, which stands apart from it (ADR 0052). Each is lost when a
-    closure lies on it (ADR 0031), open when a source for access and traffic
-    answered, and otherwise not listed. A closure beside it, in the margin,
-    closes another road. It is a condition.
+    closure lies on it (ADR 0031) and `rounds` holds no way round it
+    (ways.py), open when a source for access and traffic answered, and
+    otherwise not listed. A closure of another road is a condition.
 
     A source that speaks only for sites never opens one. A park's alerts say
     nothing of the road outside the park (ADR 0049)."""
     closures = [one for one in found if one["kind"] == "closure"]
     answered = any(one["reached"] and _speaks_for_roads(registry[one["id"]]) for one in reports)
+    rounds = rounds or {}
     listed: list[dict[str, Any]] = []
     for way, says in (
         (envelope.way_out, {"role": "primary"}),
@@ -145,7 +151,7 @@ def ways_out(
     ):
         if way is None:
             continue
-        lost = any(lies_on(one, way, envelope) for one in closures)
+        lost = says["role"] not in rounds and any(lies_on(one, way, envelope) for one in closures)
         if lost or answered:
             listed.append({**says, "lost": lost})
     return listed

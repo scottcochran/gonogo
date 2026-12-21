@@ -514,7 +514,8 @@
             "$ref": "#/$defs/route",
             "properties": {
               "lost": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
-              "independent": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
+              "independent": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" },
+              "avoids": { "$ref": "urn:gonogo:schema:common:v1#/$defs/absent" }
             }
           },
           "contains": {
@@ -577,6 +578,13 @@
         "lost": {
           "description": "On a way out: whether a closure lies on it with no way round (ADR 0031).",
           "type": "boolean"
+        },
+        "avoids": {
+          "description": "On a way out that goes round a closure: the findings it goes round (ADR 0053). Its geometry, length and time are those of the way round.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "urn:gonogo:schema:common:v1#/$defs/id" }
         },
         "independent": {
           "description": "On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).",
