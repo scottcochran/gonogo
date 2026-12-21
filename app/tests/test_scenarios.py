@@ -22,6 +22,7 @@ is a source that cannot be reached. The adapter tests check each request's
 parameters exactly.
 """
 
+import contextlib
 import datetime
 import json
 from collections.abc import Callable, Mapping, Sequence
@@ -41,6 +42,7 @@ from agents.sources.outlines import Outlines
 from agents.sources.recorder import Recording, load
 from agents.sources.registry import Registry
 from graphs import INTAKE, REQUEST, REQUEST_LABELS, SUMMARY_LABELS, Clock, low, narration, run_to_end, services, shapes
+from routers import the_router
 from support import RunningOPA, run
 
 TESTS = Path(__file__).parent
@@ -136,6 +138,9 @@ class Scenario:
     earlier: dict[str, Any] | None = None
     policy_stops_before: str | None = None
     model: dict[str, list[Any]] = field(default_factory=dict)
+    # A conversation with the router (tests/routes). Without one the run has
+    # no router, and no second way out.
+    router: str | None = None
 
     @classmethod
     def read(cls, name: str) -> "Scenario":
@@ -189,6 +194,11 @@ def gave(end: Mapping[str, Any]) -> dict[str, Any]:
         shown["verdict"] = {key: value for key, value in verdict.items() if key not in ("sentence", "valid_until")}
     plan = briefing.get("emergency_plan")
     if plan is not None:
+        # As policy was told. The briefing says only whether one is lost: a way
+        # no source spoke for is neither lost nor open (ADR 0031).
+        ways = {one["role"]: "lost" if one["lost"] else "open" for one in end["emergency_facts"]["ways_out"]}
+        if ways:
+            shown["ways_out"] = ways
         shown["help"] = {
             "lists": {line["id"]: "answered" if line["reached"] else "unreachable" for line in plan["lists"]},
             "nearest": [f"{one['kind']}: {one['name']}, {one['distance_m']} m" for one in plan["facilities"]],
@@ -223,12 +233,18 @@ class Setting:
             policy = Policy(self.opa.address, self.schemas)
 
         async def go() -> dict[str, Any]:
-            async with Client(RECORDINGS_ONLY, transport=transport, clock=clock) as client, policy:
+            async with (
+                Client(RECORDINGS_ONLY, transport=transport, clock=clock) as client,
+                policy,
+                contextlib.AsyncExitStack() as stack,
+            ):
                 asker = Adapters(fetcher(client, clock), self.outlines)
                 model = FakeModel(shapes(self.repository), scenario.recordings(self.repository))
                 built = services(
                     policy, model, asker, self.registry, self.outlines, self.repository, self.opa.digest, clock
                 )
+                if scenario.router is not None:
+                    built.router = await stack.enter_async_context(the_router(scenario.router))
                 if scenario.earlier is not None:
                     clock.now = scenario.now - datetime.timedelta(hours=scenario.earlier["hours_before"])
                     transport.now = by_address(responses(scenario.earlier["responses"]))
@@ -293,23 +309,12 @@ def test_a_suggestion_the_classifier_rejects_changes_nothing(ends: Callable[[str
     assert len(rejected["provenance"]["decisions"]) > len(without["provenance"]["decisions"])
 
 
-# The verdict classes a scenario can reach now. Proceed waits: with no second
-# way out, no plan has its emergency plan whole (ADR 0031, 0044).
-CLASSES = {
-    "do-not-proceed": None,
-    "insufficient-information": None,
-    "proceed": "a second way out, so that an emergency plan can be whole",
-}
-
-
-@pytest.mark.parametrize("verdict", sorted(CLASSES))
+@pytest.mark.parametrize("verdict", ["do-not-proceed", "insufficient-information", "proceed"])
 def test_every_finding_gathered_is_shown_whatever_the_class(
     ends: Callable[[str], dict[str, Any]], verdict: str
 ) -> None:
     """A briefing carries every finding the run placed in the envelope, under
     each class, and when policy could not be asked (ADR 0040)."""
-    if CLASSES[verdict] is not None:
-        pytest.skip(f"no scenario can reach {verdict} yet: it waits for {CLASSES[verdict]}")
     named = [name for name in _named() if Scenario.read(name).expect.get("verdict", {}).get("class") == verdict]
     assert named, f"no scenario ends in {verdict}"
     shown = 0
@@ -323,7 +328,6 @@ def test_every_finding_gathered_is_shown_whatever_the_class(
 
 # Scenarios ADR 0040 names that cannot be built yet, and what each waits for.
 WAITING = {
-    "a-clear-positive": "a plan that can reach proceed: a second way out",
     "sources-that-disagree": "two sources read for the same hazard in the same place",
 }
 

@@ -27,6 +27,7 @@ from agents.routes.second import confirmed, second_way, stands_apart
 from agents.sources.outlines import Outlines
 from agents.sources.registry import Registry
 from graphs import FakeAsker, answered, narration, recordings, run_to_end, services, shapes, the_plan
+from routers import kept, the_router
 from support import RunningOPA, run
 
 TABLE = {"alternate": True, "shared_ends_km": 5}
@@ -39,42 +40,6 @@ MARGINS = Margins.from_policy(
         "egress": {"mode": "drive", "corridor_width_km": 10, "delay_hours": 3, "speed_kmh": 40},
     }
 )
-LEG = {"lon": 1e-5, "lat": 1e-5}
-
-
-def kept(name: str) -> list[dict[str, Any]]:
-    folder = Path(__file__).parent / "routes"
-    found: list[dict[str, Any]] = []
-    for path in (folder / f"second-{name}.json", folder / f"round-{name}.json"):
-        if path.exists():
-            found += json.loads(path.read_text(encoding="utf-8"))
-    return found
-
-
-def near(one: Sequence[Mapping[str, float]], other: Sequence[Mapping[str, float]]) -> bool:
-    """The same points, to within a metre: another machine's arithmetic may
-    round the last digit the other way."""
-    return len(one) == len(other) and all(
-        abs(a[key] - b[key]) <= LEG[key] for a, b in zip(one, other, strict=True) for key in LEG
-    )
-
-
-def the_router(name: str) -> Router:
-    conversation = kept(name)
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        asked = json.loads(request.content)
-        for each in conversation:
-            question = each["question"]
-            if near(question["locations"], asked["locations"]) and near(
-                question.get("exclude_locations", []), asked.get("exclude_locations", [])
-            ):
-                return httpx.Response(each["status"], json=each["answer"])
-        raise AssertionError("the router was asked something that was not recorded")
-
-    return Router(
-        "http://router.test", datetime.date(2026, 12, 20), covers="Minnesota", transport=httpx.MockTransport(answer)
-    )
 
 
 def ends(name: str) -> list[Position]:

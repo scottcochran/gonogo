@@ -1,0 +1,77 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.5,
+       47.86
+      ],
+      [
+       -90.48,
+       47.86
+      ],
+      [
+       -90.48,
+       47.88
+      ],
+      [
+       -90.5,
+       47.88
+      ],
+      [
+       -90.5,
+       47.86
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2011,
+    "GIS_ACRES": 640.0,
+    "FEATURE_CA": "Wildfire Final Fire Perimeter"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 2,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -90.42,
+       47.88
+      ],
+      [
+       -90.4,
+       47.88
+      ],
+      [
+       -90.4,
+       47.900000000000006
+      ],
+      [
+       -90.42,
+       47.900000000000006
+      ],
+      [
+       -90.42,
+       47.88
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "FIRE_YEAR_INT": 2018,
+    "GIS_ACRES": 415.5,
+    "FEATURE_CA": "Wildfire Final Fire Perimeter"
+   }
+  }
+ ]
+}

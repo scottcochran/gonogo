@@ -15,8 +15,9 @@ One JSON file here, named for what it shows.
 | `request` | The request, where it matters. Otherwise the suite's own |
 | `model` | Role outputs, where they matter. Otherwise intake drafts the plan, the classifier finds nothing, and the summary states the expected verdict and cites every expected finding |
 | `earlier` | A run some hours before, with its own responses, that fills the cache |
+| `router` | A conversation with the router, by name, from [`../routes/`](../routes/README.md). Without one there is no router, and so no second way out |
 | `policy_stops_before` | The decision point before which the scenario's own OPA process is stopped |
-| `expect` | The fields the briefing must give, exactly: the outcome, the verdict with its rules, blockers, shortfalls and conditions, each finding and where it was placed, the status of every source, and the nearest help with whether each facility list answered |
+| `expect` | The fields the briefing must give, exactly: the outcome, the verdict with its rules, blockers, shortfalls and conditions, each finding and where it was placed, the status of every source, each way out that policy was told is open or lost, and the nearest help with whether each facility list answered |
 
 **A response answers any request to its address that names the same parameters.** The names matter because the live earthquakes and the catalogue of past ones share an address. A scenario's plan is not the plan a recording was made for, and a source asked by a box would never match a recording otherwise. Where a scenario holds more than one response at an address, the parameters in which they differ tell them apart, as the pages of a feature service are. A request that no response answers is a source that cannot be reached. Each request's parameters are checked exactly by the adapter tests, not here.
 
@@ -26,6 +27,7 @@ One JSON file here, named for what it shows.
 
 | Scenario | Plan | What it shows | Verdict |
 | --- | --- | --- | --- |
+| `a-clear-positive` | Lutsen to Grand Marais, Minnesota, six months off | Everything policy requires that far ahead answers. The router finds a second way out, and Minnesota's feed reports no closure on either, so the emergency plan is whole. Past fires are a condition | `proceed` |
 | `a-finding-that-blocks` | Kabul | Canada and the United Kingdom both advise against all travel to Afghanistan. Both findings block by their levels | `do-not-proceed` |
 | `a-plan-outside-coverage` | Tulum, Mexico | Every United States source is `not-covered`. Canada's advice for Mexico, "a high degree of caution, with regional advisories", blocks | `do-not-proceed` |
 | `a-finding-only-in-the-margin` | Springfield to Huntley Meadows, Virginia | Two small craft advisories on the Potomac fall in the envelope but off the plan. Each is a condition, never a blocker | `insufficient-information` |
@@ -38,9 +40,9 @@ One JSON file here, named for what it shows.
 | `an-emergency-in-progress` | Leadville, Colorado | The classifier confirms an emergency. The run ends before any source is asked, so the context it has is the link-only sources | None: the emergency briefing |
 | `policy-stopped-part-way` | Springfield to Huntley Meadows, Virginia | OPA stops before the verdict. The briefing is `do-not-proceed` with the reason `policy-unavailable`, and keeps the two findings and the plan | `do-not-proceed` |
 
-Every plan is `insufficient-information` at best for now: with no second way out, no emergency plan is whole.
+**`proceed` is reached only far ahead.** Within 14 days of a plan, every profile requires `us-cdc-health-alerts`, which has no access, so the same trip next week is `insufficient-information`. Six months ahead, policy requires only the terrorism advisories and one record of past years, and the emergency plan. The weather, the wildfires and the earthquakes are not required that far ahead, and in this scenario they do not answer. The briefing lists each as unreachable.
 
-**Waiting.** Two scenarios of 0040 cannot be built yet. Each is listed in the suite, with what it waits for, and the suite fails if a file of that name exists while it is still listed: a clear positive (a plan that can reach `proceed`) and sources that disagree (two sources read for the same hazard in one place). The check that every finding gathered is shown runs for `do-not-proceed` and `insufficient-information`, and names `proceed` as waiting.
+**Waiting.** One scenario of 0040 cannot be built yet: sources that disagree (two sources read for the same hazard in one place). It is listed in the suite, with what it waits for, and the suite fails if a file of that name exists while it is still listed.
 
 ## Changing an expected result
 
@@ -50,6 +52,8 @@ An expected verdict is changed on purpose or not at all ([0040](../../../docs/ad
 
 | Response | Why |
 | --- | --- |
+| `responses/us-dhs-ntas/none` | No terrorism advisory in force, which is what the feed held when it was asked. Its licence does not allow a recording |
+| `responses/us-nifc-fire-history/grand-marais` | Two invented fires near Grand Marais, in the shape of the [fixture](../fixtures/README.md) for Leadville. Its licence does not allow a recording |
 | `responses/us-nws-alerts/none` | The weather alerts with nothing in force, in the shape of the recorded answers. The one recorded empty answer is for Minnesota, and says so in its title |
 
 The recorded Weather Service responses are public data and hold nothing from a user ([0039](../../../docs/adr/0039-privacy-and-retention.md)).
