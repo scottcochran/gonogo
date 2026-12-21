@@ -103,6 +103,7 @@ expected_vocabulary := {
 	"emergency_reasons": ["phrase-matched", "label-confirmed"],
 	"failure_reasons": ["policy-unavailable"],
 	"route_roles": ["primary", "alternate"],
+	"no_second_way": ["drawn-by-hand", "none-found", "not-looked-for"],
 	"facilities": ["hospital", "shelter", "station"],
 	"emergency_elements": [
 		"egress-primary",
@@ -181,7 +182,7 @@ test_a_role_may_suggest_every_label_but_one if {
 }
 
 test_the_contract_version_is_stated if {
-	contract.version == 6
+	contract.version == 7
 }
 
 # ---- Source requirements (ADR 0029) --------------------------------------------
@@ -311,11 +312,11 @@ test_every_profile_says_whether_it_has_limits if {
 # ---- The emergency plan (ADR 0031) ----------------------------------------------
 
 # The cells of a profile's emergency table: whether an alternate way out is
-# required, each kind of facility, and the check-in gap.
-emergency_cells_in_data contains [profile, "alternate"] if {
+# required and how much it may share, each kind of facility, and the check-in
+# gap.
+emergency_cells_in_data contains [profile, key] if {
 	some profile, tables in profiles
 	some key, _ in tables.emergency.egress
-	key == "alternate"
 }
 
 emergency_cells_in_data contains [profile, kind] if {
@@ -344,9 +345,9 @@ test_every_emergency_cell_is_tested_and_the_reverse if {
 test_there_is_an_emergency_cell_for_every_profile_and_part if {
 	wanted := {[profile, cell] |
 		some profile in vocabulary.profiles
-		some cell in ({"alternate", "check_in_max_gap_hours"} | {kind | some kind in vocabulary.facilities})
+		some cell in ({"alternate", "shared_ends_km", "check_in_max_gap_hours"} | {kind | some kind in vocabulary.facilities})
 	}
-	count(wanted) == 25
+	count(wanted) == 30
 	emergency_cells_in_data == wanted
 }
 
@@ -355,7 +356,7 @@ test_there_is_an_emergency_cell_for_every_profile_and_part if {
 test_each_emergency_table_has_exactly_these_parts[profile] if {
 	some profile in vocabulary.profiles
 	object.keys(profiles[profile].emergency) == {"egress", "facilities", "check_in_max_gap_hours"}
-	object.keys(profiles[profile].emergency.egress) == {"alternate"}
+	object.keys(profiles[profile].emergency.egress) == {"alternate", "shared_ends_km"}
 }
 
 # Every facility is a part of the emergency plan, under the same name.

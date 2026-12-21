@@ -157,6 +157,13 @@ ELEMENT_WORDS = {
     "check-ins": "times to check in",
 }
 
+# Why there is no second way out (ADR 0052).
+NO_SECOND_WAY_WORDS = {
+    "drawn-by-hand": "No second way out was looked for, because the way out was drawn by hand.",
+    "none-found": "No second way out was found that stands apart from the first.",
+    "not-looked-for": "No second way out was looked for, because the router could not be asked.",
+}
+
 BLOCK_WORDS = {
     "verdict.blocks.closure": "An official closure covers the plan.",
     "verdict.blocks.any-closure": "A closure covers the plan.",

@@ -56,6 +56,18 @@ describe("Briefing", () => {
     expect(screen.getAllByText("If it comes about, leave by the way out.")).toHaveLength(2);
   });
 
+  it("says why there is no second way out, and never calls a way open that no source spoke for", () => {
+    const briefing = example("assessed-proceed");
+    if (briefing.routes === undefined) throw new Error("the example has no routes");
+    briefing.routes.egress = briefing.routes.egress.filter((route) => route.role === "primary");
+    briefing.routes.no_second_way = "none-found";
+    render(Briefing, { briefing, now: BEFORE });
+    expect(screen.getByText("No second way out was found that stands apart from the first.")).toBeTruthy();
+    expect(screen.getByText(/No source reported a closure on it/)).toBeTruthy();
+    const ways = screen.getByRole("region", { name: "Ways in and out" });
+    expect(ways.textContent).not.toMatch(/\bopen\b/i);
+  });
+
   it("counts the records that cannot tell of a risk, beside their source", () => {
     render(Briefing, { briefing: example("assessed-do-not-proceed"), now: BEFORE });
     expect(screen.getByText("2 records here cannot tell of a risk, and are not listed.")).toBeTruthy();

@@ -608,6 +608,10 @@ export interface Routes {
   ingress: Route[];
   egress: Route1[];
   /**
+   * Why the briefing gives no second way out (ADR 0052): the first was drawn by hand, the router found none that stands apart, or no router could be asked.
+   */
+  no_second_way?: "drawn-by-hand" | "none-found" | "not-looked-for";
+  /**
    * The date of the routing data, when a router drew the routes.
    */
   data_date?: string;

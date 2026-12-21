@@ -331,7 +331,7 @@ def test_the_pdf_uses_the_web_app_s_words(repository: Path) -> None:
         return {quoted or plain: text for quoted, plain, text in pairs}
 
     for name in ("VERDICT_WORDS", "DOMAIN_WORDS", "STATUS_WORDS", "FACILITY_WORDS", "PROFILE_WORDS", "MODE_WORDS",
-                 "ELEMENT_WORDS", "BLOCK_WORDS", "CONDITION_WORDS"):  # fmt: skip
+                 "ELEMENT_WORDS", "BLOCK_WORDS", "CONDITION_WORDS", "NO_SECOND_WAY_WORDS"):  # fmt: skip
         assert getattr(words, name) == table(name), name
     failure = table("FAILURE")
     assert (

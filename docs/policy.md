@@ -13,7 +13,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 5. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)), and to 6 on 2026-12-21, when the source plan's answer gained the baseline numbers |
+| The contract version | Built, at 7. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)), and to 6 on 2026-12-21, when the source plan's answer gained the baseline numbers, and to 7 the same day, when the emergency table gained how much two ways out may share ([0052](adr/0052-a-second-way-out-that-stands-apart.md)) |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
@@ -255,6 +255,8 @@ Every briefing carries an emergency plan, whatever its verdict ([0031](adr/0031-
 | `check-ins` | The check-in times, and the window | No stretch is longer than the profile's gap: from the window's start to the first, and between each, up to a last one at or after the window's end |
 
 **A part is missing unless a rule establishes it.** A way out that is not said to be open is not open. A distance that is not a number is not near. A part the vocabulary names and no rule knows is always missing.
+
+**The app marks an alternate as independent, by policy's number.** `egress.shared_ends_km` is how far a second way out may run with the first at each end ([0052](adr/0052-a-second-way-out-that-stands-apart.md)). Admission returns it with the rest of the table. The app asks the router for a way that keeps to it, measures the answer, and reports only one that does.
 
 **Every way out lost is its own answer.** `egress_lost` is true when at least one way out was reported and all are lost. That makes the verdict negative ([0030](adr/0030-verdict-thresholds.md)). With no way out reported, none is known to be lost: the primary is missing, which makes the verdict insufficient.
 

@@ -6,6 +6,9 @@
 #   egress.alternate          whether a second way out is required. It must be
 #                             open, and must not depend on the stretch of the
 #                             first most likely to close
+#   egress.shared_ends_km     how far a second way out may run with the first
+#                             at each end, and still stand apart from it: a
+#                             party leaves by the road it is on (ADR 0052)
 #   facilities                for each kind: whether one is required, how far
 #                             away it may be, and the lowest authority of the
 #                             list it comes from, 1 the highest. A kind that
@@ -15,6 +18,7 @@
 #                             after its end
 egress:
   alternate: true
+  shared_ends_km: 5
 facilities:
   "hospital": {required: true, max_distance_km: 150, min_tier: 2}
   "shelter": {required: false, max_distance_km: 100, min_tier: 4}

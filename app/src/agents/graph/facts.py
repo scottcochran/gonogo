@@ -17,7 +17,8 @@ says so, and policy counts the part as missing. Nothing is assumed:
 |                 | that there is nothing. Findings outside the envelope are    |
 |                 | counted and dropped. So are the records that can tell       |
 |                 | nothing about a risk (ADR 0048)                             |
-| The way out     | The route the user drew, primary. Said to be open only when |
+| The ways out    | The route in the plan, primary, and the second way code     |
+|                 | found, if any (ADR 0052). Each is said to be open only when |
 |                 | a source for access and traffic answered that speaks for    |
 |                 | more than sites (ADR 0049), and lost when a closure lies on |
 |                 | it. Otherwise not listed: policy counts it as missing       |
@@ -31,7 +32,7 @@ from typing import Any
 import shapely
 from shapely.geometry import shape
 
-from agents.envelope import Envelope, place
+from agents.envelope import Envelope, lies_on, near, place
 from agents.sources.answer import Answer
 from agents.sources.clock import stamp
 from agents.sources.outlines import Outlines
@@ -125,20 +126,40 @@ def for_verdict(found: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def ways_out(
-    found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]], registry: Registry
+    found: Sequence[Mapping[str, Any]], reports: Sequence[Mapping[str, Any]], registry: Registry, envelope: Envelope
 ) -> list[dict[str, Any]]:
-    """The ways out code can speak for. The primary is the route the user
-    drew. It is lost when a closure lies on it (ADR 0031), open when a source
-    for access and traffic answered, and otherwise not listed. A closure
-    beside it, in the margin, closes another road. It is a condition.
+    """The ways out code can speak for: the plan's own, and the second one
+    code found, which stands apart from it (ADR 0052). Each is lost when a
+    closure lies on it (ADR 0031), open when a source for access and traffic
+    answered, and otherwise not listed. A closure beside it, in the margin,
+    closes another road. It is a condition.
 
-    A source that speaks only for sites never opens it. A park's alerts say
+    A source that speaks only for sites never opens one. A park's alerts say
     nothing of the road outside the park (ADR 0049)."""
-    lost = any(one["kind"] == "closure" and one["relation"] == "on-plan" and "egress" in one["meets"] for one in found)
-    if lost:
-        return [{"role": "primary", "lost": True}]
+    closures = [one for one in found if one["kind"] == "closure"]
     answered = any(one["reached"] and _speaks_for_roads(registry[one["id"]]) for one in reports)
-    return [{"role": "primary", "lost": False}] if answered else []
+    listed: list[dict[str, Any]] = []
+    for way, says in (
+        (envelope.way_out, {"role": "primary"}),
+        (envelope.second_way_out, {"role": "alternate", "independent": True}),
+    ):
+        if way is None:
+            continue
+        lost = any(lies_on(one, way, envelope) for one in closures)
+        if lost or answered:
+            listed.append({**says, "lost": lost})
+    return listed
+
+
+def leave_by(found: Mapping[str, Any], ways: Sequence[Mapping[str, Any]], envelope: Envelope) -> str:
+    """The way out to take if a condition comes about (ADR 0031): the second
+    one, when it is open and the finding is near the first and not near it.
+    Otherwise the plan's own."""
+    second = envelope.second_way_out
+    opened = any(way["role"] == "alternate" and not way["lost"] for way in ways)
+    if second is not None and opened and near(found, envelope.way_out, envelope) and not near(found, second, envelope):
+        return "egress-alternate"
+    return "egress-primary"
 
 
 def _speaks_for_roads(source: Source) -> bool:

@@ -31,7 +31,7 @@ test_a_camping_plan_driven_in_and_walked_out if {
 			"run": {"tokens_per_run": 60000, "deadline_seconds": 120},
 		},
 		"emergency_plan": {
-			"egress": {"alternate": true},
+			"egress": {"alternate": true, "shared_ends_km": 5},
 			"facilities": {
 				"hospital": {"required": true, "max_distance_km": 150, "min_tier": 2},
 				"shelter": {"required": false, "max_distance_km": 100, "min_tier": 4},
@@ -62,7 +62,7 @@ for_the_plan(margins, envelope, emergency, ingress, egress) := {
 		"run": {"tokens_per_run": 60000, "deadline_seconds": 120},
 	},
 	"emergency_plan": {
-		"egress": {"alternate": emergency.alternate},
+		"egress": {"alternate": emergency.alternate, "shared_ends_km": emergency.shared_ends_km},
 		"facilities": {
 			"hospital": facility(emergency.hospital),
 			"shelter": facility(emergency.shelter),

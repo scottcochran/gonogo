@@ -179,6 +179,13 @@ export function routeName(leg: "ingress" | "egress", route: Route, routes: reado
   return alternates.length > 1 ? `${way}, alternate ${alternates.indexOf(route) + 1}` : `${way}, alternate`;
 }
 
+// Why a briefing gives no second way out (ADR 0052).
+export const NO_SECOND_WAY_WORDS: Record<NonNullable<NonNullable<Briefing["routes"]>["no_second_way"]>, string> = {
+  "drawn-by-hand": "No second way out was looked for, because the way out was drawn by hand.",
+  "none-found": "No second way out was found that stands apart from the first.",
+  "not-looked-for": "No second way out was looked for, because the router could not be asked.",
+};
+
 export function distance(metres: number): string {
   if (metres < 1000) return `${metres} m`;
   const km = metres / 1000;

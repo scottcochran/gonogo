@@ -546,6 +546,11 @@
           "minContains": 1,
           "maxContains": 1
         },
+        "no_second_way": {
+          "description": "Why the briefing gives no second way out (ADR 0052): the first was drawn by hand, the router found none that stands apart, or no router could be asked.",
+          "enum": ["drawn-by-hand", "none-found", "not-looked-for"],
+          "x-vocabulary": "vocabulary.no_second_way"
+        },
         "data_date": {
           "description": "The date of the routing data, when a router drew the routes.",
           "$ref": "urn:gonogo:schema:common:v1#/$defs/date"

@@ -86,8 +86,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | 1 | Confirm 0024, with the router measured; ADR 0052, the second way out | Committed, no pull request yet | |
 | 2 | The router on one machine: the script that builds a state, the client, recorded answers for the tests | Committed, no pull request yet | |
 | 3 | A route offered on the Confirm screen, between places the user marked | Committed, no pull request yet | |
-| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | In progress | |
-| 5 | Closures: a way round, and a way out that is lost | Not started | |
+| 4 | The second way out: the number in policy, the search, the envelope over both, the briefing | Committed, no pull request yet | |
+| 5 | Closures: a way round, and a way out that is lost | In progress | |
 | 6 | Place names: the gazetteer, and a list to pick from | Not started | |
 | 7 | Close the local part: a scenario that reaches `proceed`, and the documents | Not started | |
 
@@ -219,7 +219,7 @@ For the advisory application:
 
 - The domain name, where its DNS is hosted, and how a first visit finds a healthy cloud ([0033](docs/adr/0033-public-entry-and-client-side-cloud-selection.md)).
 - Routes follow phase 8, chosen on 2026-12-21, on one machine first ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). A plan in the United States now has its hospital ([0050](docs/adr/0050-facilities-from-the-national-structures-data.md)). Until a route gives a second way out, no plan can get `proceed`. After that, one can only where a road feed answers, in Minnesota, Washington and Wisconsin, and not near its date while `us-cdc-health-alerts` has no access ([0052](docs/adr/0052-a-second-way-out-that-stands-apart.md)).
-- The local router serves Minnesota, chosen on 2026-12-21, because it has a road feed. The local basemap is Colorado, so one for Minnesota has to be cut. How much of the first way out the second may share at each end: 5 km, a first value.
+- The local router serves Minnesota, chosen on 2026-12-21, because it has a road feed. The local basemap is Colorado, so one for Minnesota has to be cut. How much of the first way out the second may share at each end: 5 km, a first value. How long two ways out may run beside each other where they cross: 500 m, held in code.
 - The speed assumed on a route with no travel time: 40 km/h by car, 10 by bicycle, 3 on foot, in every profile. Low on purpose, so the window opens earlier. First values, the project owner's to set ([0017](docs/adr/0017-plan-model-and-assessment-envelope.md)).
 - The run's deadline, 120 seconds from the start of the fan-out, and each role's `effort`. First values, the project owner's to set ([0018](docs/adr/0018-assessment-graph.md)).
 - A model key for running the app on one machine, held in `.env` and never committed. The tests need none ([0044](docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)).

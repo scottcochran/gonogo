@@ -323,7 +323,7 @@
             "admission_outcomes", "admission_stages", "briefing_checks", "categories", "clouds", "decision_points",
             "domains",
             "emergency_elements", "emergency_reasons", "event_types", "facilities", "failure_reasons", "kinds", "label_outcomes",
-            "labels", "lead_times", "meets", "methods", "modes", "outcomes", "profiles", "refusals", "relations",
+            "labels", "lead_times", "meets", "methods", "modes", "no_second_way", "outcomes", "profiles", "refusals", "relations",
             "release_outcomes", "reports", "requirements", "responses", "roles", "route_roles", "run_endings", "stages",
             "statuses", "suggestible_labels", "summary_checks", "tiers", "verdicts"
           ],
@@ -347,6 +347,7 @@
             "meets": { "$ref": "#/$defs/names" },
             "methods": { "$ref": "#/$defs/names" },
             "modes": { "$ref": "#/$defs/names" },
+            "no_second_way": { "$ref": "#/$defs/names" },
             "outcomes": { "$ref": "#/$defs/names" },
             "profiles": { "$ref": "#/$defs/names" },
             "refusals": { "$ref": "#/$defs/names" },
@@ -566,9 +567,10 @@
             "egress": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["alternate"],
+              "required": ["alternate", "shared_ends_km"],
               "properties": {
-                "alternate": { "type": "boolean" }
+                "alternate": { "type": "boolean" },
+                "shared_ends_km": { "type": "integer", "minimum": 1 }
               }
             },
             "facilities": {

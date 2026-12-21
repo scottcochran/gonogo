@@ -37,6 +37,7 @@ from referencing import Resource
 
 from agents.models.answer import Model
 from agents.policy.client import Policy
+from agents.routes.client import Router
 from agents.sources import facilities, history
 from agents.sources.adapters.choose import adapter_for
 from agents.sources.answer import Answer, not_reached
@@ -146,6 +147,8 @@ class Services:
     documents: Documents
     about: About
     clock: Callable[[], datetime.datetime] = utc_now
+    # None where no router runs: ways are then drawn by hand (ADR 0024).
+    router: Router | None = None
 
 
 def sources_client(environment: Mapping[str, str], recordings: Path) -> Client:

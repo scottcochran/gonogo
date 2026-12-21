@@ -98,16 +98,19 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 
 ## Asking for a route
 
-Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. The api offers a way while a run waits for its plan, and the user confirms it on the map. Nothing in the graph asks the router yet ([PLAN](../PLAN.md#progress), phase 10).
+Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. The api offers a way while a run waits for its plan, and the user confirms it on the map. After that the graph asks for a second way out.
 
 | Module | Does |
 | --- | --- |
 | `routes/client.py` | Asks for the way through two or more places, by one mode, with up to 50 roads ruled out. Gives the line, its length, its time without traffic, and the date of the roads |
+| `routes/second.py` | Tells whether a line is one the router drew, and finds a second way that stands apart from it |
 | `routes/local.py` | Runs the router on this machine, on the loopback address, on the data `scripts/build-routes.sh` wrote |
 
 **No way is an answer, and no answer is a failure.** `NoRoute` means the router looked and found none. `RouterFailure` means nobody knows. The two are never read as one.
 
 **A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to where the way passes it. In a plan the line runs from place to place, with a straight line to the nearest road at each end, so the ground between is assessed too.
+
+**A second way out is found by ruling out the first** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). Up to 48 points along the first way are ruled out, and the answer is laid over the first way and measured. Where the two run within 50 m of each other, the points are set closer and the router is asked again, up to four times. They may share a stretch at each end, by policy's number and never more than a quarter of the way. They may cross: beside each other for 200 m, or for 500 m when no cleaner answer comes. A line the router did not draw has no second way.
 
 **Nothing is logged.** The router's log is off, and each question is a POST, because its log would hold the first line of a request.
 
@@ -199,7 +202,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 | `admit_request` | A fixed phrase starts the emergency path with no model. Otherwise the classifier labels the request and admission decides |
 | `intake` | The model drafts a plan. A label it suggests is put to the classifier, and admission decides again |
 | `complete_plan` | Stops the run and asks the user for the plan: the draft, the parts missing, and what was wrong with the last answer. Resumes when the plan is whole and checked against its schema |
-| `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the envelope, and admission on its size. A place the envelope cannot locate goes back to the user |
+| `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the second way out from the router (`graph/ways.py`), the envelope over both ways, and admission on its size. A place the envelope cannot locate goes back to the user |
 | `source_plan`, `specialist` | Policy lists the sources. One specialist per domain asks its sources at once; a source that has not answered by the run's deadline is not reached. One more specialist asks the facility sources, under the same deadline |
 | `sufficiency`, `emergency`, `verdict` | Policy on the sources, the emergency plan and the verdict, from facts code reports |
 | `narrate`, `release` | The model writes the summary; code checks it and the classifier labels it; release shows it, has it written once more, shows the briefing without it, or withholds the briefing |
@@ -207,7 +210,9 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
 
-**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies within 50 m of it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere both ways out are missing, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+
+**The second way out is not the plan** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). The sources are asked about it, and the window stays open for the longer way. A finding on it is in the margin, not on the plan. When a condition is near the first way and not near the second, its turn-back trigger says to leave by the second. The briefing says why when there is none: the way was drawn by hand, the router found none, or it could not be asked.
 
 **What past years were like is counted, not told** ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)). The source plan returns policy's numbers: how many years, how wide a season, the smallest event, and what a count means. `sources/history.py` asks each source of the past, counts the years with an event, and writes one finding for each count, in fixed words. It is a condition and never blocks.
 

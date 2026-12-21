@@ -168,6 +168,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
             outlines=held,
             documents=documents,
             about=About(cloud=CLOUD, version=VERSION, digest=digest, contract=CONTRACT),
+            router=router,
         )
         app = graph(saver, environment)
         queue: asyncio.Queue[Request] = asyncio.Queue()

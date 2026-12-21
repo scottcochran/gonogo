@@ -33,6 +33,7 @@ from agents.pack.words import (
     FAILURE_SENTENCE,
     FAILURE_WORD,
     MODE_WORDS,
+    NO_SECOND_WAY_WORDS,
     PROFILE_WORDS,
     VERDICT_WORDS,
     blocker,
@@ -254,7 +255,15 @@ def _routes(r: _Reader) -> str:
     if not rows:
         return ""
     head = "<tr>" + "".join(f"<th scope='col'>{each}</th>" for each in ("Route", "Distance", "Time", "Note")) + "</tr>"
-    return f"<h2>Ways in and out</h2><table>{head}{''.join(rows)}</table>"
+    notes = []
+    if any("independent" in route and route["independent"] for route in held.get("egress", [])):
+        notes.append("The alternate way out uses other roads than the main one, except near each end.")
+    if "no_second_way" in held:
+        notes.append(NO_SECOND_WAY_WORDS[held["no_second_way"]])
+    if "data_date" in held:
+        notes.append(f"Routes from map data of {held['data_date']}.")
+    said = "".join(f"<p>{escape(note)}</p>" for note in notes)
+    return f"<h2>Ways in and out</h2><table>{head}{''.join(rows)}</table>{said}"
 
 
 def _sources(r: _Reader) -> str:

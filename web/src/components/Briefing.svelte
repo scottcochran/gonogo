@@ -19,6 +19,7 @@
     byDomain,
     condition,
     distance,
+    NO_SECOND_WAY_WORDS,
     DOMAIN_WORDS,
     duration,
     FACILITY_LIMITS,
@@ -356,17 +357,20 @@
                 {#if "lost" in route && route.lost === true}
                   <strong class="lost">Lost: a closure lies on it with no way round.</strong>
                 {:else if "lost" in route}
-                  Open.
+                  No source reported a closure on it.
                 {/if}
                 {#if "independent" in route && route.independent !== undefined}
                   {route.independent
-                    ? "It stands apart from the main way out."
+                    ? "It uses other roads than the main way out, except near each end."
                     : "It shares the stretch of the main way out most likely to close."}
                 {/if}
               </li>
             {/each}
           </ul>
         {/each}
+        {#if briefing.routes.no_second_way !== undefined}
+          <p>{NO_SECOND_WAY_WORDS[briefing.routes.no_second_way]}</p>
+        {/if}
         {#if briefing.routes.data_date !== undefined}
           <p class="detail">Routes from map data of {briefing.routes.data_date}.</p>
         {/if}

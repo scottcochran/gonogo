@@ -13,6 +13,11 @@ The envelope has four parts:
   window        the plan's own period, with each leg's delay allowance and
                 the profile's slack before and after
 
+A second way out, when code found one, is part of the egress: the corridor
+runs along both, and the window stays open for the longer (ADR 0052). It is
+not part of the plan itself. A finding on it is in the margin, and `lies_on`
+says which of the two ways a finding is on.
+
 The numbers are policy's: admission returns them at the plan stage, by the
 plan's profile and the mode of each leg (ADR 0026). This module holds none.
 
@@ -72,6 +77,12 @@ LONGEST_EDGE_M = 1_000.0
 
 # Segments in a quarter circle of a buffer.
 QUARTER_SEGMENTS = 16
+
+# How near two roads are to be the same one (ADR 0052). A closure this near a
+# way lies on it: no two maps draw a road along quite the same line.
+SAME_ROAD_M = 50.0
+
+Projection = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
 PARTS = ("destination", "ingress", "egress")
 
@@ -144,6 +155,11 @@ class Envelope:
     plan_start: datetime.datetime
     plan_end: datetime.datetime
     margins: Margins
+    # The way out in the plan, the second one if there is one, and when the
+    # party is back by the longer of them.
+    way_out: BaseGeometry
+    second_way_out: BaseGeometry | None
+    back_by: datetime.datetime
 
     @property
     def whole(self) -> BaseGeometry:
@@ -186,8 +202,9 @@ class Envelope:
         }
 
 
-def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
-    """Widen a plan, valid against the plan schema, by its margins.
+def build(plan: Mapping[str, Any], margins: Margins, second: Mapping[str, Any] | None = None) -> Envelope:
+    """Widen a plan, valid against the plan schema, by its margins. `second`
+    is a second way out, as a GeoJSON line.
 
     Raises NotLocated when a place has no geometry or a leg has no route,
     and EnvelopeError when the plan cannot be widened for another reason.
@@ -199,7 +216,9 @@ def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
 
     places = [shape(place["geometry"]) for place in plan["destination"]]
     routes = {leg: LineString(plan[leg]["route"]["coordinates"]) for leg in ("ingress", "egress")}
-    _check_span([*places, *routes.values()])
+    other = LineString(second["coordinates"]) if second is not None else None
+    ways_out = [routes["egress"], *([other] if other is not None else [])]
+    _check_span([*places, routes["ingress"], *ways_out])
 
     arrive = _time(plan["window"]["arrive"])
     depart = _time(plan["window"]["depart"])
@@ -212,18 +231,22 @@ def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
     # Whole seconds, as the schemas write times, rounded outward.
     plan_start = _down(arrive - going)
     plan_end = _up(depart + coming)
+    back_by = max(_up(depart + _travel(way, margins.egress.speed_kmh)) for way in ways_out)
 
     radius = margins.destination_radius_km * 1000.0
     envelope = Envelope(
         destination=unary_union([_buffer(place, radius) for place in places]),
         ingress=_buffer(routes["ingress"], margins.ingress.corridor_width_km * 1000.0),
-        egress=_buffer(routes["egress"], margins.egress.corridor_width_km * 1000.0),
+        egress=unary_union([_buffer(way, margins.egress.corridor_width_km * 1000.0) for way in ways_out]),
         start=plan_start - margins.ingress.delay_hours * hour - margins.slack_before_hours * hour,
-        end=plan_end + margins.egress.delay_hours * hour + margins.slack_after_hours * hour,
+        end=back_by + margins.egress.delay_hours * hour + margins.slack_after_hours * hour,
         plan_area=unary_union([*places, *routes.values()]),
         plan_start=plan_start,
         plan_end=plan_end,
         margins=margins,
+        way_out=routes["egress"],
+        second_way_out=other,
+        back_by=back_by,
     )
     _check_reach(envelope.whole)
     return envelope
@@ -248,6 +271,27 @@ def place(candidate: Mapping[str, Any], envelope: Envelope) -> dict[str, Any] | 
         start, end, envelope.plan_start, envelope.plan_end
     )
     return {**candidate, "relation": "on-plan" if on_plan else "in-margin", "meets": meets}
+
+
+def lies_on(found: Mapping[str, Any], way: BaseGeometry, envelope: Envelope) -> bool:
+    """Whether a finding is on a way out while the party may be on it."""
+    began = found.get("effective", found.get("issued"))
+    start = _time(began) if began else None
+    end = _time(found["expires"]) if "expires" in found else None
+    if not _overlaps(start, end, envelope.plan_start, envelope.back_by):
+        return False
+    return bool(shapely.intersects(_valid(shape(found["area"]["geometry"])), _buffer(way, SAME_ROAD_M)))
+
+
+def near(found: Mapping[str, Any], way: BaseGeometry, envelope: Envelope) -> bool:
+    """Whether a finding's area meets the corridor along one way out."""
+    corridor = _buffer(way, envelope.margins.egress.corridor_width_km * 1000.0)
+    return bool(shapely.intersects(_valid(shape(found["area"]["geometry"])), corridor))
+
+
+def projected(around: BaseGeometry) -> tuple[Projection, Projection]:
+    """The projection a shape is measured in, in metres: to it, and back."""
+    return _equidistant(_centre(around))
 
 
 def within(plan: Mapping[str, Any], metres: float) -> dict[str, Any]:
@@ -313,9 +357,6 @@ def _distance_m(a: Sequence[float], b: Sequence[float]) -> float:
     lon1, lat1, lon2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 2 * RADIUS_M * math.asin(min(1.0, math.sqrt(h)))
-
-
-Projection = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
 
 def _equidistant(centre: tuple[float, float]) -> tuple[Projection, Projection]:

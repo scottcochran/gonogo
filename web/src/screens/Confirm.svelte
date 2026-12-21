@@ -336,7 +336,10 @@
         </button>
       {/if}
       <p class="hint">
-        {#if found(form, leg) === undefined}Until a way is found, straight lines join the places.{/if}
+        {#if found(form, leg) === undefined}
+          Until a way is found, straight lines join the places. A second way out is looked for only when the way back was
+          found by road.
+        {/if}
         Roads: © OpenStreetMap contributors, {roads.covers}, as of {day(roads.data_date)}.
       </p>
     </div>

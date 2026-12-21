@@ -19,6 +19,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
+from agents.envelope import LegMargins, Margins, build
 from agents.graph import facts, phrases, stages
 from agents.graph import plan as plans
 from agents.graph.build import Tracing, begin, graph, resume, thread_id, waiting
@@ -525,19 +526,26 @@ def test_the_country_is_the_outline_that_holds_the_destination(outlines: Outline
     assert facts.country(outlines, at_sea) is None
 
 
-def test_a_closure_on_the_way_out_loses_it(registry: Registry) -> None:
-    closure = {"kind": "closure", "relation": "on-plan", "meets": ["egress"]}
-    assert facts.ways_out([closure], [], registry) == [{"role": "primary", "lost": True}]
-    access = [{"id": "us-wa-work-zones", "reached": True}]
-    beside = {"kind": "closure", "relation": "in-margin", "meets": ["egress"]}
-    assert facts.ways_out([beside], access, registry) == [{"role": "primary", "lost": False}], "another road"
-    work = {"kind": "incident", "relation": "on-plan", "meets": ["egress"]}
-    assert facts.ways_out([work], access, registry) == [{"role": "primary", "lost": False}], "narrowed, not shut"
-    assert facts.ways_out([], access, registry) == [{"role": "primary", "lost": False}]
-    assert facts.ways_out([], [{"id": "us-nws-alerts", "reached": True}], registry) == []
-    parks = [{"id": "us-nps-alerts", "reached": True}]
-    assert facts.ways_out([], parks, registry) == [], "a park says nothing of the road outside it"
-    assert facts.ways_out([closure], parks, registry) == [{"role": "primary", "lost": True}]
+def test_a_closure_on_the_way_out_loses_it(registry: Registry, repository: Path) -> None:
+    plan = the_plan(repository)
+    margins = {"corridor_width_km": 10, "delay_hours": 3, "speed_kmh": 40}
+    envelope = build(plan, Margins(25, 6, 12, LegMargins("drive", **margins), LegMargins("drive", **margins)))
+    lon, lat = plan["egress"]["route"]["coordinates"][1]
+
+    def at(kind: str, latitude: float) -> dict[str, Any]:
+        return {"kind": kind, "area": {"geometry": {"type": "Point", "coordinates": [lon, latitude]}}}
+
+    def said(found: list[dict[str, Any]], *reached: str) -> list[dict[str, Any]]:
+        return facts.ways_out(found, [{"id": each, "reached": True} for each in reached], registry, envelope)
+
+    lost, opened = [{"role": "primary", "lost": True}], [{"role": "primary", "lost": False}]
+    assert said([at("closure", lat)]) == lost
+    assert said([at("closure", lat + 0.02)], "us-wa-work-zones") == opened, "another road"
+    assert said([at("incident", lat)], "us-wa-work-zones") == opened, "narrowed, not shut"
+    assert said([], "us-wa-work-zones") == opened
+    assert said([], "us-nws-alerts") == []
+    assert said([], "us-nps-alerts") == [], "a park says nothing of the road outside it"
+    assert said([at("closure", lat)], "us-nps-alerts") == lost
 
 
 def test_the_summary_checks(registry: Registry) -> None:
