@@ -161,6 +161,73 @@
       "us-noaa-storm-events",
       "us-state-travel-advisories",
       "who-outbreak-news"
-    ]
+    ],
+    "baselines": {
+      "Fire": {
+        "years": 20,
+        "widen_weeks": 4,
+        "min_acres": 300,
+        "bands": [
+          {
+            "min_years": 10,
+            "severity": "Moderate",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 4,
+            "severity": "Minor",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 1,
+            "severity": "Minor",
+            "certainty": "Unlikely"
+          }
+        ]
+      },
+      "Geo": {
+        "years": 50,
+        "widen_weeks": 26,
+        "min_magnitude": 5,
+        "bands": [
+          {
+            "min_years": 25,
+            "severity": "Moderate",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 10,
+            "severity": "Minor",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 1,
+            "severity": "Minor",
+            "certainty": "Unlikely"
+          }
+        ]
+      },
+      "Met": {
+        "years": 20,
+        "widen_weeks": 4,
+        "bands": [
+          {
+            "min_years": 10,
+            "severity": "Moderate",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 4,
+            "severity": "Minor",
+            "certainty": "Possible"
+          },
+          {
+            "min_years": 1,
+            "severity": "Minor",
+            "certainty": "Unlikely"
+          }
+        ]
+      }
+    }
   }
 }

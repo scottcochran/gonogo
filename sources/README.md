@@ -432,7 +432,15 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **A reading is of the air now.** It comes from the nearest monitor for each pollutant, up to 50 miles away. It is a finding on a plan that is weeks off too.
 
-**The other 3 with access have no `query` and no `mapping`.** They are the three catalogues the baselines count: each gets them with the code that counts ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)).
+**The other 3 with access have no `query` and no `mapping`.** They are the three catalogues the baselines count: each gets them with the code that counts ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)). The numbers they are counted with are policy's, in [`baselines`](../policy/bundle/gonogo/baselines/data.yaml).
+
+**What the catalogues hold,** asked on 2026-12-21 about a few places:
+
+| Source | Found |
+| --- | --- |
+| `us-usgs-earthquake-history` | Each earthquake has a time, a place and a magnitude |
+| `us-nifc-fire-history` | **The record is whole to 2019 only.** It has 3,217 fires for 2019, 151 for 2020, and fewer than 100 for each year after. **A fire has a year and no date:** `DATE_CUR` says when the record was made. So it cannot say in which part of the year a fire burned. Some records are prescribed fires |
+| `us-fema-disaster-declarations` | Each has the dates of the incident, its type and its county, and no area. It reaches this year. A place's fires, storms and floods can be counted by season from it |
 
 | To come | With |
 | --- | --- |

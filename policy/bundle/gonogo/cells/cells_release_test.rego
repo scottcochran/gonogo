@@ -1,5 +1,7 @@
 package gonogo.cells_test
 
+import data.gonogo.baselines
+import data.gonogo.baselines_test
 import data.gonogo.contract
 import data.gonogo.labels
 import data.gonogo.lead_time
@@ -15,7 +17,8 @@ import data.gonogo.text_test
 import data.gonogo.vocabulary
 
 # The completeness check (ADR 0040), for the tables the prompt and release
-# decisions read, and for the fixed text the verdict returns. cells_test.rego
+# decisions read, for the fixed text the verdict returns, and for the numbers
+# the record of past years is counted with. cells_test.rego
 # says why these checks exist. The last test here names every table of the
 # bundle.
 
@@ -118,12 +121,41 @@ test_no_reason_for_withholding_a_summary_has_two_meanings if {
 	count((checks | named) & {"not-classified"}) == 0
 }
 
+# ---- The numbers for the record of past years (ADR 0025) ----------------------------------------
+
+# The cells of the baselines table: each number of a row, and each band
+# under the least years it takes.
+baseline_cells_in_data contains [category, key] if {
+	some category, row in baselines
+	some key in (object.keys(row) - {"bands"})
+}
+
+baseline_cells_in_data contains [category, sprintf("bands/%d", [band.min_years])] if {
+	some category, row in baselines
+	some band in row.bands
+}
+
+test_every_baseline_cell_is_tested_and_the_reverse if {
+	numbers_tested := {[category, key] |
+		some category, row in baselines_test.expected_baselines
+		some key, _ in row.numbers
+	}
+	count(numbers_tested) == 8
+	bands_tested := {[category, sprintf("bands/%d", [band[0]])] |
+		some category, row in baselines_test.expected_baselines
+		some band in row.bands
+	}
+	count(bands_tested) == 9
+	baseline_cells_in_data == numbers_tested | bands_tested
+}
+
 # ---- Every table of the bundle ----------------------------------------------------------------
 
 # The tables of the bundle, each with the file that holds its check. The
 # data schema allows no other key beside these, so a table that is not
 # named here does not build. A table named here and gone fails this test.
 tables := {
+	"baselines": baselines,
 	"contract": contract,
 	"labels": labels,
 	"lead_time": lead_time,
@@ -137,8 +169,9 @@ tables := {
 	"vocabulary": vocabulary,
 }
 
-test_the_bundle_has_these_eleven_tables[name] if {
+test_the_bundle_has_these_twelve_tables[name] if {
 	some name in [
+		"baselines",
 		"contract",
 		"labels",
 		"lead_time",

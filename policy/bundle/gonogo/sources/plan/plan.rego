@@ -4,13 +4,15 @@
 #   - input: schema.decisions.sources.plan.input
 package gonogo.sources.plan
 
+import data.gonogo.baselines
 import data.gonogo.lib.requirements
 import data.gonogo.registry
 import data.gonogo.vocabulary
 
 # The source plan (ADR 0029): which sources to ask for a profile, and how
 # each is required, given how far ahead the plan starts. The app asks before
-# the fan-out (ADR 0018).
+# the fan-out (ADR 0018). The plan also carries the numbers the record of past
+# years is counted with (ADR 0025), since the app reads no table itself.
 #
 # No plan is the answer when no rule gives one. The run then fails
 # (ADR 0026).
@@ -20,6 +22,7 @@ default decision := {
 	"lead_times": [],
 	"ask": [],
 	"link_only": [],
+	"baselines": {},
 }
 
 # METADATA
@@ -30,6 +33,7 @@ decision := {
 	"lead_times": [{"domain": domain, "lead_time": lead[domain]} | some domain in vocabulary.domains],
 	"ask": ask,
 	"link_only": link_only,
+	"baselines": baselines,
 } if {
 	# Every domain has a lead time and a cell. A profile the table does not
 	# have, or a time that does not parse, leaves these short.

@@ -1,0 +1,58 @@
+# baselines: how the record of past years is counted, and what a count means,
+# for each category of event (ADR 0025). The source plan returns the whole
+# table, and the app counts with it. The app holds none of these numbers.
+#
+# PROVISIONAL first values. They are the project owner's to set. They were
+# held against what the three catalogues gave for seven places on 2026-12-21.
+#
+#   years          how many past years to ask about
+#   widen_weeks    how many weeks to add to each side of the plan's dates. 26
+#                  on each side is the whole year, for a hazard that has no
+#                  season
+#   min_magnitude  the smallest earthquake that counts
+#   min_acres      the smallest fire that counts. An event whose record gives
+#                  no size counts
+#   bands          what a count means, the most years first. The first band
+#                  whose min_years the count reaches gives the finding its
+#                  levels (ADR 0019). A count of none is no finding
+#
+# A category with no row is not counted. A pandemic is declared as a disaster
+# in every county at once, and has no place and no season.
+#
+# Every count is of years with an event, never of events: ten fires in one
+# summer are one year.
+#
+# The bands are the same share of the years in every row: half, one in five,
+# and any. No band gives more than Moderate and Possible. What happened in
+# past years is not a warning, and must not read as one.
+"Fire":
+  years: 20
+  widen_weeks: 4
+  # The size at which a fire in grass is called large in the United States.
+  min_acres: 300
+  bands:
+    - {min_years: 10, severity: "Moderate", certainty: "Possible"}
+    - {min_years: 4, severity: "Minor", certainty: "Possible"}
+    - {min_years: 1, severity: "Minor", certainty: "Unlikely"}
+
+# Fifty years, because strong earthquakes are rare: twenty would often miss
+# that a place has them. Magnitude 5 is where the live earthquakes stop
+# being Minor (sources/us-usgs-earthquakes.yaml).
+"Geo":
+  years: 50
+  widen_weeks: 26
+  min_magnitude: 5
+  bands:
+    - {min_years: 25, severity: "Moderate", certainty: "Possible"}
+    - {min_years: 10, severity: "Minor", certainty: "Possible"}
+    - {min_years: 1, severity: "Minor", certainty: "Unlikely"}
+
+# Storms and floods, known from the disasters declared for them. A
+# declaration has no size.
+"Met":
+  years: 20
+  widen_weeks: 4
+  bands:
+    - {min_years: 10, severity: "Moderate", certainty: "Possible"}
+    - {min_years: 4, severity: "Minor", certainty: "Possible"}
+    - {min_years: 1, severity: "Minor", certainty: "Unlikely"}

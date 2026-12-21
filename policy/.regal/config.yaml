@@ -45,6 +45,7 @@ rules:
     # both lists. The fixtures are a second bundle, policy/testdata.
     unresolved-import:
       except-imports:
+        - data.gonogo.baselines
         - data.gonogo.contract
         - data.gonogo.labels
         - data.gonogo.lead_time
@@ -58,6 +59,8 @@ rules:
         - data.gonogo.vocabulary
     unresolved-reference:
       except-paths:
+        - data.gonogo.baselines
+        - data.gonogo.baselines.**
         - data.gonogo.contract
         - data.gonogo.contract.**
         - data.gonogo.labels
