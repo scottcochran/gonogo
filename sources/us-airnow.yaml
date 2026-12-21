@@ -28,16 +28,62 @@ licence:
     - Tell the air quality agencies and the AirNow program that the app relies on the data.
     - Cache results. Do not use the web services to keep a database of observations.
 # Not yet asked with a key. Without one the address answers "Request not
-# authenticated". The answer for a point is that of the reporting area
-# around it.
+# authenticated". It replaced /aq/observation/latLong/current/, which AirNow
+# retired on 2026-09-30:
+# https://docs.airnowapi.org/docs/AirNowAPIUpdates2026June.pdf
+#
+# The answer for a point is the nearest monitor's reading for each pollutant,
+# from within 50 miles. The distance cannot be changed. The key goes in the
+# address: AirNow documents no header for it.
 access:
   adapter: json
   addresses:
-    - https://www.airnowapi.org/aq/observation/latLong/current/
+    - https://www.airnowapi.org/aq/observation/current/ziplatlong/
   hosts: [www.airnowapi.org]
   area: point
-  key: AIRNOW_API_KEY
+  key: {name: AIRNOW_API_KEY, parameter: API_KEY}
+  query:
+    fixed:
+      format: application/json
+    point: {latitude: latitude, longitude: longitude}
 # Each web service has a limit for a key in an hour. The number is on pages
 # that need an account, so it is read when the key is asked for.
 limits:
   stated: false
+# PROVISIONAL. The levels are first values, and the project owner's to set.
+# They follow the words the agency gives each category: https://www.airnow.gov/aqi/aqi-basics/
+#
+#   Good                            little or no risk. Quiet: not a finding
+#   Moderate                        a risk for people unusually sensitive
+#   Unhealthy for Sensitive Groups  effects for members of those groups
+#   Unhealthy                       effects for some of the general public
+#   Very Unhealthy                  the risk is increased for everyone
+#   Hazardous                       emergency conditions
+#
+# A finding is about the air now. Smoke can clear before a plan begins, or
+# come. The fields of an answer are known from what others recorded, so the
+# first answer with a key must be compared with app/tests/fixtures/us-airnow.
+mapping:
+  nothing: all-quiet
+  area: tile
+  layout: us-airnow
+  quiet:
+    field: category
+    values: [Good]
+  name: {field: place}
+  kind: {value: observation}
+  domain: {value: health}
+  category: {value: Env}
+  severity:
+    field: category
+    table:
+      Moderate: Minor
+      Unhealthy for Sensitive Groups: Moderate
+      Unhealthy: Moderate
+      Very Unhealthy: Severe
+      Hazardous: Extreme
+  urgency: {value: Immediate}
+  certainty: {value: Observed}
+  response: {value: Monitor}
+  headline: {field: headline}
+  effective: {field: observed, time: rfc3339}

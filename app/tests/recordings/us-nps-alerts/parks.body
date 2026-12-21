@@ -1,0 +1,110 @@
+ 
+{
+
+"total":"5",
+"limit":"1000",
+"start":"0",  
+"data":[
+
+{
+
+"id":"87863FDA-8B47-4D89-B799-7385736AA528"
+
+,"url":"https://www.nps.gov/yell/planyourvisit/parkroads.htm"
+
+,"title":"Most Park Roads Open to Guided Oversnow Tours Only"
+
+,"parkCode":"yell"
+
+,"description":"In winter, most roads are only open to commercially-guided snowcoach and snowmobile tours. The road between the North and Northeast entrances is the only road open year-round to regular vehicles."
+
+,"category":"Park Closure"  
+
+,"relatedRoadEvents":[]
+,"lastIndexedDate":"2026-12-15 00:00:00.0"
+
+
+}
+,
+{
+
+"id":"47DE8668-AC81-4E9E-BFFE-0CACDB453FA4"
+
+,"url":"https://www.nps.gov/grte/planyourvisit/park-construction.htm"
+
+,"title":"Construction in the South End of the Park"
+
+,"parkCode":"grte"
+
+,"description":"Cottonwood Creek Picnic Area closed due to construction. Taggart Lake Trailhead parking lot is open."
+
+,"category":"Caution"  
+
+,"relatedRoadEvents":[]
+,"lastIndexedDate":"2026-11-30 00:00:00.0"
+
+
+}
+,
+{
+
+"id":"D180D78B-29C6-491D-9FC0-52E385201765"
+
+,"url":"https://www.nps.gov/grte/planyourvisit/road-construction.htm"
+
+,"title":"Plan Ahead for 2027 Construction"
+
+,"parkCode":"grte"
+
+,"description":"Plan ahead for construction in 2027. Check road construction and park construction pages for more information."
+
+,"category":"Information"  
+
+,"relatedRoadEvents":[]
+,"lastIndexedDate":"2026-10-13 00:00:00.0"
+
+
+}
+,
+{
+
+"id":"75EAC129-65A2-4CDA-B29C-413502DD3A35"
+
+,"url":"https://www.nps.gov/yell/images/Biscuit_Basin_Closure_Map_20250529_1.png"
+
+,"title":"Biscuit Basin Closed Due to Hydrothermal Explosion"
+
+,"parkCode":"yell"
+
+,"description":"The parking lot, boardwalk, and Firehole River at Biscuit Basin, located north of Old Faithful, is closed to all travel until further notice due to the possibility of another event at the site of a hydrothermal explosion that occurred July 23, 2024."
+
+,"category":"Park Closure"  
+
+,"relatedRoadEvents":[{"title":"Biscuit Basin Closed Due to Hydrothermal Explosion","id":"75EAC129-65A2-4CDA-B29C-413502DD3A35","type":"roadevent","url":"https://www.nps.gov/yell/planyourvisit/conditions.htm"}]
+,"lastIndexedDate":"2026-07-01 00:00:00.0"
+
+
+}
+,
+{
+
+"id":"24E3727F-900F-4F51-A9D5-B153E684B7EA"
+
+,"url":"https://www.nps.gov/grte/planyourvisit/roads.htm"
+
+,"title":"Winter Seasonal Road Closures"
+
+,"parkCode":"grte"
+
+,"description":"Portions of the Teton Park Road (Taggart Lake TH to Signal Mt.), Moose-Wilson Road (Granite Canyon TH to Death Canyon Road), and other roads are closed to vehicles. Check the Grand Teton Roads page for the latest seasonal and weather related closures. When free of snow, Teton Park and Moose-Wilson Roads are available for pedestrian use, including walking and biking. After they are snow-covered: skiing, snowshoeing, and walking are allowed."
+
+,"category":"Information"  
+
+,"relatedRoadEvents":[]
+,"lastIndexedDate":"2026-06-08 00:00:00.0"
+
+
+}
+
+]
+}

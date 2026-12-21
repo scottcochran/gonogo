@@ -67,7 +67,7 @@ def outline(recordings: Path) -> dict[str, Any]:
 
 
 def test_every_zone_kind_is_kept_and_every_code_is_its_kind_and_six_characters(outlines: Outlines) -> None:
-    zones = [code for code in outlines.codes if "/" in code]
+    zones = [code for code in outlines.codes if "/" in code and not code.startswith("park/")]
     kinds = {code.partition("/")[0] for code in zones}
     assert kinds == {"forecast", "fire", "county"}
     for code in zones:
@@ -142,7 +142,9 @@ def test_every_area_a_zone_is_in_is_one_the_service_is_asked_about(outlines: Out
         "MH",
     ]
     marine = ["AM", "AN", "GM", "LC", "LE", "LH", "LM", "LO", "LS", "PH", "PK", "PM", "PS", "PZ", "SL"]
-    areas = {code.partition("/")[2][:2] for code in outlines.codes if "/" in code}
+    areas = {
+        code.partition("/")[2][:2] for code in outlines.codes if code.startswith(("forecast/", "fire/", "county/"))
+    }
     assert areas <= set(states) | set(marine), sorted(areas - set(states) - set(marine))
 
 

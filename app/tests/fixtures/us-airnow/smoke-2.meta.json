@@ -1,0 +1,11 @@
+{
+  "address": "https://www.airnowapi.org/aq/observation/current/ziplatlong/",
+  "parameters": {
+    "format": "application/json",
+    "latitude": "40.075",
+    "longitude": "-105.225"
+  },
+  "status": 200,
+  "content_type": "application/json",
+  "recorded": "2026-12-11T18:00:00Z"
+}

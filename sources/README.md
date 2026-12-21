@@ -60,7 +60,7 @@ limits:
 | `tier` | Authority, 1 to 4. It says who has standing over the area or hazard, not how good the data is |
 | `domains` | The assessment domains it serves. Empty for a source that only lists facilities |
 | `facilities` | The kinds of facility it lists, for the emergency plan: `hospital`, `shelter`, `station` |
-| `coverage` | Where it speaks: `global`, or one of `countries`, `states` and `world_except`. A source covers a plan only when its coverage contains the whole plan |
+| `coverage` | Where it speaks: `global`, or one of `countries`, `states`, `world_except` and `sites`. A source covers a plan only when its coverage contains the whole plan |
 | `max_age_hours` | How old a result may be and still count |
 | `link_only` | True for a source that is listed for the user to check by hand and is never asked |
 | `link_only_because` | Why it is not asked: `no-interface`, `terms` or `no-area` |
@@ -75,6 +75,8 @@ limits:
 
 **Coverage names outlines by code.** `countries` and `world_except` take ISO 3166-1 codes, and `states` takes ISO 3166-2 codes such as `US-WA`. `US` is the fifty states and the District of Columbia: a territory has a code of its own. The outlines are in [`shapes/`](shapes/README.md). A state has none of its own: a plan is inside some states when every county it touches is theirs and it touches no other country.
 
+**A source may speak only for sites.** `sites: park` covers a plan that touches a park, and no other ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)). The silence of such a source says nothing of the land outside, so it never shows that the way out is open.
+
 **Coverage is where the tier holds.** The Geological Survey locates earthquakes worldwide, and is the authority only for the United States. Its entry claims the United States.
 
 **A government's advice about abroad says nothing of home.** The United Kingdom's travel advice covers `world_except: [GB]`.
@@ -88,8 +90,8 @@ limits:
 | `adapter` | The access pattern, and so the adapter that reads the source: `arcgis`, `geojson`, `json` or `xml` |
 | `addresses` | Where the first request goes, with no query. One for most sources. One for each layer, where the owner publishes in layers |
 | `hosts` | Every host a request may go to. A redirect to any other host is not followed |
-| `area` | How it is asked about an area: `box`, `point`, `states`, `countries`, `zones` or `none` |
-| `key` | The name its key is read under, from the environment. Absent when it needs none |
+| `area` | How it is asked about an area: `box`, `point`, `states`, `countries`, `zones`, `sites` or `none` |
+| `key` | The `name` its key is read under, from the environment, and the `header` or the `parameter` it is sent in. Absent when it needs none |
 | `query` | The parameters of a request. Absent until an adapter reads the source |
 
 | `area` | The source is asked |
@@ -99,13 +101,16 @@ limits:
 | `states` | By the codes of the states the envelope touches |
 | `countries` | By the countries it touches |
 | `zones` | By the states and marine areas of the Weather Service's zones it touches, with the records outside the envelope set aside ([0043](../docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md)) |
+| `sites` | By the codes of the sites it touches, such as parks ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)) |
 | `none` | Not about an area. The whole feed is fetched, and the records outside the envelope are set aside |
 
 **A person asks each address once before writing it.** An address that was guessed, or copied from a catalogue, may no longer answer. What the answer showed that the adapter must know goes in a comment above `access`.
 
 **Every address is on a listed host.** The app refuses a registry where one is not. A host with no address is allowed: a further request the answer needs, such as the outline of a zone, may go there.
 
-**The key is a name, never the key.** `AIRNOW_API_KEY` is where the app looks. The key itself comes from the secret store in a cluster and from the untracked `.env` on a workstation ([0012](../docs/adr/0012-identity-and-secrets.md)).
+**The key is a name, never the key.** `AIRNOW_API_KEY` is where the app looks. The key itself comes from the secret store in a cluster and from the untracked `.env` on a workstation ([0012](../docs/adr/0012-identity-and-secrets.md)). The name must end in `_API_KEY`, so that an entry cannot have another secret sent to a source.
+
+**A key goes in a header where the source takes one.** An address is written to more logs than a header is. AirNow takes its key only in the address. The client adds the key as it sends the request, so it is in no recording, no cache key and no message ([app](../app/README.md)).
 
 **A limit is written as its owner states it.** `stated: true` gives `requests` in `seconds`, and the `page` that says so. `stated: false` means no number was found: the owner gives none, or keeps it to itself. It does not mean there is no limit. The app's own limiter is set below either.
 
@@ -144,7 +149,8 @@ limits:
 | `zones` | For a source asked by zones: `parameter`, which carries the areas, and `address`, where a zone that is not kept is fetched |
 | `recent` | For a source asked about the last days and not the plan's: `start` and `end`, the names of the two parameters, and `days`, how many |
 | `outlines` | For a source that draws each record's area in an answer of its own: `address`, where they are, and `without`, the shapes in one to leave out, by a `field` and its `values` |
-| `point` | For the `geojson` pattern asked by point: `follow`, the field of the answer for a point that holds the address of its forecast |
+| `point` | For a source asked by point. In the `geojson` pattern: `follow`, the field of the answer for a point that holds the address of its forecast. In the `json` pattern: `latitude` and `longitude`, the names of the two parameters |
+| `sites` | For a source asked about sites: `parameter`, which carries their codes, and `field`, the field of a record that says which site it is about |
 
 **A source asked by box names the box, unless its pattern does.** The schema refuses `area: box` without `box`, and `box` under any other `area`. A feature service (`arcgis`) takes the box in a parameter the protocol names, so its entry has no `box`.
 
@@ -154,7 +160,9 @@ limits:
 
 **A source asked by zones is asked once, about every area its zones are in.** The zones the envelope touches are found in [`shapes/`](shapes/README.md), and the first two letters of each code, a state or a marine area, go in one parameter. An envelope that touches no zone is not asked about, and is not reached. A zone a record names that is not kept is fetched from the entry's `address` before any record is placed; every zone fetched must arrive, or the source is not reached.
 
-**A source asked by point is asked at no more than eight.** The envelope is covered by the squares of a grid, larger ones for a longer way, and each square on land the source covers is asked about once ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)). Each point is two requests: what the source says of the point, and the forecast that leads to. A point the source says is at sea is passed over. Any other failure leaves the source not reached.
+**A source asked by point is asked at no more than eight.** The envelope is covered by the squares of a grid, larger ones for a longer way, and each square on land the source covers is asked about once ([0047](../docs/adr/0047-forecasts-asked-at-points-on-a-fixed-grid.md)). For a forecast, each point is two requests: what the source says of the point, and the forecast that leads to. A point the source says is at sea is passed over. In the `json` pattern each is one, and a point the source has nothing to say of is passed over. If every point is, or any request fails, the source is not reached. A record that several squares were given is one finding, on all of them.
+
+**A source asked about sites is asked once, about every one the envelope touches.** The sites are found in [`shapes/`](shapes/README.md), and their codes go in one parameter. Each record is placed on the whole of its site ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)). A record about a site that was not asked about is not understood.
 
 **A source may be asked about recent days.** A list of disasters that have happened has none for the days of a plan. So the question is about the days up to now, and the plan's own are not sent. An event still going on is in it.
 
@@ -205,13 +213,14 @@ A part is filled in one of four ways.
 
 | Field | Holds |
 | --- | --- |
-| `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` and `xml` patterns: the records are looked for where the mapping says, and there are none. `never`, for the `json` pattern: each answer is one record, and the source has one for every place it is asked about. `all-quiet`, for a forecast: every record about the time asked is one the entry calls quiet |
-| `area` | How a record is placed. `geometry`: by the outline or the point the record carries. `country`: by the outline kept in [`shapes/`](shapes/README.md) for the country the record names. `coverage`: by the whole of the source's coverage, which must list countries. `zones`: by its own outline if it draws one, and otherwise by the outlines of the Weather Service's zones it names. `outlines`: by the area the source draws for it in an answer of its own. `tile`: by the square its point stands for |
+| `nothing` | How the source says it has nothing. `no-features`: a feature collection that is whole and holds no feature. `no-records`, for the `json` and `xml` patterns: the records are looked for where the mapping says, and there are none. `never`, for the `json` pattern: each answer is one record, and the source has one for every place it is asked about. `all-quiet`, for a source asked by point: every record about the time asked is one the entry calls quiet |
+| `area` | How a record is placed. `geometry`: by the outline or the point the record carries. `country`: by the outline kept in [`shapes/`](shapes/README.md) for the country the record names. `coverage`: by the whole of the source's coverage, which must list countries. `zones`: by its own outline if it draws one, and otherwise by the outlines of the Weather Service's zones it names. `outlines`: by the area the source draws for it in an answer of its own. `tile`: by the square its point stands for. `site`: by the whole of the site it is about |
 | `code` | For `area: country`: the field that holds the country's code, and the code list the source uses. `iso-3166-1-alpha-2`, or `gov-uk-names`: the United Kingdom's own names |
 | `records` | For the `json` pattern: the property of the answer that holds the list of records. For the `xml` pattern: the name of the element that is one record. Left out where `nothing` is `never` |
+| `total` | For the `json` pattern: the property of the answer that says how many records there are. An answer that holds another number was cut off, and is not an answer. Optional |
 | `root` | For the `xml` pattern only: the name of the answer's outermost element. The records are its children |
 | `mapper` | The named mapper that prepares each record first. Optional |
-| `layout` | For a source asked by point: the named layout that takes the records out of a forecast |
+| `layout` | For a source asked by point: the named layout that takes the records out of an answer |
 | `quiet` | For a source asked by point: a `field` and the `values` of it that are not a finding, such as a clear sky |
 | `leave_out` | The records that can tell nothing about a risk, whatever happens: a `field` and its `values`. They are counted and are not findings ([0048](../docs/adr/0048-records-that-give-no-level.md)) |
 | `outline` | For `area: outlines`: the field that holds the address of the record's outline |
@@ -222,7 +231,7 @@ A part is filled in one of four ways.
 | `zones` | For `area: zones`: the field that holds the zones a record names, each as its kind and code, such as `forecast/MNZ060` |
 | `severity`, `urgency`, `certainty` | A fixed level, or a field with a table or with bands |
 | `headline`, `link` | The fields that hold them. A record without either is not a finding, and the answer is refused. `link` is left out for a source whose records have no page of their own: each finding then links to the source's `link` |
-| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. `rfc3339`: text with its offset, such as `2026-12-11T14:30:00Z`. `utc-slashes`: text such as `2026/12/11 14:30`, which the source says is in UTC. `utc-plain`: text such as `2026-12-11T14:30:00`, with no offset, from a source whose times were found to be in UTC. Each is optional. A source asked by point must give `effective` and `expires` |
+| `issued`, `effective`, `expires` | The field that holds each time, and how it is written. `epoch-ms`: milliseconds since 1970. `rfc3339`: text with its offset, such as `2026-12-11T14:30:00Z`. `utc-slashes`: text such as `2026/12/11 14:30`, which the source says is in UTC. `utc-plain`: text such as `2026-12-11T14:30:00`, with no offset, from a source whose times were found to be in UTC. Each is optional. A forecast must give `effective` and `expires` |
 
 **A field is the name of one property of the record.** It is not a path or a pattern.
 
@@ -237,9 +246,10 @@ A part is filled in one of four ways.
 | `us-nws-alerts` | The zones are named as the addresses of their outlines, and some alerts give no headline |
 | `gdacs-alerts` | The level is the kind of event and its colour together, and the page and the outline are inside another field |
 | `us-nhc-outlooks` | Its two layers name the same facts differently, and neither gives a record words |
+| `us-nps-alerts` | A title names no park, and six in ten alerts have no page of their own |
 | `wzdx`, for the three work zone feeds | The words, the road and the kind of event are inside another field. A ramp has to be told from a road, and an event may be given as its two ends |
 
-**A forecast needs a layout.** It is one document about one point, with a list of periods inside, and one period can hold two kinds of weather. A layout is one function for one source, in [`app/src/agents/sources/layouts.py`](../app/src/agents/sources/layouts.py). It takes the records out and lays each out as plain fields. Like a mapper it decides no level and leaves nothing out.
+**A forecast needs a layout.** It is one document about one point, with a list of periods inside, and one period can hold two kinds of weather. A layout is one function for one source, in [`app/src/agents/sources/layouts.py`](../app/src/agents/sources/layouts.py). It takes the records out and lays each out as plain fields. Like a mapper it decides no level and leaves nothing out. `us-airnow` has one too: its answer is a bare list, or an object that holds an error.
 
 **What is quiet is in the entry.** A forecast always has an answer, and a clear sky is not a finding. The values that are quiet are listed beside the levels, and reviewed with them. A value that is neither quiet nor in the table is `Unknown`, never quiet.
 
@@ -322,11 +332,11 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | `us-cdc-health-alerts` | The two feeds found for the Health Alert Network are out of date: one holds nothing, and the other holds nothing later than 2018. Every profile requires this source for health when a plan is near its date. Such a plan cannot get `proceed` until the source is found, or the requirement tables change |
 | `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation |
 
-**Two sources wait for a key.** `us-airnow` and `us-nps-alerts` answered that a key is missing. Their addresses are known and their answers are not.
+**Two sources need a key,** `us-airnow` and `us-nps-alerts`. A person asks for each. Without its key a source is not asked, and the app says "waiting for a key".
 
 **The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
 
-**Thirteen sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app asks the live sources only when a switch says so ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)).
+**Fifteen sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app asks the live sources only when a switch says so ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)).
 
 | Source | Adapter | Tested on |
 | --- | --- | --- |
@@ -341,6 +351,8 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | `us-nhc-outlooks` | `arcgis`, two layers: where a storm may form, and where one may go | A recording of both layers with nothing in them, and a response written by hand with records |
 | `gdacs-alerts` | `geojson`, every orange and red alert in the world, each placed by its outline | A response written by hand: its licence does not allow a recording |
 | `us-mn-work-zones`, `us-wa-work-zones`, `us-wi-work-zones` | `geojson`, every road event of one state in one file | A recording of each. The name and the address of a contact person are blanked in Minnesota's |
+| `us-nps-alerts` | `json`, asked about the parks the envelope touches, each alert placed on its park | Two recordings: Yellowstone and Grand Teton, and Arches with no alert |
+| `us-airnow` | `json`, asked at up to eight points, each reading placed on the squares it was given for | Responses written by hand: its licence does not allow a recording. Nobody has seen an answer arrive |
 
 **Canada's file flags a region with advice of its own, and says no more.** It gives neither the region nor its level. A country with the flag is put one level above its number. That was 63 of 230 countries on 2026-12-11.
 
@@ -376,11 +388,21 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **GDACS is slow at times.** The same request took under a second and over 36. An answer that is not whole within the time one source has is not reached, so a plan may find this source missing and get it on the next try.
 
-**The other 8 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+**"Park Closure" seldom means that a park is closed.** It was 172 of the 628 alerts of 2026-12-17: closed trails, closed car parks, a bookshop's holiday and a telephone line that was down. So none of them is a closure, and none blocks a plan ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)).
+
+**A park's alert is about the whole park here.** The alert does not say which part, except in words, and gives no dates.
+
+**The alerts of 58 places are not seen.** The Park Service lists 475, and its boundary layer draws 417 ([shapes](shapes/README.md)).
+
+**AirNow's fields are known from others.** It describes them on pages that need an account. The entry rests on what two other projects and the R package `airnow` recorded after the service changed on 2026-09-30. The first answer with a key has to be compared with the responses written by hand.
+
+**A reading is of the air now.** It comes from the nearest monitor for each pollutant, up to 50 miles away. It is a finding on a plan that is weeks off too.
+
+**The other 6 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
 
 | To come | With |
 | --- | --- |
-| The parameters that carry a point in the `json` pattern, or the codes of states, or a country's code in a parameter | The first source asked that way |
+| The codes of states, or a country's code, in a parameter | The first source asked that way |
 | Placing a record by a state | The first source that needs it |
 | Names with a namespace in XML, and records deeper than the outermost element | The first feed that has them |
 | Pages for a pattern other than `arcgis`, and a span of time for `arcgis` | The first source that needs one |

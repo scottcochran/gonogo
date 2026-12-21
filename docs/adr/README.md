@@ -52,6 +52,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0046](0046-briefings-are-kept-seven-days.md) | Plans and briefings are kept seven days | Accepted |
 | [0047](0047-forecasts-asked-at-points-on-a-fixed-grid.md) | A forecast is asked at points on a fixed grid | Accepted |
 | [0048](0048-records-that-give-no-level.md) | Records that give no level | Accepted |
+| [0049](0049-a-source-that-speaks-only-for-sites.md) | A source that speaks only for sites | Accepted |
 
 ## How the decisions fit together
 
@@ -60,7 +61,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Application.** 0009 to 0011: the app, its state and its model.
 - **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation. 0046 sets how long a plan and its briefing are kept.
 - **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).
-- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from. 0047: where a forecast is asked about, for a plan that is an area. 0048: what becomes of a record that gives no level.
+- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from. 0047: where a forecast is asked about, for a plan that is an area. 0049: a source that speaks for some places and nowhere else. 0048: what becomes of a record that gives no level.
 - **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
 - **Order of work.** 0044: the graph and the web app are built on one machine before the rest of the sources, and speech is built last. 0045: such a run may ask the live sources, by a switch.

@@ -8,6 +8,7 @@ The outline of each country, for a source that names a country by a code and dra
 | `nws-forecast-zones.geojson` | 4,779 outlines of the Weather Service's forecast zones: public, coastal marine and offshore | [`scripts/build-zones.py`](../../scripts/build-zones.py). Never edited by hand |
 | `nws-fire-zones.geojson` | 3,603 outlines of its fire weather zones | The same |
 | `nws-counties.geojson` | 3,269 outlines of the counties, as the Weather Service draws them | The same |
+| `nps-parks.geojson` | 417 outlines of the places the National Park Service manages, each with its name | [`scripts/build-parks.py`](../../scripts/build-parks.py). Never edited by hand |
 | `gov-uk-names.yaml` | A code list: the United Kingdom's 226 names for the places it advises on, and the codes of the outlines each means | By hand, from the list of pages asked on 2026-12-11 |
 
 ## Where the outlines come from
@@ -67,13 +68,34 @@ Most weather alerts name the zones they are about and draw nothing ([0043](../..
 
 **The high seas are not kept.** Their file has no codes. An alert that names a zone that is not kept has it fetched from the Weather Service.
 
+## The national parks
+
+A park alert names its park by a code and draws nothing ([0049](../../docs/adr/0049-a-source-that-speaks-only-for-sites.md)). The outlines are from the Park Service's own boundary layer, of its Land Resources Division, read on 2026-12-17.
+
+**A park is keyed as the alerts name it,** in lower case: `park/yell`.
+
+**Some parks are drawn under another code, or in parts.** The script joins or renames them.
+
+| Code | Drawn from |
+| --- | --- |
+| `seki`, Sequoia and Kings Canyon | The two parks, which the layer draws apart |
+| `noca`, North Cascades | The park, and the recreation areas of Ross Lake and Lake Chelan, which are run with it |
+| `grte`, Grand Teton | The park and the Rockefeller Parkway |
+| `sacn`, Saint Croix | The riverway and its lower part |
+| `nama`, `obed`, `thje`, `valr` | One outline each, under another code |
+
+**58 places the alerts' service lists are not drawn in the layer.** Most are historic trails, small sites in cities, and parts of a larger park. The largest is Grand Canyon-Parashant, `para`.
+
+**Each outline is simplified to within about 200 metres,** and rounded to three decimal places. A place too small for that is a square of about 200 metres.
+
 ## Rebuilding
 
 ```sh
 uv run --script scripts/build-shapes.py
 uv run --script scripts/build-zones.py
+uv run --script scripts/build-parks.py
 ```
 
-Each needs the network, so `scripts/check.sh` runs neither. The countries are rebuilt when the Natural Earth release or a rule changes. The zones are rebuilt when the Weather Service publishes a new set, a few times a year, and the file names in the script change with it. The app's tests check the files they wrote: every code once, every ring closed and on the globe, every country a source covers or names present, a list of places that must fall in the countries and zones they should, and every zone named in a recording kept.
+Each needs the network, so `scripts/check.sh` runs none of them. The countries are rebuilt when the Natural Earth release or a rule changes. The zones are rebuilt when the Weather Service publishes a new set, a few times a year, and the file names in the script change with it. The parks are rebuilt when one is added or drawn anew. Their layer is a live service with no version, so the script has no hash to check, and the change to the file has to be read. The app's tests check the files they wrote: every code once, every ring closed and on the globe, every country a source covers or names present, a list of places that must fall in the countries and zones they should, and every zone named in a recording kept.
 
-Governed by [0021](../../docs/adr/0021-source-registry.md) and [0043](../../docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md).
+Governed by [0021](../../docs/adr/0021-source-registry.md), [0043](../../docs/adr/0043-weather-zone-outlines-kept-in-the-repository.md) and [0049](../../docs/adr/0049-a-source-that-speaks-only-for-sites.md).

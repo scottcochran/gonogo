@@ -17,6 +17,12 @@ kind and its code as the alerts name it, such as forecast/MNZ060, so it
 cannot be taken for a country's. The zones an envelope touches are found
 here, from an index built the first time it is asked for.
 
+The outlines of the national parks are kept the same way, written by
+scripts/build-parks.py (ADR 0049). A park's code is "park/" and its code as
+the alerts name it, such as park/yell. A source that speaks only for sites is
+asked about the ones an envelope touches, and its records name no place in
+words, so a site's own name is kept with its outline.
+
 Some sources name a country in words of their own and give no code. Each
 such source has a code list beside the outlines: a file of its names, and
 the codes of the outlines each name means. A name that means several is
@@ -71,8 +77,10 @@ class Outlines:
         self,
         outlines: Mapping[str, Mapping[str, Any]],
         names: Mapping[str, Mapping[str, tuple[str, ...]]] | None = None,
+        called: Mapping[str, str] | None = None,
     ) -> None:
         self._outlines = dict(outlines)
+        self._called = dict(called or {})
         self._names = {listed: dict(rows) for listed, rows in (names or {}).items()}
         # A name that means several outlines has them joined once, here.
         self._joined = {
@@ -88,6 +96,7 @@ class Outlines:
         outlines kept are not changed."""
         made = Outlines.__new__(Outlines)
         made._outlines = {**self._outlines, **more}
+        made._called = self._called
         made._names = self._names
         made._joined = self._joined
         made._index = None
@@ -95,6 +104,19 @@ class Outlines:
 
     def zones_touching(self, envelope: Mapping[str, Any]) -> tuple[str, ...]:
         """The kept zones that share a point with an envelope, in order."""
+        return self._touching(envelope, ZONE_KINDS)
+
+    def sites_touching(self, envelope: Mapping[str, Any], kind: str) -> tuple[str, ...]:
+        """The codes of the kept sites of one kind that share a point with an
+        envelope, in order: yell, for park/yell."""
+        return tuple(code.partition("/")[2] for code in self._touching(envelope, (kind,)))
+
+    def called(self, code: str) -> str | None:
+        """The name kept with an outline, or None."""
+        return self._called.get(code)
+
+    def _touching(self, envelope: Mapping[str, Any], kinds: Sequence[str]) -> tuple[str, ...]:
+        """The outlines of some kinds that share a point with an envelope."""
         if self._index is None:
             codes = tuple(sorted(code for code in self._outlines if "/" in code))
             self._index = (shapely.STRtree([shape(dict(self._outlines[code])) for code in codes]), codes)
@@ -102,7 +124,8 @@ class Outlines:
         area = shape(dict(envelope))
         if not area.is_valid:
             area = shapely.make_valid(area)
-        return tuple(sorted(codes[found] for found in tree.query(area, predicate="intersects")))
+        touched = (codes[found] for found in tree.query(area, predicate="intersects"))
+        return tuple(sorted(code for code in touched if code.partition("/")[0] in kinds))
 
     def land_touching(self, envelope: Mapping[str, Any], coverage: Coverage | None) -> tuple[Mapping[str, Any], ...]:
         """The land an envelope touches that a source covers, as the outlines
@@ -208,16 +231,17 @@ def _names(path: Path, outlines: Mapping[str, Any]) -> dict[str, tuple[str, ...]
 def load_outlines(paths: Path | Sequence[Path], names: Mapping[str, Path] | None = None) -> Outlines:
     """Read the outlines, from one file or several, and each code list
     given by its name. Raises OutlinesError if a file of outlines is not what
-    scripts/build-shapes.py or scripts/build-zones.py writes, a code is in
-    two files, or a code list is not a name and its codes to a line."""
+    the scripts that build them write, a code is in two files, or a code list
+    is not a name and its codes to a line."""
     outlines: dict[str, Mapping[str, Any]] = {}
+    called: dict[str, str] = {}
     for path in [paths] if isinstance(paths, Path) else paths:
-        _read(path, outlines)
-    return Outlines(outlines, {listed: _names(where, outlines) for listed, where in (names or {}).items()})
+        _read(path, outlines, called)
+    return Outlines(outlines, {listed: _names(where, outlines) for listed, where in (names or {}).items()}, called)
 
 
-def _read(path: Path, outlines: dict[str, Mapping[str, Any]]) -> None:
-    """Read one file of outlines into those read so far."""
+def _read(path: Path, outlines: dict[str, Mapping[str, Any]], called: dict[str, str]) -> None:
+    """Read one file of outlines, and their names, into those read so far."""
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -241,3 +265,6 @@ def _read(path: Path, outlines: dict[str, Mapping[str, Any]]) -> None:
         ):
             raise OutlinesError(f"{path.name}: {code} is not a MultiPolygon")
         outlines[code] = geometry
+        name = properties.get("name") if isinstance(properties, Mapping) else None
+        if isinstance(name, str) and name.strip():
+            called[code] = name
