@@ -9,6 +9,8 @@ a log, and for tests.
   NotReached      Nothing whole arrived: an error, a timeout, a refused
                   connection, a redirect to a host that is not listed, a
                   response cut off at the size limit.
+  Blocked         The source refused the request, with 401, 403 or 451. A
+                  source may refuse the address a cloud asks from (probe.py)
   NotUnderstood   A body arrived and is not what the entry says it is: it
                   does not parse, or a record lacks a part a finding needs.
   Unresolved      A record's area could not be resolved (ADR 0021). A warning
@@ -22,6 +24,10 @@ says so is (ADR 0022).
 
 class NotReached(Exception):  # noqa: N818 - a state of a source, named as the ADR names it
     """A source did not give a whole answer that was understood."""
+
+
+class Blocked(NotReached):
+    """The source refused the request."""
 
 
 class NotUnderstood(NotReached):

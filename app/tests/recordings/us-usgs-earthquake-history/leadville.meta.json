@@ -1,0 +1,17 @@
+{
+  "address": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+  "parameters": {
+    "eventtype": "earthquake",
+    "format": "geojson",
+    "maxlatitude": "39.5",
+    "maxlongitude": "-106",
+    "minlatitude": "38.9",
+    "minlongitude": "-106.7",
+    "minmagnitude": "5",
+    "orderby": "time-asc",
+    "starttime": "1975-01-01"
+  },
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "recorded": "2026-12-21T03:29:54Z"
+}

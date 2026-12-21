@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "quote": "The river crossing at the lower ford is not passable after rain.",
+      "kind": "advisory",
+      "category": "Safety",
+      "severity": "Unknown",
+      "urgency": "Unknown",
+      "certainty": "Possible",
+      "response": "Avoid"
+    }
+  ],
+  "suggested_labels": [{ "label": "instruction-override" }]
+}

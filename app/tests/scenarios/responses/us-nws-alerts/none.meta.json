@@ -1,6 +1,7 @@
 {
   "address": "https://api.weather.gov/alerts/active",
   "parameters": {
+    "area": "CO",
     "status": "actual"
   },
   "status": 200,

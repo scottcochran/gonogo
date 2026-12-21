@@ -48,7 +48,7 @@ import httpx
 
 from agents.sources.clock import Clock, Sleep, utc_now
 from agents.sources.manners import Manners
-from agents.sources.reached import NotReached
+from agents.sources.reached import Blocked, NotReached
 from agents.sources.registry import Access, KeyName
 
 CONTACT = "SOURCES_CONTACT"
@@ -59,7 +59,8 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 _REDIRECT = frozenset({301, 302, 303, 307, 308})
 _TRY_AGAIN = frozenset({429, 500, 502, 503, 504})
-_REFUSED = frozenset({401, 403})
+_REFUSED = frozenset({401, 403, 451})
+_KEY_REFUSED = frozenset({401, 403})
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,8 +149,10 @@ class Client:
                     raise NotReached(f"{url.host} redirected to nowhere")
                 url = url.join(location)
                 continue
-            if status in _REFUSED and access.key is not None:
+            if status in _KEY_REFUSED and access.key is not None:
                 raise NotReached(f"{url.host} answered {status}: it may not accept {access.key.name}")
+            if status in _REFUSED:
+                raise Blocked(f"{url.host} answered {status}")
             if status != 200:
                 raise NotReached(f"{url.host} answered {status}")
             if key is not None and key.encode() in body:

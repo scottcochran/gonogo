@@ -23,7 +23,6 @@ from agents.models.claude import FALLBACK_BETA, Claude, Setup, from_environment
 from agents.models.fake import FAKE_MODEL, FakeModel
 from agents.models.prompt import NoPrompt, prompt_for
 from agents.models.roles import (
-    ANSWERING,
     DEFAULT_MODEL,
     ROLES,
     SETTINGS,
@@ -76,13 +75,7 @@ def test_every_role_uses_the_default_model_until_the_suite_says_otherwise() -> N
     assert DEFAULT_MODEL == "claude-opus-5-5"
 
 
-def test_extract_has_no_shape_until_its_sources_are_read(repository: Path) -> None:
-    """Extract waits for the sources whose free text it reads (ADR 0044)."""
-    assert "extract" not in ANSWERING
-    assert not (repository / "app" / "schemas" / "roles" / "extract").exists()
-
-
-@pytest.mark.parametrize("role", ANSWERING)
+@pytest.mark.parametrize("role", ROLES)
 def test_every_example_is_in_its_roles_shape(repository: Path, shapes: Shapes, role: str) -> None:
     found = examples(repository, role)
     assert found
@@ -90,7 +83,7 @@ def test_every_example_is_in_its_roles_shape(repository: Path, shapes: Shapes, r
         shapes.check(role, json.loads(path.read_text(encoding="utf-8")))
 
 
-@pytest.mark.parametrize("role", ANSWERING)
+@pytest.mark.parametrize("role", ROLES)
 def test_the_shape_sent_to_the_model_stands_alone(shapes: Shapes, role: str) -> None:
     """Structured output reads no other document, and none of the
     repository's own marks."""
@@ -105,7 +98,7 @@ def test_the_shape_sent_to_the_model_stands_alone(shapes: Shapes, role: str) -> 
         assert reference.removeprefix("#/$defs/") in schema["$defs"]
 
 
-@pytest.mark.parametrize("role", ANSWERING)
+@pytest.mark.parametrize("role", ROLES)
 def test_what_structured_output_cannot_hold_is_still_checked(shapes: Shapes, role: str) -> None:
     """A range or a pattern the model is only told about is checked when the
     answer arrives."""

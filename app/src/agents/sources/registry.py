@@ -31,6 +31,9 @@ Six checks here go further than the schema can:
     facility the source lists (ADR 0050). An address with no kind could not
     be read, and a kind no address lists would be promised and never found.
 
+A source of the past has a history in place of a mapping (ADR 0051), and
+serves the domain its findings are in.
+
 Policy reads a copy of a few attributes (ADR 0027). The copy is generated
 from these files, and a test compares it with what this module reads.
 
@@ -55,6 +58,9 @@ from urllib.parse import urlsplit
 import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
+
+# The domain a source of the past serves (vocabulary.domains, ADR 0025).
+PAST = "seasonal-and-historical"
 
 type CoverageKind = Literal["global", "countries", "states", "world_except", "sites"]
 
@@ -370,6 +376,45 @@ class Listing:
 
 
 @dataclass(frozen=True, slots=True)
+class EventSize:
+    """How large an event was: the number of policy's table it is held
+    against, the field that holds it, and the parameter that asks for none
+    smaller, where the source has one."""
+
+    number: str
+    field: str
+    parameter: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class CountyFields:
+    """The fields that place a record by its county, and the values that mean
+    the whole state."""
+
+    state: str
+    county: str
+    statewide: Values
+
+
+@dataclass(frozen=True, slots=True)
+class History:
+    """How the records of past years are counted (ADR 0025, 0051)."""
+
+    category: Level
+    # Values of the category's field that are known, and not counted.
+    not_counted: frozenset[str]
+    began: TimeField
+    ended: str | None
+    # The last year the record is whole for, where it stops short of now.
+    whole_to: int | None
+    size: EventSize | None
+    since: str | None
+    without: Values | None
+    records: str | None
+    county: CountyFields | None
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     """One source, as its file describes it.
 
@@ -377,7 +422,8 @@ class Source:
     found where. Access and limits come together or not at all, and a
     link-only source has neither; the schema sees to both. A source has a
     mapping, and the parameters of its requests, once an adapter reads it. A
-    facility source has a listing in its place (ADR 0050).
+    facility source has a listing in its place (ADR 0050), and a source of
+    the past a history (ADR 0051).
     """
 
     id: str
@@ -396,6 +442,7 @@ class Source:
     limits: Limits | None
     mapping: FieldMap | None
     listing: Listing | None = None
+    history: History | None = None
 
 
 class RegistryError(Exception):
@@ -440,6 +487,10 @@ class Registry(Mapping[str, Source]):
     def listed(self) -> tuple[Source, ...]:
         """The facility sources that are read: each has a listing."""
         return tuple(source for source in self._sources.values() if source.listing is not None)
+
+    def counted(self) -> tuple[Source, ...]:
+        """The sources of the past that are counted: each has a history."""
+        return tuple(source for source in self._sources.values() if source.history is not None)
 
 
 class _NoRepeatedKeys(yaml.SafeLoader):
@@ -610,6 +661,30 @@ def _listing(value: Any) -> Listing | None:
     )
 
 
+def _history(value: Any) -> History | None:
+    if value is None:
+        return None
+    category, size, by = value["category"], value.get("size"), value.get("county")
+    return History(
+        category=_level(category),
+        not_counted=frozenset(category.get("not_counted", ())),
+        began=TimeField(field=value["began"]["field"], format=value["began"]["time"]),
+        ended=value["ended"]["field"] if "ended" in value else None,
+        whole_to=value.get("whole_to"),
+        size=EventSize(number=size["number"], field=size["field"], parameter=size.get("parameter")) if size else None,
+        since=value["since"]["parameter"] if "since" in value else None,
+        without=_values(value.get("without")),
+        records=value.get("records"),
+        county=CountyFields(
+            state=by["state"],
+            county=by["county"],
+            statewide=Values(field=by["statewide"]["field"], values=frozenset(by["statewide"]["values"])),
+        )
+        if by
+        else None,
+    )
+
+
 def _off_the_listing(source: Source, listing: Listing) -> Iterator[str]:
     """Yield a problem for each address the listing and the access do not
     share, and each kind the listing and the source do not."""
@@ -642,6 +717,8 @@ def _beyond_the_schema(source: Source) -> Iterator[str]:
         yield from _off_the_hosts(source.access)
     if source.listing is not None:
         yield from _off_the_listing(source, source.listing)
+    if source.history is not None and PAST not in source.domains:
+        yield f"/history: the source does not serve {PAST}"
     mapping = source.mapping
     if mapping is None:
         return
@@ -676,6 +753,7 @@ def _source(entry: Any) -> Source:
         limits=_limits(entry.get("limits")),
         mapping=_mapping(entry.get("mapping")),
         listing=_listing(entry.get("listing")),
+        history=_history(entry.get("history")),
     )
 
 

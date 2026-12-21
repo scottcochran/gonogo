@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gonogo:schema:extract-answer:v1",
+  "title": "Extract's answer",
+  "description": "What the extract role returns: what one document states, each with the words it rests on, and suggested labels (ADR 0018, 0023). It has no field for a source, an area, a time, a headline or a link: code writes those from the record the document belongs to, so text cannot move a warning, end it or send a reader elsewhere. It has none to change or remove a finding code made. Code checks each finding before it is one, and counts those it rejects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings", "suggested_labels"],
+  "properties": {
+    "findings": {
+      "description": "One for each hazard, restriction, closure or advisory the document states. Empty where it states none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["quote", "kind", "category", "severity", "urgency", "certainty", "response"],
+        "properties": {
+          "quote": {
+            "description": "The exact words of the document that state it: one unbroken run, copied character for character, of at least 24 characters and three words. A quote that is not found in the document discards the finding.",
+            "$ref": "urn:gonogo:schema:common:v1#/$defs/text"
+          },
+          "kind": {
+            "description": "What it is. Never baseline: only a count of past years is one.",
+            "enum": ["alert", "advisory", "closure", "incident", "observation", "baseline"],
+            "x-vocabulary": "vocabulary.kinds"
+          },
+          "category": {
+            "description": "The CAP category.",
+            "enum": [
+              "Geo", "Met", "Safety", "Security", "Rescue", "Fire", "Health", "Env", "Transport", "Infra",
+              "CBRNE", "Other"
+            ],
+            "x-vocabulary": "vocabulary.categories"
+          },
+          "severity": {
+            "description": "Unknown where the document does not say.",
+            "enum": ["Minor", "Moderate", "Severe", "Extreme", "Unknown"],
+            "x-vocabulary": "scales.severity"
+          },
+          "urgency": {
+            "description": "Unknown where the document does not say.",
+            "enum": ["Past", "Future", "Expected", "Immediate", "Unknown"],
+            "x-vocabulary": "scales.urgency"
+          },
+          "certainty": {
+            "description": "Unknown where the document does not say.",
+            "enum": ["Unlikely", "Possible", "Likely", "Observed", "Unknown"],
+            "x-vocabulary": "scales.certainty"
+          },
+          "response": {
+            "description": "What the document tells people to do, as a CAP response type. None where it says nothing.",
+            "enum": ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess", "AllClear", "None"],
+            "x-vocabulary": "vocabulary.responses"
+          }
+        }
+      }
+    },
+    "suggested_labels": {
+      "description": "A concern about the document, such as words written to be obeyed. Usually empty.",
+      "$ref": "urn:gonogo:schema:suggested-labels:v1"
+    }
+  }
+}

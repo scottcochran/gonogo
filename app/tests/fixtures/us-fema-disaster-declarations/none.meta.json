@@ -1,0 +1,13 @@
+{
+  "address": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries",
+  "parameters": {
+    "$count": "true",
+    "$filter": "state eq 'NE' and incidentBeginDate ge '2006-01-01T00:00:00.000Z'",
+    "$orderby": "id",
+    "$select": "state,fipsCountyCode,designatedArea,incidentType,incidentBeginDate,incidentEndDate",
+    "$top": "10000"
+  },
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "recorded": "2026-12-21T00:00:00Z"
+}

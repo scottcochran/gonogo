@@ -292,6 +292,28 @@ A facility source lists places, not hazards: hospitals, shelters and stations, f
 
 **Only a feature service so far.** A listing needs the `arcgis` pattern and an `area` of `box`.
 
+## A source of the past has a history
+
+A record of past earthquakes, fires or disasters is counted ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md), [0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)). No record of one is a finding. The finding is the count: in how many past years something happened here. Where another source has a `mapping`, it has a `history`.
+
+| Key | Holds |
+| --- | --- |
+| `category` | `Fire`, `Geo` or `Met`: a fixed value, or a field with a table. `not_counted` lists the values that are known and not counted. A value in neither fails the answer |
+| `began`, `ended` | The fields that hold when an event began and ended, and how they are written: `epoch-ms`, `rfc3339` or `year`. With `year`, the whole of each year is counted |
+| `whole_to` | The last year the record is whole for, where it stops short of now |
+| `size` | The field that holds an event's size, the number of policy's it is held against, and the parameter that asks for none smaller |
+| `without` | The records that are not events, such as fires lit on purpose |
+| `since` | For `geojson`: the parameter for the first day asked about |
+| `records`, `county` | For `json`: where the records are, and the fields that hold the state and the county |
+
+**No number is here.** How many years, how wide a season, the smallest event and what a count means are policy's, in [`baselines`](../policy/bundle/gonogo/baselines/data.yaml).
+
+**A later year is not a quiet one.** Where a record stops, `whole_to` says so, and the finding names the years it counted.
+
+## Asking all of them
+
+`python -m agents.probe`, from `app/`, asks every source once and prints which answered. On 2026-12-21 all 18 that have access and need no key answered from one machine ([docs/sources.md](../docs/sources.md#asking-every-source-once)).
+
 ## The licence reading
 
 A person reads the terms. The project owner reviews the reading in the change that records it ([0021](../docs/adr/0021-source-registry.md)).
@@ -432,19 +454,21 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **A reading is of the air now.** It comes from the nearest monitor for each pollutant, up to 50 miles away. It is a finding on a plan that is weeks off too.
 
-**The other 3 with access have no `query` and no `mapping`.** They are the three catalogues the baselines count: each gets them with the code that counts ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)). The numbers they are counted with are policy's, in [`baselines`](../policy/bundle/gonogo/baselines/data.yaml).
+**Three records of the past are counted** ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)).
 
-**What the catalogues hold,** asked on 2026-12-21 about a few places:
+| Source | Asked | Counted over |
+| --- | --- | --- |
+| `us-usgs-earthquake-history` | By a box | The last 50 years, the whole of each |
+| `us-nifc-fire-history` | By a box | The 20 years to 2019, the whole of each. **The record is whole to 2019 only,** and a fire has a year and no date |
+| `us-fema-disaster-declarations` | By the states the envelope touches, for every record of each | The last 20 seasons. A record is about a county or the whole state. One about a reservation or a school district is not counted |
 
-| Source | Found |
-| --- | --- |
-| `us-usgs-earthquake-history` | Each earthquake has a time, a place and a magnitude |
-| `us-nifc-fire-history` | **The record is whole to 2019 only.** It has 3,217 fires for 2019, 151 for 2020, and fewer than 100 for each year after. **A fire has a year and no date:** `DATE_CUR` says when the record was made. So it cannot say in which part of the year a fire burned. Some records are prescribed fires |
-| `us-fema-disaster-declarations` | Each has the dates of the incident, its type and its county, and no area. It reaches this year. A place's fires, storms and floods can be counted by season from it |
+**FEMA's terms ask for words no briefing shows yet:** that FEMA cannot vouch for the data or for an analysis made from it.
+
+**Every source with access is now read.**
 
 | To come | With |
 | --- | --- |
-| The codes of states, or a country's code, in a parameter | The first source asked that way |
+| A country's code in a parameter | The first source asked that way |
 | Placing a record by a state | The first source that needs it |
 | Names with a namespace in XML, and records deeper than the outermost element | The first feed that has them |
 | Pages for a pattern other than `arcgis`, and a span of time for `arcgis` | The first source that needs one |

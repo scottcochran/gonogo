@@ -11,6 +11,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `src/agents/probe.py` | Asks every live source once and prints which answered ([docs/sources.md](../docs/sources.md#asking-every-source-once)). Run by hand | Phase 8 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
 | `src/agents/pack/` | Makes a briefing's download pack: the PDF, the routes, the map extract and the read-me, in one zip. Described below | Phase 11 |
@@ -25,7 +26,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 ## Asking a source
 
-Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
+Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them, and [docs/sources.md](../docs/sources.md) explains the road from a question to a finding. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -53,6 +54,8 @@ Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache
 | `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, each value that had no row, and the records that can tell nothing about a risk |
 | `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
 | `facilities.py` | Reads a facility source: the places of each kind in that kind's area, each a kind, a name and a point ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
+| `history.py` | Counts the years in which something happened here, from a source of the past, by the numbers policy gives, and makes one finding of each count ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)) |
+| `extraction.py` | Checks what a model read from a source's words before any of it is a finding: the shape, the quote, and that it only adds ([0023](../docs/adr/0023-fetched-text-is-untrusted-data.md)). Calls no model, and no stage uses it yet |
 | `recorder.py` | Records a source's response, and plays recordings back to the tests |
 | `clock.py` | The time, in UTC, as a thing a test can set |
 
@@ -98,7 +101,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 | Module | Does |
 | --- | --- |
 | `models/claude.py` | The one factory: reads `MODEL_PROVIDER` and returns the Model for this process ([0011](../docs/adr/0011-model-access-claude-per-cloud.md)). That Model sends one request per step and reads the answer only once the stop reason says it is whole |
-| `models/roles.py` | Each role's effort and the shape of its answer. Marks the material for a step as data |
+| `models/roles.py` | Each role's effort and the shape of its answer. Marks the material for a step as data. `extract` has its shape, and no stage asks it yet |
 | `models/prompt.py` | Asks the prompt decision for a role's prompt ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md)). No prompt means no model call |
 | `models/fake.py` | Answers from recorded role outputs, in order, for the tests ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) |
 | `models/answer.py` | The answer, the ways a step fails, and the Model that every step is asked through |
@@ -160,6 +163,8 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
 
+**What past years were like is counted, not told** ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)). The source plan returns policy's numbers: how many years, how wide a season, the smallest event, and what a count means. `sources/history.py` asks each source of the past, counts the years with an event, and writes one finding for each count, in fixed words. It is a condition and never blocks.
+
 **The nearest help comes from the facility sources** ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)). Admission returns how far a hospital, a shelter and a station may be, by profile. `graph/nearest.py` asks every facility source that covers the destination's country about that far and no farther, measures each place in a straight line from the destination, and reports the nearest three of each kind. Policy judges them. The briefing's emergency plan names each list that was asked and whether it answered, so "no hospital found" is never said of a list that did not answer. A facility source is not a line of the ledger.
 
 **The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
@@ -205,7 +210,9 @@ uv run --locked python -m agents.sources.recorder us-usgs-structures leadville \
     --near -106.3907,39.1528 --km hospital=100,station=50
 ```
 
-The recordings here were made with the adapters' requests, under a client name with no contact address: those of the three work zone feeds on 2026-12-17, those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, those of `us-nps-alerts` on 2026-12-17 and 2026-12-18, those of `us-usgs-structures` on 2026-12-21, and the rest on 2026-12-11. The park alerts were asked with the trial key their service publishes.
+A source of the past is asked like the first example, with the dates of a plan. It is counted by the numbers in the policy bundle.
+
+The recordings here were made with the adapters' requests, under a client name with no contact address: those of the three work zone feeds on 2026-12-17, those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, those of `us-nps-alerts` on 2026-12-17 and 2026-12-18, those of `us-usgs-structures` and `us-usgs-earthquake-history` on 2026-12-21, and the rest on 2026-12-11. The park alerts were asked with the trial key their service publishes.
 
 **A recording that names a person has the name blanked.** Minnesota's work zone feed gives the name and the address of the person who answers for it. This repository is public, so both are empty in the recording. Nothing else in it was changed.
 

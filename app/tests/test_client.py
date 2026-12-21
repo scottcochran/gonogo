@@ -12,7 +12,7 @@ import pytest
 
 from agents.sources.client import CONTACT, Client, Response
 from agents.sources.manners import Manners
-from agents.sources.reached import NotReached
+from agents.sources.reached import Blocked, NotReached
 from agents.sources.registry import KeyName
 from support import START, FakeTime, access, run, transport
 
@@ -166,6 +166,13 @@ def test_only_status_200_is_an_answer_and_a_refusal_is_not_tried_again(status: i
     counter = Counter(httpx.Response(status, content=b"Error"))
     assert refused(counter) == f"api.alerts.example answered {status}"
     assert len(counter.asked) == 1
+
+
+@pytest.mark.parametrize("status", [401, 403, 451])
+def test_a_refusal_is_told_apart_from_a_failure(status: int) -> None:
+    """A source may refuse the address a cloud asks from (ADR 0022)."""
+    with pytest.raises(Blocked, match=f"answered {status}$"):
+        ask(Counter(httpx.Response(status)))
 
 
 @pytest.mark.parametrize("status", [429, 500, 502, 503, 504])

@@ -8,8 +8,9 @@ arrives. The model is held to most of it as it writes. What structured output
 cannot hold it to, such as a number's range or a text's pattern, it is told
 in the field's description and checked here.
 
-Extract has no schema yet. It waits for the sources whose free text it reads
-(ADR 0044).
+Extract's answer is checked further before any of it is a finding: code looks
+for each quote in the document (sources/extraction.py, ADR 0023). No stage of
+the graph asks it yet.
 
 The material for a step is one JSON document, and the prompt says which of
 its values is the request, the text or the findings. A value is a JSON
@@ -33,9 +34,6 @@ from referencing import Registry, Resource
 from agents.models.answer import Malformed
 
 ROLES = ("intake", "extract", "classify", "narrate")
-
-# The roles that have a shape to answer in.
-ANSWERING = ("intake", "classify", "narrate")
 
 # Every role uses this model until the evaluation suites confirm a smaller
 # one for it (ADR 0018, 0040).
@@ -85,7 +83,7 @@ class Shapes:
         formats.checks("date-time")(_is_time)
         self._validators = {}
         self._for_model = {}
-        for role in ANSWERING:
+        for role in ROLES:
             schema = documents[f"urn:gonogo:schema:{role}-answer:v1"]
             Draft202012Validator.check_schema(schema)
             self._validators[role] = Draft202012Validator(schema, registry=registry, format_checker=formats)
@@ -113,6 +111,12 @@ def material(**parts: Any) -> str:
 def intake_material(request: str) -> str:
     """Intake is given the request, as the user wrote it."""
     return material(request=request)
+
+
+def extract_material(document: str) -> str:
+    """Extract is given one document: the text of one record from one source.
+    Its quotes are looked for in this same text (ADR 0023)."""
+    return material(document=document)
 
 
 def classify_material(text: str, labels: Sequence[str]) -> str:

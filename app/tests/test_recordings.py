@@ -99,7 +99,10 @@ def test_every_committed_response_belongs_to_a_source_that_is_read(
     registry: Registry, held: tuple[recorder.Recording, ...]
 ) -> None:
     lists = {source.id for source in registry.listed()}
-    assert {one.source for one in held} == set(QUESTIONS) | lists, "test_facilities.py reads the lists"
+    past = {source.id for source in registry.counted()}
+    assert {one.source for one in held} == set(QUESTIONS) | lists | past, (
+        "test_facilities.py reads the lists, and test_history.py the records of the past"
+    )
 
 
 @pytest.mark.parametrize("source_id", sorted(QUESTIONS))

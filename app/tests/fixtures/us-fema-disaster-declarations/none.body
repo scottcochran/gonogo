@@ -1,0 +1,22 @@
+{
+ "metadata": {
+  "skip": 0,
+  "top": 10000,
+  "filter": "",
+  "format": "json",
+  "metadata": true,
+  "entityname": "DisasterDeclarationsSummaries",
+  "version": "v2",
+  "count": 1
+ },
+ "DisasterDeclarationsSummaries": [
+  {
+   "state": "NE",
+   "fipsCountyCode": "000",
+   "designatedArea": "Statewide",
+   "incidentType": "Biological",
+   "incidentBeginDate": "2020-01-20T00:00:00.000Z",
+   "incidentEndDate": "2023-05-11T00:00:00.000Z"
+  }
+ ]
+}

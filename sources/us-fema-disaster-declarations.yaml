@@ -32,6 +32,15 @@ access:
     - https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries
   hosts: [www.fema.gov]
   area: states
+  # Every declaration of a state, one record for each county. Texas had 3,764
+  # from 2005 to 2026, and a request may ask for 10,000. An answer that holds
+  # fewer than it says there are is refused.
+  query:
+    fixed:
+      $select: state,fipsCountyCode,designatedArea,incidentType,incidentBeginDate,incidentEndDate
+      $orderby: id
+      $top: "10000"
+      $count: "true"
 # Counted for each address the requests come from. No more than 2 requests
 # at once.
 limits:
@@ -39,3 +48,53 @@ limits:
   requests: 200
   seconds: 300
   page: https://www.fema.gov/about/openfema/api
+# Every kind of incident the list has held is here, as asked on 2026-12-21.
+# What is not counted has no season or no place: a pandemic is declared in
+# every county at once, and a drought lasts for years. Earthquakes are
+# counted from their own catalogue.
+#
+# A record is about a county, a whole state, or a reservation or a school
+# district, which have no outline here. The last two are not counted. Many
+# fires have no end (ADR 0051).
+history:
+  records: DisasterDeclarationsSummaries
+  category:
+    field: incidentType
+    table:
+      Fire: Fire
+      Coastal Storm: Met
+      Flood: Met
+      Freezing: Met
+      Hurricane: Met
+      Severe Ice Storm: Met
+      Severe Storm: Met
+      Snowstorm: Met
+      Straight-Line Winds: Met
+      Tornado: Met
+      Tropical Depression: Met
+      Tropical Storm: Met
+      Typhoon: Met
+      Winter Storm: Met
+    not_counted:
+      - Biological
+      - Chemical
+      - Dam/Levee Break
+      - Drought
+      - Earthquake
+      - Explosion
+      - Fishing Losses
+      - Human Cause
+      - Mud/Landslide
+      - Other
+      - Terrorist
+      - Toxic Substances
+      - Tsunami
+      - Volcanic Eruption
+  began: {field: incidentBeginDate, time: rfc3339}
+  ended: {field: incidentEndDate}
+  county:
+    state: state
+    county: fipsCountyCode
+    statewide:
+      field: designatedArea
+      values: [Statewide]

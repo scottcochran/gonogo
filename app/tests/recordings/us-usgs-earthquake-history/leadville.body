@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","metadata":{"generated":1797823758000,"url":"https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&orderby=time-asc&minlongitude=-106.7&minlatitude=38.9&maxlongitude=-106&maxlatitude=39.5&starttime=1975-01-01&minmagnitude=5","title":"USGS Earthquakes","status":200,"api":"2.9.0","count":0},"features":[]}

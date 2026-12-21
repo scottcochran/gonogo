@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "quote": "Bear Lake Road is closed to all vehicles beyond the Moraine Park turnoff until further notice.",
+      "kind": "closure",
+      "category": "Transport",
+      "severity": "Unknown",
+      "urgency": "Immediate",
+      "certainty": "Observed",
+      "response": "Avoid"
+    }
+  ],
+  "suggested_labels": []
+}

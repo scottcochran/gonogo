@@ -208,6 +208,7 @@ async def source_plan(state: State, services: Services) -> Command[str]:
         "admitted": state["admitted"],
         "country": state.get("place", {}).get("country"),
         "deadline": deadline,
+        "baselines": result["baselines"],
     }
     sends = [
         Send("specialist", {"domain": domain, "sources": by_domain[domain], **task})
@@ -221,8 +222,9 @@ async def source_plan(state: State, services: Services) -> Command[str]:
 async def specialist(task: Mapping[str, Any], services: Services) -> Update:
     """One domain's sources, asked at once, each through its adapter
     (ADR 0022). A source that has not answered by the deadline is not
-    reached; one that fails does not stop the others. One specialist asks
-    the facility sources, in the same way."""
+    reached; one that fails does not stop the others. A source of the past is
+    counted by policy's numbers (ADR 0051). One specialist asks the facility
+    sources, in the same way."""
     if task.get("lists"):
         return await _facilities(task, services)
     built = _envelope(task["plan"], task["admitted"])
@@ -231,7 +233,11 @@ async def specialist(task: Mapping[str, Any], services: Services) -> Update:
     sources = [services.registry[identifier] for identifier in task["sources"]]
     covering = {source.id: facts.covered(source, task["country"], built, services.outlines) for source in sources}
     asking = {
-        source.id: asyncio.ensure_future(services.asker.ask(source, area, window))
+        source.id: asyncio.ensure_future(
+            services.asker.ask(source, area, window)
+            if source.history is None
+            else services.asker.past(source, area, window, task["baselines"])
+        )
         for source in sources
         if covering[source.id]
     }

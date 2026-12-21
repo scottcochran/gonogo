@@ -6,9 +6,10 @@ sources and the clock are not: they belong to the process, and a resumed run
 is handed this process's. LangGraph passes them to each stage as the run's
 context.
 
-Sources are asked through one Asker, the facility sources too (ADR 0050). In the clouds it asks the sources
-live. On one machine it answers from the recordings, unless the switch of
-ADR 0045 is set:
+Sources are asked through one Asker, the facility sources (ADR 0050) and the
+records of the past (ADR 0051) too. In the clouds it asks the sources live.
+On one machine it answers from the recordings, unless the switch of ADR 0045
+is set:
 
 | SOURCES_LIVE | SOURCES_CONTACT | Sources answer from                        |
 | ------------ | --------------- | ------------------------------------------ |
@@ -36,7 +37,7 @@ from referencing import Resource
 
 from agents.models.answer import Model
 from agents.policy.client import Policy
-from agents.sources import facilities
+from agents.sources import facilities, history
 from agents.sources.adapters.choose import adapter_for
 from agents.sources.answer import Answer, not_reached
 from agents.sources.client import CONTACT, Client
@@ -60,10 +61,15 @@ CLOUDS = ("aws", "gcp", "azure", "local")
 
 
 class Asker(Protocol):
-    """Asks one source about the envelope and the window, or one facility
-    source for the places of each kind in that kind's area."""
+    """Asks one source about the envelope and the window, one source of the
+    past for what happened there in other years, counted by policy's numbers,
+    or one facility source for the places of each kind in that kind's area."""
 
     async def ask(self, source: Source, envelope: Mapping[str, Any], window: Window) -> Answer: ...
+
+    async def past(
+        self, source: Source, envelope: Mapping[str, Any], window: Window, numbers: Mapping[str, Any]
+    ) -> Answer: ...
 
     async def places(self, source: Source, areas: Mapping[str, Mapping[str, Any]]) -> Listed: ...
 
@@ -79,6 +85,11 @@ class Adapters:
         if source.mapping is None or source.access is None:
             return not_reached(source.id, "no adapter reads this source yet")
         return await adapter_for(source, self._fetcher, self._outlines).ask(source, envelope, window)
+
+    async def past(
+        self, source: Source, envelope: Mapping[str, Any], window: Window, numbers: Mapping[str, Any]
+    ) -> Answer:
+        return await history.ask(self._fetcher, source, envelope, window, numbers, self._outlines)
 
     async def places(self, source: Source, areas: Mapping[str, Mapping[str, Any]]) -> Listed:
         if source.listing is None or source.access is None:

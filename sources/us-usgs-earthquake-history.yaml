@@ -26,5 +26,26 @@ access:
     - https://earthquake.usgs.gov/fdsnws/event/1/query
   hosts: [earthquake.usgs.gov]
   area: box
+  # In time order, so that the same question gives the same answer. The
+  # catalogue refuses a question with more than 20,000 answers.
+  query:
+    fixed:
+      format: geojson
+      eventtype: earthquake
+      orderby: time-asc
+    box:
+      west: minlongitude
+      south: minlatitude
+      east: maxlongitude
+      north: maxlatitude
 limits:
   stated: false
+# Each earthquake has a time, a place and a magnitude (ADR 0051).
+history:
+  category: {value: Geo}
+  began: {field: time, time: epoch-ms}
+  size:
+    number: min_magnitude
+    field: mag
+    parameter: minmagnitude
+  since: {parameter: starttime}
