@@ -52,6 +52,7 @@ Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache
 | `adapters/choose.py` | The adapter for a source, by the pattern its entry names |
 | `answer.py` | What an adapter returns: reached or not, the findings, whether the source said there is nothing, each value that had no row, and the records that can tell nothing about a risk |
 | `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
+| `facilities.py` | Reads a facility source: the places of each kind in that kind's area, each a kind, a name and a point ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
 | `recorder.py` | Records a source's response, and plays recordings back to the tests |
 | `clock.py` | The time, in UTC, as a thing a test can set |
 
@@ -150,7 +151,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 | `intake` | The model drafts a plan. A label it suggests is put to the classifier, and admission decides again |
 | `complete_plan` | Stops the run and asks the user for the plan: the draft, the parts missing, and what was wrong with the last answer. Resumes when the plan is whole and checked against its schema |
 | `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the envelope, and admission on its size. A place the envelope cannot locate goes back to the user |
-| `source_plan`, `specialist` | Policy lists the sources. One specialist per domain asks its sources at once; a source that has not answered by the run's deadline is not reached |
+| `source_plan`, `specialist` | Policy lists the sources. One specialist per domain asks its sources at once; a source that has not answered by the run's deadline is not reached. One more specialist asks the facility sources, under the same deadline |
 | `sufficiency`, `emergency`, `verdict` | Policy on the sources, the emergency plan and the verdict, from facts code reports |
 | `narrate`, `release` | The model writes the summary; code checks it and the classifier labels it; release shows it, has it written once more, shows the briefing without it, or withholds the briefing |
 | `emergency_briefing`, `not_assessed` | The other ends: the emergency briefing with link-only sources, and the briefing that says policy could not be reached. Policy failing at any stage leads to the second |
@@ -159,13 +160,15 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
 
+**The nearest help comes from the facility sources** ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)). Admission returns how far a hospital, a shelter and a station may be, by profile. `graph/nearest.py` asks every facility source that covers the destination's country about that far and no farther, measures each place in a straight line from the destination, and reports the nearest three of each kind. Policy judges them. The briefing's emergency plan names each list that was asked and whether it answered, so "no hospital found" is never said of a list that did not answer. A facility source is not a line of the ledger.
+
 **The emergency phrases are a provisional first list,** in English, in `graph/phrases.py`. They are the project owner's to set, and are judged with the model suite before the app is opened ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)).
 
 **A run on one machine** has the cloud `local`, a thread id `local-<uuid7>`, and checkpoints in SQLite, in a file outside the repository ([0044](../docs/adr/0044-build-the-app-locally-before-the-rest-of-the-sources.md)). It asks each source from its recordings, and a request no recording answers is a source not reached. `SOURCES_LIVE=1`, with `SOURCES_CONTACT` set, asks the live sources instead ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)). The tests never set it. The graph will not build while tracing to LangSmith is turned on ([0039](../docs/adr/0039-privacy-and-retention.md)).
 
 **The scenario suite** ([`tests/scenarios/`](tests/scenarios/README.md)) runs ten plans through the real adapters, over recorded responses with the clock fixed, and checks the verdict, its rules, the findings and the source ledger exactly ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)). On one machine a finding's evidence is kept in memory, and its location begins `memory://`.
 
-**The graph tests** run whole runs against the pinned OPA, the fake model and a fake asker, with the clock fixed: the interrupt and resume, a plan asked for again, a resume from SQLite with a new graph, the emergency path by phrase and by label, a refusal, policy stopping part way, each release outcome, and a source that misses the deadline.
+**The graph tests** run whole runs against the pinned OPA, the fake model and a fake asker, with the clock fixed: the interrupt and resume, a plan asked for again, a resume from SQLite with a new graph, the emergency path by phrase and by label, a refusal, policy stopping part way, each release outcome, a source that misses the deadline, and the facility lists: one that answers, one that does not, and a plan abroad that has none.
 
 ## Recordings
 
@@ -195,7 +198,14 @@ uv run --locked python -m agents.sources.recorder us-usgs-earthquakes quakes \
 
 It asks the source through its own adapter, for any pattern. An answer that takes several requests is several recordings, named `<name>-1`, `<name>-2` and so on.
 
-The recordings here were made with the adapters' requests, under a client name with no contact address: those of the three work zone feeds on 2026-12-17, those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, and the rest on 2026-12-11.
+A facility source is asked about everywhere within some distance of a point, a distance for each kind:
+
+```sh
+uv run --locked python -m agents.sources.recorder us-usgs-structures leadville \
+    --near -106.3907,39.1528 --km hospital=100,station=50
+```
+
+The recordings here were made with the adapters' requests, under a client name with no contact address: those of the three work zone feeds on 2026-12-17, those of `us-nws-forecast` and `us-nhc-outlooks` on 2026-12-16, those of `us-nps-alerts` on 2026-12-17 and 2026-12-18, those of `us-usgs-structures` on 2026-12-21, and the rest on 2026-12-11. The park alerts were asked with the trial key their service publishes.
 
 **A recording that names a person has the name blanked.** Minnesota's work zone feed gives the name and the address of the person who answers for it. This repository is public, so both are empty in the recording. Nothing else in it was changed.
 

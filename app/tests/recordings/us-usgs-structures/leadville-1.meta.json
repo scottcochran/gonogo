@@ -1,0 +1,20 @@
+{
+  "address": "https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/49/query",
+  "parameters": {
+    "f": "geojson",
+    "geometry": "-107.550355,38.25348,-105.231045,40.05212",
+    "geometryType": "esriGeometryEnvelope",
+    "inSR": "4326",
+    "orderByFields": "objectid",
+    "outFields": "name",
+    "outSR": "4326",
+    "resultOffset": "0",
+    "resultRecordCount": "2000",
+    "returnGeometry": "true",
+    "spatialRel": "esriSpatialRelIntersects",
+    "where": "1=1"
+  },
+  "status": 200,
+  "content_type": "application/geo+json;charset=UTF-8",
+  "recorded": "2026-12-21T01:56:38Z"
+}

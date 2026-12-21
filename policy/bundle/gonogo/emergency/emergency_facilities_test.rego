@@ -21,7 +21,7 @@ others := {
 
 # A source that lists the kind with the highest authority.
 official := {
-	"hospital": "us-cms-hospitals",
+	"hospital": "us-usgs-structures",
 	"shelter": "us-fema-open-shelters",
 	"station": "us-usgs-structures",
 }
@@ -84,42 +84,42 @@ test_a_facility_counts_up_to_its_rows_distance[note] if {
 # For the travel profile a hospital may be 100 km away and must come from a
 # list of tier 2 or better. A station may come from any tier.
 hospital_cases := {
-	"at 100 km": [{"kind": "hospital", "distance_m": 100000, "source": "us-cms-hospitals", "fetched": now}, true],
+	"at 100 km": [{"kind": "hospital", "distance_m": 100000, "source": "us-usgs-structures", "fetched": now}, true],
 	"at 100 km and a metre": [
-		{"kind": "hospital", "distance_m": 100001, "source": "us-cms-hospitals", "fetched": now},
+		{"kind": "hospital", "distance_m": 100001, "source": "us-usgs-structures", "fetched": now},
 		false,
 	],
-	"at no distance": [{"kind": "hospital", "distance_m": 0, "source": "us-cms-hospitals", "fetched": now}, true],
+	"at no distance": [{"kind": "hospital", "distance_m": 0, "source": "us-usgs-structures", "fetched": now}, true],
 	"a distance below nothing": [
-		{"kind": "hospital", "distance_m": -1, "source": "us-cms-hospitals", "fetched": now},
+		{"kind": "hospital", "distance_m": -1, "source": "us-usgs-structures", "fetched": now},
 		false,
 	],
 	"a distance in words": [
-		{"kind": "hospital", "distance_m": "near", "source": "us-cms-hospitals", "fetched": now},
+		{"kind": "hospital", "distance_m": "near", "source": "us-usgs-structures", "fetched": now},
 		false,
 	],
 	"a distance of null": [
-		{"kind": "hospital", "distance_m": null, "source": "us-cms-hospitals", "fetched": now},
+		{"kind": "hospital", "distance_m": null, "source": "us-usgs-structures", "fetched": now},
 		false,
 	],
-	"no distance": [{"kind": "hospital", "source": "us-cms-hospitals", "fetched": now}, false],
+	"no distance": [{"kind": "hospital", "source": "us-usgs-structures", "fetched": now}, false],
 	"a list 720 hours old": [
-		{"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals", "fetched": "2026-06-01T12:00:00Z"},
+		{"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures", "fetched": "2026-06-01T12:00:00Z"},
 		true,
 	],
 	"a list 720 hours and a second old": [
-		{"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals", "fetched": "2026-06-01T11:59:59Z"},
+		{"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures", "fetched": "2026-06-01T11:59:59Z"},
 		false,
 	],
 	"a list fetched a second after now": [
-		{"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals", "fetched": "2026-07-01T12:00:01Z"},
+		{"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures", "fetched": "2026-07-01T12:00:01Z"},
 		false,
 	],
 	"a time that does not parse": [
-		{"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals", "fetched": "last month"},
+		{"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures", "fetched": "last month"},
 		false,
 	],
-	"no time": [{"kind": "hospital", "distance_m": 10000, "source": "us-cms-hospitals"}, false],
+	"no time": [{"kind": "hospital", "distance_m": 10000, "source": "us-usgs-structures"}, false],
 	"from the unofficial list": [
 		{"kind": "hospital", "distance_m": 10000, "source": "osm-facilities", "fetched": now},
 		false,
@@ -153,7 +153,7 @@ missing_when := {
 
 # A second hospital that counts makes up for one that does not.
 test_one_facility_of_a_kind_that_counts_is_enough if {
-	too_far := {"kind": "hospital", "distance_m": 900000, "source": "us-cms-hospitals", "fetched": now}
+	too_far := {"kind": "hospital", "distance_m": 900000, "source": "us-usgs-structures", "fetched": now}
 	decision := emergency.decision with input as changed("travel", {"facilities": [too_far, hospital, shelter, station]})
 	decision == complete_plan
 }

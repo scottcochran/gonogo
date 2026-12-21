@@ -11,5 +11,6 @@ Each is the same two files as a recording in [`../recordings/`](../../README.md#
 | `gdacs-alerts` | One list of a flood, a drought and a cyclone, and the outline of each. The cyclone's crosses the 180th meridian |
 | `us-nhc-outlooks` | Where a storm may form, and the cones of storms. The licence allows a recording, and the one in [`../recordings/`](../../README.md#recordings) holds nothing: the season was over. The shape of a record is from the service's own list of its fields, and nobody has seen one arrive |
 | `us-airnow` | Two points near one monitor with unhealthy air, and one point where the air is good. The shape is from what others recorded: nobody here has seen an answer arrive |
+| `us-fema-open-shelters` | Two open shelters, no shelter, and one whose status is a word the entry does not know. Its terms do not allow a recording. No shelter was open when it was asked, so the records are from the service's own list of its fields, and nobody has seen one arrive |
 
 A fixture is tested like a recording: every value in it must have a row in the entry's mapping.

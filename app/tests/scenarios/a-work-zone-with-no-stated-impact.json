@@ -104,6 +104,13 @@
           "rule": "verdict.condition.below-severity"
         }
       ]
+    },
+    "help": {
+      "lists": {
+        "us-fema-open-shelters": "unreachable",
+        "us-usgs-structures": "unreachable"
+      },
+      "nearest": []
     }
   }
 }

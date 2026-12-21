@@ -250,6 +250,34 @@ def place(candidate: Mapping[str, Any], envelope: Envelope) -> dict[str, Any] | 
     return {**candidate, "relation": "on-plan" if on_plan else "in-margin", "meets": meets}
 
 
+def within(plan: Mapping[str, Any], metres: float) -> dict[str, Any]:
+    """Everywhere within a distance of the plan's destination, as GeoJSON.
+    The plan is one an envelope was built from."""
+    return _geojson(_buffer(_destination(plan), metres))
+
+
+def distances_m(plan: Mapping[str, Any], positions: Sequence[Sequence[float]]) -> list[float]:
+    """How far each position is from the plan's destination, in a straight
+    line over the ground, in metres: from the nearest part of it, and nothing
+    for a position inside it.
+
+    Measured where distance from the middle of the destination is true. For
+    a destination that is a point that is the great-circle distance. Across a
+    larger one it is out by less than one part in a thousand at 300 km.
+    """
+    if not positions:
+        return []
+    destination = _destination(plan)
+    forward, _ = _equidistant(_centre(destination))
+    there = shapely.transform(destination, forward)
+    points = shapely.points(forward(np.array([position[:2] for position in positions], dtype=np.float64)))
+    return [float(value) for value in np.atleast_1d(shapely.distance(there, points))]
+
+
+def _destination(plan: Mapping[str, Any]) -> BaseGeometry:
+    return unary_union([shape(place["geometry"]) for place in plan["destination"]])
+
+
 def _overlaps(
     start: datetime.datetime | None, end: datetime.datetime | None, low: datetime.datetime, high: datetime.datetime
 ) -> bool:

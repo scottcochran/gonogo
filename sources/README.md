@@ -68,6 +68,7 @@ limits:
 | `access` | How it is asked: the adapter, each address, the hosts a request may go to, how it is asked about an area, the name of its key, and the parameters of a request |
 | `limits` | The rate limit its owner states, or that none is stated |
 | `mapping` | How one of its records becomes a finding |
+| `listing` | For a facility source, in place of a mapping: how one of its records becomes a facility |
 
 ## A source that is asked
 
@@ -273,6 +274,24 @@ A part is filled in one of four ways.
 
 **The levels of a first mapping are provisional.** A comment above `mapping` says what they rest on. The project owner sets them ([0019](../docs/adr/0019-findings-in-cap-vocabulary.md)).
 
+## A facility source has a listing
+
+A facility source lists places, not hazards: hospitals, shelters and stations, for the emergency plan ([0031](../docs/adr/0031-emergency-planning-policy.md), [0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)). It serves no domain, has no levels and gives no findings. Where another source has a `mapping`, it has a `listing`.
+
+| Key | Holds |
+| --- | --- |
+| `name` | The field that holds a place's name |
+| `layers` | Each address of the entry, and the one kind of facility it lists. Every address is here once, and every kind in `facilities` at least once |
+| `open` | For a source that says whether a place is open: the field that says so, and the values that mean it is. Optional |
+
+**A facility is a kind, a name and a point.** A record with no name or no point fails the whole answer. Part of a list is not a list: the place left out might be the nearest.
+
+**A place that is not open is never listed.** A record whose `open` field holds any other value fails the answer too. So a value nobody has seen is noticed, and is not read as open.
+
+**Each layer is asked about its own kind's area.** Policy says how far a hospital, a shelter or a station may be, by profile. The app asks about a box around everywhere within that distance of the destination, and lists the nearest three of each kind that are within it. Distance is in a straight line.
+
+**Only a feature service so far.** A listing needs the `arcgis` pattern and an `area` of `box`.
+
 ## The licence reading
 
 A person reads the terms. The project owner reviews the reading in the change that records it ([0021](../docs/adr/0021-source-registry.md)).
@@ -304,9 +323,9 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 ## What is here now
 
-**30 sources: 23 asked and 7 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
+**29 sources: 22 asked and 7 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
 
-**21 of the 23 asked sources say how they are asked.** Each address was asked once on 2026-12-11.
+**20 of the 22 asked sources say how they are asked.** Each address was asked once on 2026-12-11.
 
 | Domain | Asked | Link-only |
 | --- | --- | --- |
@@ -317,7 +336,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | Health | `us-cdc-health-alerts` | `us-cdc-travel-notices`, `who-outbreak-news` |
 | Security | `us-dhs-ntas` | `us-state-travel-advisories` |
 | Seasonal and historical | `us-usgs-earthquake-history`, `us-nifc-fire-history`, `us-fema-disaster-declarations` | `us-noaa-storm-events`, `us-ncei-climate-normals` |
-| Facilities | `us-cms-hospitals`, `us-fema-open-shelters`, `us-usgs-structures`, `osm-facilities` | |
+| Facilities | `us-usgs-structures`, `us-fema-open-shelters`, `osm-facilities` | |
 
 **The Department of State's advisories are not asked yet.** Its copyright page refuses automated requests, so its terms are unread.
 
@@ -330,11 +349,26 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | Source | Why |
 | --- | --- |
 | `us-cdc-health-alerts` | The two feeds found for the Health Alert Network are out of date: one holds nothing, and the other holds nothing later than 2018. Every profile requires this source for health when a plan is near its date. Such a plan cannot get `proceed` until the source is found, or the requirement tables change |
-| `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation |
+| `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation. Whether its places are read from the extract kept for routing is settled with the routes ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
 
 **Two sources need a key,** `us-airnow` and `us-nps-alerts`. A person asks for each. Without its key a source is not asked, and the app says "waiting for a key".
 
-**The hospitals are in doubt.** `us-cms-hospitals` answered a common command-line client under that client's own name, and refused the same request under three names made for this project. Its records have a street address and no position.
+**Two facility sources are read** ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)).
+
+| Source | Lists | Tested on |
+| --- | --- | --- |
+| `us-usgs-structures` | Hospitals and medical centres, and fire, police and ranger stations: four layers | A recording, near Leadville, Colorado |
+| `us-fema-open-shelters` | Shelters that are open now | Responses written by hand: its terms do not allow a recording. No shelter was open on 2026-12-20, so nobody has seen a record arrive |
+
+**The hospital data of the Centers for Medicare and Medicaid Services is gone from the registry.** It refused the request under every name but a browser's, on 2026-12-10 and again on 2026-12-20. Its records have a street address and no position. It is the only list that says which hospital has an emergency department.
+
+**A hospital here may have no emergency department.** The structures data lists hospitals and medical centres as one kind. The briefing lists three and tells the reader to check.
+
+**A station may not be staffed.** The data does not say.
+
+**An open shelter is open now.** It says nothing of a plan that is weeks off. The briefing gives the time it was asked.
+
+**No facility source is read outside the United States.** A plan abroad has no hospital in its emergency plan.
 
 **Fifteen sources are read.** Each has its parameters and its mapping, and an adapter turns a committed response into findings ([app](../app/README.md)). Their levels are provisional. The app asks the live sources only when a switch says so ([0045](../docs/adr/0045-a-local-run-may-ask-the-live-sources.md)).
 
@@ -398,7 +432,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **A reading is of the air now.** It comes from the nearest monitor for each pollutant, up to 50 miles away. It is a finding on a plan that is weeks off too.
 
-**The other 6 with access have no `query` and no `mapping`.** Each gets them with the adapter that reads it, and a recording.
+**The other 3 with access have no `query` and no `mapping`.** They are the three catalogues the baselines count: each gets them with the code that counts ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)).
 
 | To come | With |
 | --- | --- |

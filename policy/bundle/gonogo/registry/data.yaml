@@ -32,8 +32,6 @@ sources:
   us-cdc-health-alerts: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: false}
   # CDC travel health notices.
   us-cdc-travel-notices: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: true}
-  # Hospitals.
-  us-cms-hospitals: {tier: 1, domains: [], facilities: ["hospital"], max_age_hours: 720, link_only: false}
   # National Terrorism Advisory System.
   us-dhs-ntas: {tier: 1, domains: ["security"], facilities: [], max_age_hours: 24, link_only: false}
   # Disaster declarations.
@@ -69,7 +67,7 @@ sources:
   # USGS earthquakes.
   us-usgs-earthquakes: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 1, link_only: false}
   # National structures.
-  us-usgs-structures: {tier: 2, domains: [], facilities: ["station"], max_age_hours: 720, link_only: false}
+  us-usgs-structures: {tier: 2, domains: [], facilities: ["hospital", "station"], max_age_hours: 720, link_only: false}
   # Washington work zones.
   us-wa-work-zones: {tier: 1, domains: ["access-and-traffic"], facilities: [], max_age_hours: 6, link_only: false}
   # Wisconsin work zones.

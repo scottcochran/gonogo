@@ -585,8 +585,47 @@
       "additionalProperties": false,
       "required": ["facilities", "numbers", "instructions", "triggers", "communications", "check_ins"],
       "properties": {
+        "lists": {
+          "description": "Each facility source that was asked (ADR 0050), in the order of the ids. A facility source lists places, not hazards, so it is not a line of the ledger (ADR 0021): it is named here, with whether it answered. A kind that no list here gives had no list that covers the place. Absent only in a briefing made before the lists were named: the app always writes it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "link", "kinds", "reached"],
+            "properties": {
+              "id": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
+              "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
+              "link": {
+                "description": "The source's own page, so the user can check it.",
+                "$ref": "urn:gonogo:schema:common:v1#/$defs/link"
+              },
+              "kinds": {
+                "description": "The kinds of facility it lists.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": ["hospital", "shelter", "station"],
+                  "x-vocabulary": "vocabulary.facilities"
+                }
+              },
+              "reached": {
+                "description": "Whether it returned a list that was understood. One that was not reached lists nothing here, and that is not the same as no place being near.",
+                "type": "boolean"
+              },
+              "fetched": {
+                "description": "When its list was retrieved. Absent for one that was not reached.",
+                "$ref": "urn:gonogo:schema:common:v1#/$defs/time"
+              },
+              "withheld": {
+                "description": "Only in a download pack (ADR 0037), and only true: this list gave places, and they are left out of the pack, because its terms do not allow them to be passed on. So no place of its kinds here does not mean none was found.",
+                "const": true
+              }
+            }
+          }
+        },
         "facilities": {
-          "description": "The nearest hospital, shelter and staffed station, each with its source and the time it was retrieved.",
+          "description": "The nearest hospitals, shelters and staffed stations that the lists gave: of each kind up to three, nearest first, and none farther than the profile allows (ADR 0050). Each has its source and the time it was retrieved.",
           "type": "array",
           "items": {
             "type": "object",
@@ -599,7 +638,11 @@
               },
               "name": { "$ref": "urn:gonogo:schema:common:v1#/$defs/text" },
               "location": { "$ref": "urn:gonogo:schema:common:v1#/$defs/point" },
-              "distance_m": { "type": "integer", "minimum": 0 },
+              "distance_m": {
+                "description": "How far it is from the destination, in metres, in a straight line. The way there by road is longer.",
+                "type": "integer",
+                "minimum": 0
+              },
               "source": { "$ref": "urn:gonogo:schema:common:v1#/$defs/source_id" },
               "fetched": { "$ref": "urn:gonogo:schema:common:v1#/$defs/time" }
             }

@@ -51,13 +51,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cms-hospitals",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,

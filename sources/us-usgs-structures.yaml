@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../schema/source.schema.json
-# Fire, police and ranger stations, from the U.S. Geological Survey's
-# national structures data. A facility source, for the emergency plan.
+# Hospitals, and fire, police and ranger stations, from the U.S. Geological
+# Survey's national structures data. A facility source, for the emergency
+# plan (ADR 0050).
 id: us-usgs-structures
 name: National structures
 link: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer
@@ -9,7 +10,7 @@ owner:
   type: government
 tier: 2
 domains: []
-facilities: [station]
+facilities: [hospital, station]
 coverage:
   countries: [US, PR, GU, VI, AS, MP]
 max_age_hours: 720
@@ -20,15 +21,42 @@ licence:
   store: true
   redistribute: true
   attribution: "Credit: U.S. Geological Survey"
-# Three layers: fire and ambulance stations, police stations, and ranger
-# stations.
+# Four layers: hospitals and medical centres, fire and ambulance stations,
+# police stations, and ranger stations. On 2026-12-20 they held 6,581,
+# 52,001, 18,189 and 891 places, and none without a name.
+#
+# The data lists hospitals and medical centres as one kind. It does not say
+# which has an emergency department, or whether a station is staffed.
 access:
   adapter: arcgis
   addresses:
+    - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/49
     - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/51
     - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/53
     - https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/67
   hosts: [carto.nationalmap.gov]
   area: box
+  # Every place, and of each only its name: the answer draws its point. The
+  # service answers with at most 2,000 records, and names its fields in lower
+  # case in an answer.
+  query:
+    fixed:
+      where: 1=1
+      outFields: name
+      orderByFields: objectid
+    page:
+      size: 2000
 limits:
   stated: false
+listing:
+  name:
+    field: name
+  layers:
+    - address: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/49
+      kind: hospital
+    - address: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/51
+      kind: station
+    - address: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/53
+      kind: station
+    - address: https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/67
+      kind: station

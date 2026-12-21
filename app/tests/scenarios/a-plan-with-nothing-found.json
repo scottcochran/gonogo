@@ -5,6 +5,10 @@
   "responses": [
     "fixtures/us-nifc-wildfires/incidents-none",
     "fixtures/us-nifc-wildfires/perimeters-none",
+    "recordings/us-usgs-structures/leadville-1",
+    "recordings/us-usgs-structures/leadville-2",
+    "recordings/us-usgs-structures/leadville-3",
+    "recordings/us-usgs-structures/leadville-4",
     "responses/us-nws-alerts/none"
   ],
   "expect": {
@@ -83,13 +87,23 @@
         {
           "element": "egress-alternate",
           "rule": "verdict.short.emergency"
-        },
-        {
-          "element": "hospital",
-          "rule": "verdict.short.emergency"
         }
       ],
       "conditions": []
+    },
+    "help": {
+      "lists": {
+        "us-fema-open-shelters": "unreachable",
+        "us-usgs-structures": "answered"
+      },
+      "nearest": [
+        "hospital: Saint Vincent Health, 12797 m",
+        "hospital: Aspen Valley Hospital, 38910 m",
+        "hospital: CommonSpirit-Saint Anthony Summit Hospital, 53565 m",
+        "station: Leadville Ranger Station, 12403 m",
+        "station: Lake County Sheriff's Office, 13572 m",
+        "station: Leadville Police Department, 13797 m"
+      ]
     }
   }
 }

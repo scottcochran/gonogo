@@ -669,12 +669,54 @@
         "effective": { "$ref": "#/$defs/time_from_field" },
         "expires": { "$ref": "#/$defs/time_from_field" }
       }
+    },
+    "listing": {
+      "description": "How one record of a facility source becomes a facility of the emergency plan (ADR 0050). A facility source lists places, not hazards, so it has a listing where another source has a mapping. A facility is a kind, a name and a point. A record with no name or no point is not understood, and the source is not reached.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "layers"],
+      "properties": {
+        "name": {
+          "description": "The field that holds the place's name.",
+          "$ref": "#/$defs/from_field"
+        },
+        "layers": {
+          "description": "The kind of facility each address lists, and no other. Every address of the entry is here once, and every kind in facilities at least once. The app checks both as it loads the registry.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["address", "kind"],
+            "properties": {
+              "address": { "type": "string", "pattern": "^https://[^\\s/?#]+(/[^\\s?#]*)?$", "maxLength": 300 },
+              "kind": { "enum": ["hospital", "shelter", "station"], "x-vocabulary": "facilities" }
+            }
+          }
+        },
+        "open": {
+          "description": "For a source that says whether a place is open: the field that says so, and the values that mean it is, matched as text, exactly. A record with any other value there is not understood, and the source is not reached: a value nobody has seen must be noticed, and a place that is not open must never be listed. Absent for a source whose places are always there.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "values"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        }
+      }
     }
   },
   "dependentRequired": {
     "access": ["limits"],
     "limits": ["access"],
-    "mapping": ["access"]
+    "mapping": ["access"],
+    "listing": ["access"]
   },
   "anyOf": [
     { "properties": { "domains": { "minItems": 1 } } },
@@ -700,7 +742,7 @@
       "if": { "properties": { "link_only": { "const": true } } },
       "then": {
         "required": ["link_only_because"],
-        "properties": { "facilities": { "maxItems": 0 }, "access": false, "limits": false, "mapping": false }
+        "properties": { "facilities": { "maxItems": 0 }, "access": false, "limits": false, "mapping": false, "listing": false }
       }
     },
     {
@@ -850,6 +892,23 @@
       "description": "A source with a mapping has an adapter that reads it, so it has the parameters of its requests too.",
       "if": { "required": ["mapping"] },
       "then": { "properties": { "access": { "required": ["query"] } } }
+    },
+    {
+      "description": "A source with a listing lists facilities, and reports no hazard: it has no mapping. Its layers are those of a feature service, the one pattern a facility source is read in so far, and it has the parameters of its requests (ADR 0050).",
+      "if": { "required": ["listing"] },
+      "then": {
+        "properties": {
+          "facilities": { "minItems": 1 },
+          "mapping": false,
+          "access": {
+            "required": ["query"],
+            "properties": {
+              "adapter": { "const": "arcgis", "x-fixed-by": "ADR 0050" },
+              "area": { "const": "box", "x-fixed-by": "ADR 0050" }
+            }
+          }
+        }
+      }
     },
     {
       "description": "A source that is link-only because of its terms records the reading that says so, or the page nobody has read yet. A reading that allows storage is no reason.",

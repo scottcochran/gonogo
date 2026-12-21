@@ -673,7 +673,42 @@ export interface Route1 {
  */
 export interface EmergencyPlan {
   /**
-   * The nearest hospital, shelter and staffed station, each with its source and the time it was retrieved.
+   * Each facility source that was asked (ADR 0050), in the order of the ids. A facility source lists places, not hazards, so it is not a line of the ledger (ADR 0021): it is named here, with whether it answered. A kind that no list here gives had no list that covers the place. Absent only in a briefing made before the lists were named: the app always writes it.
+   */
+  lists?: {
+    /**
+     * A source's id in the registry, such as us-nws-alerts (ADR 0021).
+     */
+    id: string;
+    /**
+     * Text that is not empty and not only spaces.
+     */
+    name: string;
+    /**
+     * The source's own page, so the user can check it.
+     */
+    link: string;
+    /**
+     * The kinds of facility it lists.
+     *
+     * @minItems 1
+     */
+    kinds: ["hospital" | "shelter" | "station", ...("hospital" | "shelter" | "station")[]];
+    /**
+     * Whether it returned a list that was understood. One that was not reached lists nothing here, and that is not the same as no place being near.
+     */
+    reached: boolean;
+    /**
+     * An instant in UTC, to the second, always written with Z. One spelling per instant, so two times sort as text in clock order. A local time zone, where one matters, is a separate field.
+     */
+    fetched?: string;
+    /**
+     * Only in a download pack (ADR 0037), and only true: this list gave places, and they are left out of the pack, because its terms do not allow them to be passed on. So no place of its kinds here does not mean none was found.
+     */
+    withheld?: true;
+  }[];
+  /**
+   * The nearest hospitals, shelters and staffed stations that the lists gave: of each kind up to three, nearest first, and none farther than the profile allows (ADR 0050). Each has its source and the time it was retrieved.
    */
   facilities: {
     kind: "hospital" | "shelter" | "station";
@@ -682,6 +717,9 @@ export interface EmergencyPlan {
      */
     name: string;
     location: Point;
+    /**
+     * How far it is from the destination, in metres, in a straight line. The way there by road is longer.
+     */
     distance_m: number;
     /**
      * A source's id in the registry, such as us-nws-alerts (ADR 0021).

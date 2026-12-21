@@ -13,7 +13,7 @@ somewhere else. A registry with any problem is refused whole, with every
 problem named: an app that started with half its sources would report the
 other half as nothing.
 
-Five checks here go further than the schema can:
+Six checks here go further than the schema can:
 
   - A key written twice in one file is refused. YAML keeps the last one
     without a sound, so a second "tier:" lower down would win unseen.
@@ -27,6 +27,9 @@ Five checks here go further than the schema can:
   - A mapping's domain must be one the source serves. Policy reads the
     source's domains (ADR 0027); a finding in any other would be one policy
     never expected of it.
+  - A listing names every address of its source once, and every kind of
+    facility the source lists (ADR 0050). An address with no kind could not
+    be read, and a kind no address lists would be promised and never found.
 
 Policy reads a copy of a few attributes (ADR 0027). The copy is generated
 from these files, and a test compares it with what this module reads.
@@ -351,13 +354,30 @@ class FieldMap:
 
 
 @dataclass(frozen=True, slots=True)
+class Listing:
+    """How a record of a facility source becomes a facility (ADR 0050): the
+    field that holds its name, the kind each address lists, and, for a source
+    that says whether a place is open, the values that mean it is."""
+
+    name: str
+    # Each address and the kind of facility it lists, in the entry's order.
+    layers: tuple[tuple[str, str], ...]
+    open: Values | None = None
+
+    def kind(self, address: str) -> str:
+        """The kind of facility an address lists."""
+        return dict(self.layers)[address]
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     """One source, as its file describes it.
 
     A source that is asked and has no access cannot be asked yet: nobody has
     found where. Access and limits come together or not at all, and a
     link-only source has neither; the schema sees to both. A source has a
-    mapping, and the parameters of its requests, once an adapter reads it.
+    mapping, and the parameters of its requests, once an adapter reads it. A
+    facility source has a listing in its place (ADR 0050).
     """
 
     id: str
@@ -375,6 +395,7 @@ class Source:
     access: Access | None
     limits: Limits | None
     mapping: FieldMap | None
+    listing: Listing | None = None
 
 
 class RegistryError(Exception):
@@ -415,6 +436,10 @@ class Registry(Mapping[str, Source]):
     def read(self) -> tuple[Source, ...]:
         """The sources an adapter can read: each has a mapping."""
         return tuple(source for source in self._sources.values() if source.mapping is not None)
+
+    def listed(self) -> tuple[Source, ...]:
+        """The facility sources that are read: each has a listing."""
+        return tuple(source for source in self._sources.values() if source.listing is not None)
 
 
 class _NoRepeatedKeys(yaml.SafeLoader):
@@ -575,6 +600,33 @@ def _limits(value: Any) -> Limits | None:
     return Limits(rate=Rate(requests=value["requests"], seconds=value["seconds"], page=value["page"]))
 
 
+def _listing(value: Any) -> Listing | None:
+    if value is None:
+        return None
+    return Listing(
+        name=value["name"]["field"],
+        layers=tuple((layer["address"], layer["kind"]) for layer in value["layers"]),
+        open=_values(value.get("open")),
+    )
+
+
+def _off_the_listing(source: Source, listing: Listing) -> Iterator[str]:
+    """Yield a problem for each address the listing and the access do not
+    share, and each kind the listing and the source do not."""
+    addresses = [address for address, _ in listing.layers]
+    asked = source.access.addresses if source.access is not None else ()
+    for address in asked:
+        if addresses.count(address) != 1:
+            yield f"/listing/layers: {address} is named {addresses.count(address)} times, and must be once"
+    for address in addresses:
+        if address not in asked:
+            yield f"/listing/layers: {address} is not an address the source is asked at"
+    kinds = {kind for _, kind in listing.layers}
+    for kind in sorted(kinds ^ set(source.facilities)):
+        where = "the listing" if kind in kinds else "facilities"
+        yield f"/listing/layers: {kind} is only in {where}"
+
+
 def _off_the_hosts(access: Access) -> Iterator[str]:
     """Yield a problem for each address that is on none of the hosts."""
     for address in access.addresses:
@@ -588,6 +640,8 @@ def _beyond_the_schema(source: Source) -> Iterator[str]:
     cannot see."""
     if source.access is not None:
         yield from _off_the_hosts(source.access)
+    if source.listing is not None:
+        yield from _off_the_listing(source, source.listing)
     mapping = source.mapping
     if mapping is None:
         return
@@ -621,6 +675,7 @@ def _source(entry: Any) -> Source:
         access=_access(entry.get("access")),
         limits=_limits(entry.get("limits")),
         mapping=_mapping(entry.get("mapping")),
+        listing=_listing(entry.get("listing")),
     )
 
 

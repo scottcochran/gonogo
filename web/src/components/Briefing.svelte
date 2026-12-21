@@ -21,11 +21,14 @@
     distance,
     DOMAIN_WORDS,
     duration,
+    FACILITY_LIMITS,
     FACILITY_WORDS,
     FAILURE,
     leftOut,
+    listName,
     meets,
     MODE_WORDS,
+    noneListed,
     outOfDate,
     PROFILE_WORDS,
     routeName,
@@ -311,19 +314,21 @@
           </ul>
         {/if}
         <h3>Nearest help</h3>
-        {#if plan.facilities.length === 0}
-          <p>No hospital, shelter or staffed station was found.</p>
-        {:else}
+        {#if plan.facilities.length > 0}
           <ul>
             {#each plan.facilities as facility, index (index)}
               <li>
                 <strong>{FACILITY_WORDS[facility.kind]}:</strong>
                 {facility.name}, {distance(facility.distance_m)} away, at {written(facility.location.coordinates)}.
-                <span class="detail">From {sourceName(briefing, facility.source)}, as of {at(facility.fetched)}.</span>
+                <span class="detail">From {listName(plan, facility.source)}, as of {at(facility.fetched)}.</span>
               </li>
             {/each}
           </ul>
+          <p>{FACILITY_LIMITS}</p>
         {/if}
+        {#each noneListed(plan) as none (none)}
+          <p>{none}</p>
+        {/each}
         <h3>Times to check in</h3>
         {#if plan.check_ins.length === 0}
           <p>No times were set.</p>

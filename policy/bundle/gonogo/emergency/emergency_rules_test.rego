@@ -78,7 +78,7 @@ test_a_part_no_rule_knows_is_always_missing if {
 # whatever it lists.
 test_a_link_only_source_supplies_no_facility if {
 	decision := emergency.decision with input as changed("travel", {"facilities": [hospital]})
-		with data.gonogo.registry.sources as {"us-cms-hospitals": {
+		with data.gonogo.registry.sources as {"us-usgs-structures": {
 			"tier": 1,
 			"domains": [],
 			"facilities": ["hospital"],

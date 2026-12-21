@@ -206,11 +206,59 @@ export function when(utc: string, zone?: string, locale?: string): string {
   }).format(new Date(utc));
 }
 
+// The lists do not say whether a station is staffed (ADR 0050).
 export const FACILITY_WORDS: Record<Facility["kind"], string> = {
   hospital: "Hospital",
   shelter: "Shelter",
-  station: "Staffed station",
+  station: "Station",
 };
+
+const FACILITY_KINDS: Facility["kind"][] = ["hospital", "shelter", "station"];
+
+const FACILITY_PLURALS: Record<Facility["kind"], string> = {
+  hospital: "hospitals",
+  shelter: "open shelters",
+  station: "stations",
+};
+
+// What the lists cannot tell, said wherever a place is listed (ADR 0050).
+export const FACILITY_LIMITS =
+  "Distances are in a straight line. The way by road is longer. The lists do not say which hospital has an " +
+  "emergency department, or whether a station is staffed. Check before you rely on one.";
+
+// A facility source is not in the ledger (ADR 0021). The emergency plan names it.
+export function listName(plan: EmergencyPlan, id: string): string {
+  return plan.lists?.find((each) => each.id === id)?.name ?? id;
+}
+
+// For each kind with no place listed, why: no list covers the place, the
+// list did not answer, or it answered and nothing is near enough. The three
+// are never said as one. A pack says when it left them out. A briefing made before the lists were named does
+// not say which, and neither does this.
+export function noneListed(plan: EmergencyPlan): string[] {
+  if (plan.lists === undefined) {
+    return plan.facilities.length === 0 ? ["No hospital, shelter or station is listed."] : [];
+  }
+  const said: string[] = [];
+  for (const kind of FACILITY_KINDS) {
+    if (plan.facilities.some((each) => each.kind === kind)) continue;
+    const lists: NonNullable<EmergencyPlan["lists"]> = plan.lists.filter((each) => each.kinds.includes(kind));
+    const silent = lists.filter((each) => !each.reached).map((each) => each.name);
+    const withheld = lists.filter((each) => each.withheld).map((each) => each.name);
+    const plural = FACILITY_PLURALS[kind];
+    if (withheld.length) {
+      said.push(`The ${plural} are left out of this copy: ${withheld.join(", ")} may not be passed on.`);
+    } else if (lists.length === 0) {
+      said.push(`No list of ${plural} covers this place.`);
+    } else if (silent.length === lists.length) {
+      said.push(`The list of ${plural} did not answer: ${silent.join(", ")}. None is shown, and some may be near.`);
+    } else {
+      const rest = silent.length ? ` ${silent.join(", ")} did not answer.` : "";
+      said.push(`No ${plural} were found within the distance this kind of plan allows.${rest}`);
+    }
+  }
+  return said;
+}
 
 export const PROFILE_WORDS: Record<string, string> = {
   travel: "Travel",

@@ -33,9 +33,8 @@ expected_registry := {
 	"us-fema-disaster-declarations": [1, ["seasonal-and-historical"], [], 720, false],
 	"us-noaa-storm-events": [1, ["seasonal-and-historical"], [], 720, true],
 	"us-ncei-climate-normals": [1, ["seasonal-and-historical"], [], 720, true],
-	"us-cms-hospitals": [1, [], ["hospital"], 720, false],
 	"us-fema-open-shelters": [1, [], ["shelter"], 6, false],
-	"us-usgs-structures": [2, [], ["station"], 720, false],
+	"us-usgs-structures": [2, [], ["hospital", "station"], 720, false],
 	"osm-facilities": [4, [], ["hospital", "shelter", "station"], 720, false],
 }
 

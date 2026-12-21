@@ -95,8 +95,11 @@ def test_every_source_that_is_read_has_a_question_here(registry: Registry) -> No
     assert sorted(QUESTIONS) == sorted(source.id for source in registry.read())
 
 
-def test_every_committed_response_belongs_to_a_source_that_is_read(held: tuple[recorder.Recording, ...]) -> None:
-    assert {one.source for one in held} == set(QUESTIONS)
+def test_every_committed_response_belongs_to_a_source_that_is_read(
+    registry: Registry, held: tuple[recorder.Recording, ...]
+) -> None:
+    lists = {source.id for source in registry.listed()}
+    assert {one.source for one in held} == set(QUESTIONS) | lists, "test_facilities.py reads the lists"
 
 
 @pytest.mark.parametrize("source_id", sorted(QUESTIONS))

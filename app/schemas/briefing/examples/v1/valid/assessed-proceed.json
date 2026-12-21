@@ -486,6 +486,23 @@
     "data_date": "2026-06-30"
   },
   "emergency_plan": {
+    "lists": [
+      {
+        "id": "us-fema-open-shelters",
+        "name": "Open shelters",
+        "link": "https://gis.fema.gov/arcgis/rest/services/NSS/OpenShelters/MapServer",
+        "kinds": ["shelter"],
+        "reached": false
+      },
+      {
+        "id": "us-usgs-structures",
+        "name": "National structures",
+        "link": "https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer",
+        "kinds": ["hospital", "station"],
+        "reached": true,
+        "fetched": "2026-07-18T02:00:56Z"
+      }
+    ],
     "facilities": [
       {
         "kind": "hospital",
@@ -495,7 +512,7 @@
           "coordinates": [-105.512, 40.3716]
         },
         "distance_m": 17800,
-        "source": "us-cms-hospitals",
+        "source": "us-usgs-structures",
         "fetched": "2026-07-18T02:00:55Z"
       },
       {
