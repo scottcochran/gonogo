@@ -40,6 +40,7 @@ The inside of one mirror flow, and the rules that keep the mesh from looping, ar
 - [PLAN.md](PLAN.md): goal, approach, decisions in brief, risks, phases and open decisions.
 - [docs/adr/](docs/adr/README.md): each decision with its context and the alternatives considered.
 - [docs/policy.md](docs/policy.md): how the policy is built, and the contract between the app and the policy.
+- [docs/sources.md](docs/sources.md): how a source is asked and read, and what the app will not claim from it.
 - [docs/accessibility-checklist.md](docs/accessibility-checklist.md): what a person checks in the web app before a release, and the record of each time.
 - [docs/credentials.md](docs/credentials.md): how people, kubectl, CI and workloads sign in to each cloud, and where credentials live.
 - [docs/cost-estimate.md](docs/cost-estimate.md): what the clusters cost per hour and per month, and how to tear them down.

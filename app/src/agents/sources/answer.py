@@ -26,6 +26,9 @@ such as a river gauge with no flood stage (ADR 0048). They are no findings.
 Each is kept here as its area and its times, so that the ones in the
 envelope can be counted and shown. An answer that holds only such records does not say
 that there is nothing.
+
+`rejected` holds why each finding a model read from a source's words was
+turned away (ADR 0023). They are counted for the source, and hold no text.
 """
 
 import datetime
@@ -51,6 +54,8 @@ class Answer:
     set_aside: int = 0
     # The area and the times of each record that is not a finding (ADR 0048).
     left_out: tuple[Mapping[str, Any], ...] = ()
+    # Why each finding read from its words was rejected (extraction.py).
+    rejected: tuple[str, ...] = ()
 
 
 def not_reached(source: str, problem: str) -> Answer:

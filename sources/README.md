@@ -310,6 +310,10 @@ A record of past earthquakes, fires or disasters is counted ([0025](../docs/adr/
 
 **A later year is not a quiet one.** Where a record stops, `whole_to` says so, and the finding names the years it counted.
 
+## Asking all of them
+
+`python -m agents.probe`, from `app/`, asks every source once and prints which answered. On 2026-12-21 all 18 that have access and need no key answered from one machine ([docs/sources.md](../docs/sources.md#asking-every-source-once)).
+
 ## The licence reading
 
 A person reads the terms. The project owner reviews the reading in the change that records it ([0021](../docs/adr/0021-source-registry.md)).

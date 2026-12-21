@@ -11,6 +11,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `src/agents/probe.py` | Asks every live source once and prints which answered ([docs/sources.md](../docs/sources.md#asking-every-source-once)). Run by hand | Phase 8 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
 | `src/agents/pack/` | Makes a briefing's download pack: the PDF, the routes, the map extract and the read-me, in one zip. Described below | Phase 11 |
@@ -25,7 +26,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 
 ## Asking a source
 
-Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them. Each module in `src/agents/sources/` does one thing.
+Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache-and-evidence.md)), through four adapters. [`sources/`](../sources/README.md#what-is-here-now) lists them, and [docs/sources.md](../docs/sources.md) explains the road from a question to a finding. Each module in `src/agents/sources/` does one thing.
 
 | Module | Does |
 | --- | --- |
@@ -54,6 +55,7 @@ Fifteen sources are read end to end ([0022](../docs/adr/0022-source-access-cache
 | `reached.py` | The ways an answer can fail to be one: not reached, not understood, a record that cannot be placed |
 | `facilities.py` | Reads a facility source: the places of each kind in that kind's area, each a kind, a name and a point ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
 | `history.py` | Counts the years in which something happened here, from a source of the past, by the numbers policy gives, and makes one finding of each count ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)) |
+| `extraction.py` | Checks what a model read from a source's words before any of it is a finding: the shape, the quote, and that it only adds ([0023](../docs/adr/0023-fetched-text-is-untrusted-data.md)). Calls no model, and no stage uses it yet |
 | `recorder.py` | Records a source's response, and plays recordings back to the tests |
 | `clock.py` | The time, in UTC, as a thing a test can set |
 
@@ -99,7 +101,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 | Module | Does |
 | --- | --- |
 | `models/claude.py` | The one factory: reads `MODEL_PROVIDER` and returns the Model for this process ([0011](../docs/adr/0011-model-access-claude-per-cloud.md)). That Model sends one request per step and reads the answer only once the stop reason says it is whole |
-| `models/roles.py` | Each role's effort and the shape of its answer. Marks the material for a step as data |
+| `models/roles.py` | Each role's effort and the shape of its answer. Marks the material for a step as data. `extract` has its shape, and no stage asks it yet |
 | `models/prompt.py` | Asks the prompt decision for a role's prompt ([0028](../docs/adr/0028-prompts-and-guardrails-as-policy.md)). No prompt means no model call |
 | `models/fake.py` | Answers from recorded role outputs, in order, for the tests ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) |
 | `models/answer.py` | The answer, the ways a step fails, and the Model that every step is asked through |
