@@ -44,6 +44,7 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 | `src/lib/` | The api client, the session token, the theme, the routes, and what the app carries from policy |
 | `src/generated/` | Files written by scripts, never by hand |
 | `src/components/MapView.svelte` | The map: MapLibre, the basemap from the api or from an opened pack, the marks, routes and areas a screen gives it, and the crosshair for marking by keyboard |
+| `src/components/PlaceFinder.svelte` | Looks a place up by its name and lists what matches, for the user to pick |
 | `src/components/Briefing.svelte` | A briefing, rendered from the document alone: the verdict, the findings, the emergency plan, the routes, the sources and the map |
 | `src/lib/briefing.ts` | Reading a briefing: the verdict's shape, whether it is out of date, and the plain words for the names policy uses |
 | `src/lib/drawing.ts` | How the map draws each kind of area and route, which the map's key and the findings table share |
@@ -77,6 +78,8 @@ The unit tests check the plans the Confirm screen builds against `app/schemas`. 
 **A message is there to be heard.** The place where messages appear has `role="status"` and stays in the page while it is empty, because a screen reader can miss one that is hidden until it has words. An error that comes as a browser's own window closes takes the focus instead.
 
 **The map is never the only way.** Every mark, route and area is also written in text beside the map, and every place can be typed as coordinates. Severity is drawn by a line pattern and a label as well as a colour, and the key under the map names each pattern. Marking needs no drag: the user moves the map by keys, touch or mouse until the crosshair is over the place, and presses a button. The map itself is a separate chunk, loaded only when a run asks the user to mark the plan or a briefing is shown. It asks this origin for everything: tiles, fonts and sprites ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
+
+**A place looked up by name is picked by the user** ([0054](../docs/adr/0054-a-place-looked-up-by-name.md)). When the service has a list of place names, each place in Confirm has a button that looks its name up. It looks only when pressed, never while the user types, and picks nothing itself. Each candidate gives its kind, county, nearest town and coordinates. One that is picked is marked and shown on the map, and can be moved like any other.
 
 **A way by road is offered, and the user confirms it** ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). When the service has a router, Confirm has a button that finds the way between the marked places. The way is drawn, and its length and time are written. A place more than 200 m from the way is said to be. The way counts only while the places, the points and the way of travelling are those it was found for: after a change the line is straight again, and the screen says so. The way back is asked for on its own, since one-way roads can part it from the way there. No way found, and a service that could not look, are different messages.
 

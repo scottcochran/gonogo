@@ -49,11 +49,36 @@ export type Way =
     }
   | { found: false; why: string };
 
+// The place names the service can look a place up in, when it has a list:
+// what they cover, and whom to credit (ADR 0054).
+export interface Names {
+  covers: string;
+  sources: { name: string; data_date: string }[];
+}
+
+// A place that matches a name: what it is, where, and how far it is from the
+// nearest town. The other name is given when that is the one that matched.
+export interface Candidate {
+  name: string;
+  kind: string;
+  area: string;
+  at: Position;
+  near?: { name: string; distance_m: number };
+  also?: string;
+}
+
+// The first places that match, and how many there are.
+export interface Found {
+  places: Candidate[];
+  total: number;
+}
+
 export interface Thread {
   run: string;
   state: State;
   asking?: unknown[];
   router?: Roads;
+  names?: Names;
   ended?: Ended;
   briefing?: Record<string, unknown>;
 }
@@ -147,6 +172,16 @@ export class Api {
       body: JSON.stringify({ places, mode }),
     });
     return this.json<Way>(response);
+  }
+
+  // Looks a place up by its name, which goes in the body too.
+  async places(run: string, token: string, name: string): Promise<Found> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/places`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    return this.json<Found>(response);
   }
 
   // Deletes the run from the service now: its plan, briefing, events and

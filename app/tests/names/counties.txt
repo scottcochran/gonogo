@@ -1,0 +1,8 @@
+US.IA.119	Lyon County	Lyon County	4865744
+US.MN.029	Clearwater County	Clearwater County	5021535
+US.MN.031	Cook County	Cook County	5021977
+US.MN.053	Hennepin County	Hennepin County	5029877
+US.MN.061	Itasca County	Itasca County	5031616
+US.MN.123	Ramsey County	Ramsey County	5042563
+US.MN.137	Saint Louis County	Saint Louis County	5045020
+US.WI.093	Pierce County	Pierce County	5266878

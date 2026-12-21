@@ -43,6 +43,16 @@ describe("api", () => {
     expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
   });
 
+  it("looks a place up with its name in the body, and never in the address", async () => {
+    const seen: Request[] = [];
+    const api = new Api("", answering(200, { places: [], total: 0 }, seen));
+    expect(await api.places(RUN, "t".repeat(32), "Lutsen")).toEqual({ places: [], total: 0 });
+    expect(seen[0]?.method).toBe("POST");
+    expect(seen[0]?.url).toBe(`http://app.test/runs/${RUN}/places`);
+    expect(await seen[0]?.json()).toEqual({ name: "Lutsen" });
+    expect(seen[0]?.headers.get("Authorization")).toBe(`Bearer ${"t".repeat(32)}`);
+  });
+
   it("deletes a run with its token", async () => {
     const seen: Request[] = [];
     const api = new Api("", async (input, init) => {

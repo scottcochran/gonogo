@@ -7,13 +7,16 @@
   When the service has a router, a button finds the way between the places by
   road (ADR 0024). It is shown on the map and in words, and is part of the
   plan only once the user confirms.
+  When it has a list of place names, a button looks each place up by its name
+  and the user picks one (ADR 0054).
   Every mark is also written in text, any place can be typed as
   coordinates, and nothing needs a drag (WCAG 2.5.7).
 -->
 <script lang="ts">
   import MapView, { type Marked, type Routed } from "../components/MapView.svelte";
+  import PlaceFinder from "../components/PlaceFinder.svelte";
   import type { Plan, Position } from "../generated/plan";
-  import { Refused, type Roads, type Way } from "../lib/api";
+  import { Refused, type Candidate, type Found, type Names, type Roads, type Way } from "../lib/api";
   import { distance, duration } from "../lib/briefing";
   import {
     asked,
@@ -39,12 +42,16 @@
   let {
     question,
     roads,
+    names,
     onfind,
+    onlook,
     onconfirm,
   }: {
     question: Question;
     roads?: Roads | undefined;
+    names?: Names | undefined;
     onfind?: (places: Position[], mode: Mode) => Promise<Way>;
+    onlook?: (name: string) => Promise<Found>;
     onconfirm: (plan: Plan) => Promise<void>;
   } = $props();
 
@@ -216,6 +223,13 @@
     marked(key, at);
   }
 
+  // A place picked by name is marked as if by hand, and shown on the map.
+  function picked(key: Key, place: Candidate): void {
+    form[key].name = place.name;
+    map?.show(place.at);
+    marked(key, place.at);
+  }
+
   function addPoint(points: Position[], way: string): void {
     if (map === undefined) return;
     const at = map.centre();
@@ -262,7 +276,7 @@
       {mark.at === undefined ? "Not marked yet" : written(mark.at)}
     </p>
     <details class="change">
-      <summary>Change the name, or type coordinates<span class="visually-hidden">: {ROLES[key]}</span></summary>
+      <summary>{#if names !== undefined && mark.name.trim() === ""}Type a name to look up, or coordinates{:else}Change the name, or type coordinates{/if}<span class="visually-hidden">: {ROLES[key]}</span></summary>
       <label for={`${key}-name`}>Name</label>
       <input id={`${key}-name`} type="text" bind:value={mark.name} autocomplete="off" />
       <label for={`${key}-typed`}>Latitude and longitude</label>
@@ -285,6 +299,16 @@
         </button>
       </div>
     </details>
+    {#if names !== undefined && onlook !== undefined}
+      <PlaceFinder
+        name={mark.name}
+        role={ROLES[key].toLowerCase()}
+        {names}
+        {onlook}
+        onpick={(place) => picked(key, place)}
+        onsay={(words) => (said = words)}
+      />
+    {/if}
   </li>
 {/snippet}
 
@@ -359,6 +383,7 @@
     <p class="hint" id="map-hint">
       Choose a place below, move the map until the cross is over it, and press the button under the map. With the map
       focused, the arrow keys move it.
+      {#if names !== undefined}A place in {names.covers} can also be looked up by its name.{/if}
     </p>
     {#if question.problem}
       <p class="error">The last answer could not be used: {question.problem}</p>

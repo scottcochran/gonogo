@@ -28,6 +28,9 @@ It reads:
                         way between places (ADR 0024). Optional; it needs
                         the dependency group "router", and is never inside
                         the repository
+  GONOGO_NAMES          the place names scripts/build-names.sh wrote. With
+                        them a place can be looked up by name (ADR 0054).
+                        Optional; never inside the repository
   MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
   SOURCES_LIVE          1 to ask the live sources, with SOURCES_CONTACT set.
                         Otherwise the sources answer from the recordings
@@ -53,6 +56,7 @@ from agents.graph.build import graph
 from agents.graph.services import About, Adapters, Documents, Services, fetcher, sources_client
 from agents.models.claude import from_environment
 from agents.models.roles import Shapes
+from agents.names.gazetteer import Gazetteer
 from agents.policy.client import CONTRACT, Policy, Unavailable
 from agents.policy.local import LocalOPA
 from agents.routes.client import Router
@@ -126,6 +130,22 @@ def roads(environment: Mapping[str, str]) -> LocalRouter | None:
         raise SystemExit(str(error)) from error
 
 
+def names(environment: Mapping[str, str]) -> Gazetteer | None:
+    """The place names at GONOGO_NAMES, or None. As with the roads, a file
+    that was named and cannot be read stops the start."""
+    given = environment.get("GONOGO_NAMES")
+    if not given:
+        sys.stderr.write("GONOGO_NAMES is not set: places are marked by hand (scripts/build-names.sh)\n")
+        return None
+    path = Path(given).expanduser().resolve()
+    if ROOT in path.parents:
+        raise SystemExit("GONOGO_NAMES must be outside the repository")
+    try:
+        return Gazetteer(path)
+    except (FileNotFoundError, ValueError) as error:
+        raise SystemExit(str(error)) from error
+
+
 def outlines() -> Outlines:
     shapes = ROOT / "sources" / "shapes"
     files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties", "nps-parks")
@@ -152,6 +172,9 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
             days = await policy.retention()
         except Unavailable as error:
             raise SystemExit(f"policy gives no retention period: {error}") from error
+        gazetteer = names(environment)
+        if gazetteer is not None:
+            stack.enter_context(gazetteer)
         local = roads(environment)
         router = None
         if local is not None:
@@ -178,7 +201,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         tiles = basemap(environment)
         packs = Packs(downloads(environment))
         exporter = Exporter(app, services, packs, counts, days, tiles)
-        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs, router)
+        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs, router, gazetteer)
         api = create(runs, ROOT / "web", tiles)
         working = asyncio.create_task(worker.serve(queue))
         exporting = asyncio.create_task(exporter.serve())

@@ -7,6 +7,8 @@
   POST   /threads/{id}/resume   answer what it asked
   POST   /runs/{id}/way         a way between places, from the router, while the
                                 run waits for its plan
+  POST   /runs/{id}/places      places by name, from the gazetteer, while the
+                                run waits for its plan
   POST   /runs/{id}/pack        ask for the briefing's download pack
   GET    /runs/{id}/pack        whether the pack is ready, and its size
   GET    /runs/{id}/pack.zip    the pack
@@ -28,7 +30,8 @@ ready, refused or failed (ADR 0037).
 
 A way is asked of the router at once and not queued: it takes milliseconds.
 It is offered to the user, and becomes part of a plan only when they confirm
-one (ADR 0024). With no router the user draws the way by hand.
+one (ADR 0024). With no router the user draws the way by hand. A place is
+looked up by name in the same way, and the user picks one (ADR 0054).
 
 The events say what happened, and never what was asked or where (ADR 0039).
 What was asked, the plan and the briefing are read from the thread, here in
@@ -51,6 +54,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
 from agents.graph.build import Graph, thread_id
+from agents.names.gazetteer import Gazetteer
 from agents.routes.client import NoRoute, Router, RouterFailure
 from agents.runs.access import Counts, Tokens
 from agents.runs.packs import BUILDING, READY, ExportRequest, Packs
@@ -85,6 +89,10 @@ class NewWay(BaseModel):
     mode: Literal["drive", "cycle", "walk"]
 
 
+class NewName(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class NewPack(BaseModel):
     session: str = Field(pattern=SESSION)
 
@@ -102,6 +110,7 @@ class Runs:
         cloud: str,
         packs: Packs,
         router: Router | None = None,
+        names: Gazetteer | None = None,
     ) -> None:
         self.app = app
         self.queue = queue
@@ -111,6 +120,7 @@ class Runs:
         self.cloud = cloud
         self.packs = packs
         self.router = router
+        self.names = names
 
     async def create(self, request: str, session: str, address: str) -> tuple[str, str]:
         """Queue a new run. Returns its thread id and its token."""
@@ -137,6 +147,8 @@ class Runs:
             found["asking"] = [pending.value for task in snapshot.tasks for pending in task.interrupts]
             if self.router is not None:
                 found["router"] = {"covers": self.router.covers, "data_date": self.router.data_date.isoformat()}
+            if self.names is not None:
+                found["names"] = {"covers": self.names.covers, "sources": self.names.sources}
             return found
         values = snapshot.values
         ended = values.get("ended", {"kind": "failed"})
@@ -245,6 +257,15 @@ def create(runs: Runs, web: Path | None = None, basemap: Path | None = None) -> 
         except RouterFailure as failure:
             # The failure names no place (client.py).
             raise HTTPException(status_code=503, detail=str(failure)) from failure
+
+    @api.post("/runs/{run}/places")
+    async def find_places(run: Held, body: NewName) -> dict[str, Any]:
+        if runs.read_model.state(run) != WAITING:
+            raise HTTPException(status_code=409, detail="the run is not waiting for a plan")
+        if runs.names is None:
+            raise HTTPException(status_code=503, detail="there is no list of place names")
+        found, total = runs.names.find(body.name)
+        return {"places": [each.as_json() for each in found], "total": total}
 
     @api.post("/runs/{run}/pack", status_code=202)
     async def ask_for_pack(run: Held, body: NewPack) -> dict[str, Any]:

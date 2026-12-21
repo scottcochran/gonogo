@@ -1,0 +1,10 @@
+feature_id|feature_name|feature_class|state_name|state_numeric|county_name|county_numeric|map_name|date_created|date_edited|bgn_type|bgn_authority|bgn_date|prim_lat_dms|prim_long_dms|prim_lat_dec|prim_long_dec|source_lat_dms|source_long_dms|source_lat_dec|source_long_dec
+454693|Blood Run|Stream|Iowa|19|Lyon|119|Klondike|04/30/1979|11/22/2010||||432753N|0963507W|43.4646983|-96.5853224|433209N|0962411W|43.5359|-96.40303
+640736|Bde Maka Ska|Lake|Minnesota|27|Hennepin|053|Minneapolis South|01/11/1980|06/29/2019|Official|Board Decision|06/21/2018|445631N|0931842W|44.9418644|-93.3117332|||0.0|0.0
+649271|Lake Pepin|Lake|Minnesota|27|Todd|153|Swanville|01/11/1980|07/23/2018||||455436N|0943856W|45.9098921|-94.6488421|||0.0|0.0
+649272|Lake Pepin|Lake|Minnesota|27|Le Sueur|079|Montgomery|01/11/1980|09/21/2018||||442824N|0933532W|44.47329|-93.5921668|||0.0|0.0
+649273|Lake Pepin|Lake|Minnesota|27|Wabasha|157|Pepin|01/11/1980|06/07/2018||||442602N|0921150W|44.4339538|-92.1972404|||0.0|0.0
+656425|Grand Marais|Populated Place|Minnesota|27|Cook|031|Grand Marais|01/11/1980|06/07/2022||||474502N|0902003W|47.7504469|-90.3342727|||0.0|0.0
+658592|Taconite Harbor (historical)|Populated Place|Minnesota|27|Cook|031|Schroeder|01/11/1980|07/20/2021||||473121N|0905544W|47.5224038|-90.9287645|||0.0|0.0
+660495|Mesabi Range|Range|Minnesota|27|St. Louis|137|McKinley|04/01/1991|08/09/2026|Official|Board Decision|01/01/1893|473339N|0922634W|47.5609713|-92.4429138|||0.0|0.0
+1571193|Lake Pepin|Lake|Wisconsin|55|Pierce|093|Maiden Rock|08/29/1980|10/31/2019||||443245N|0921955W|44.5458008|-92.3318481|||0.0|0.0

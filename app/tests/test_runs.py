@@ -12,7 +12,7 @@ import datetime
 import io
 import json
 import zipfile
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -26,6 +26,8 @@ from agents.graph.build import graph, thread_id
 from agents.graph.services import Documents, Services
 from agents.models.answer import ModelFailure
 from agents.models.fake import FakeModel
+from agents.names.build import OUTDOORS, TOWN, Place, write
+from agents.names.gazetteer import Gazetteer
 from agents.policy.client import Policy, Unavailable
 from agents.routes.client import Router
 from agents.runs.access import Counts, Tokens
@@ -36,6 +38,7 @@ from agents.runs.packs import Packs
 from agents.runs.readmodel import ReadModel
 from agents.runs.retention import made, sweep
 from agents.runs.serve import ROOT, checkpoints, downloads, roads
+from agents.runs.serve import names as place_names
 from agents.runs.worker import BEGIN, Request, Worker
 from agents.sources.outlines import Outlines
 from agents.sources.registry import Registry
@@ -373,6 +376,71 @@ def test_roads_are_optional_and_never_kept_in_the_repository(
         roads({"GONOGO_ROUTES": str(ROOT / "routes")})
     with pytest.raises(SystemExit, match=r"build-routes\.sh"):
         roads({"GONOGO_ROUTES": str(tmp_path)})
+
+
+# A place by its name
+
+
+@pytest.fixture
+def gazetteer(tmp_path: Path) -> Iterator[Gazetteer]:
+    place = Place("Lutsen", (), "town or settlement", TOWN, "Cook County, Minnesota", "MN", (-90.675, 47.647), 190)
+    lake = Place("Lutsen Lake", (), "lake", OUTDOORS, "Cook County, Minnesota", "MN", (-90.7, 47.7))
+    source = {"name": "GeoNames (CC BY 4.0)", "data_date": "2026-12-21"}
+    write([place, lake], {"covers": "Minnesota", "sources": [source]}, tmp_path / "names.sqlite")
+    with Gazetteer(tmp_path / "names.sqlite") as names:
+        yield names
+
+
+def test_a_place_is_looked_up_while_the_run_waits_for_its_plan(
+    setting: Setting, gazetteer: Gazetteer, capfd: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    plan = the_plan(setting.repository)
+
+    async def work(app: App) -> tuple[dict[str, Any], dict[str, Any], list[int]]:
+        thread, held = await app.start()
+        await app.follow(thread, held)
+        path = f"/runs/{thread}/places"
+        codes = [(await app.http.post(path, headers=held, json={"name": "Lutsen"})).status_code]
+        assert "names" not in (await app.http.get(f"/threads/{thread}", headers=held)).json()
+        app.runs.names = gazetteer
+        asked = (await app.http.get(f"/threads/{thread}", headers=held)).json()
+        found = (await app.http.post(path, headers=held, json={"name": "Lutsen"})).json()
+        codes.append((await app.http.post(path, json={"name": "Lutsen"})).status_code)
+        codes += [
+            (await app.http.post(path, headers=held, json=wrong)).status_code
+            for wrong in ({}, {"name": ""}, {"name": "x" * 201})
+        ]
+        await app.http.post(f"/threads/{thread}/resume", headers=held, json={"answer": {"plan": plan}})
+        await app.follow(thread, held)
+        codes.append((await app.http.post(path, headers=held, json={"name": "Lutsen"})).status_code)
+        return asked, found, codes
+
+    asked, found, codes = setting.run(work)
+    assert asked["names"]["covers"] == "Minnesota"
+    assert asked["names"]["sources"][0]["name"] == "GeoNames (CC BY 4.0)"
+    town = {
+        "name": "Lutsen",
+        "kind": "town or settlement",
+        "area": "Cook County, Minnesota",
+        "at": [-90.675, 47.647],
+    }
+    assert found["total"] == 2
+    assert found["places"][0] == town
+    assert found["places"][1]["near"]["name"] == "Lutsen"
+    assert codes == [503, 404, 422, 422, 422, 409]
+    said = capfd.readouterr()
+    assert "Lutsen" not in said.out + said.err + caplog.text, "a name looked up is never logged"
+
+
+def test_names_are_optional_and_never_kept_in_the_repository(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert place_names({}) is None
+    assert "marked by hand" in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="outside the repository"):
+        place_names({"GONOGO_NAMES": str(ROOT / "names.sqlite")})
+    with pytest.raises(SystemExit, match=r"build-names\.sh"):
+        place_names({"GONOGO_NAMES": str(tmp_path / "names.sqlite")})
 
 
 def test_a_deleted_run_is_gone_with_its_checkpoints(setting: Setting) -> None:

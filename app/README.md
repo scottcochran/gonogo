@@ -12,6 +12,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
 | `src/agents/routes/` | Asks the router for a way between places, and runs the router on this machine. Described below | Phase 10 |
+| `src/agents/names/` | Joins two open lists of place names into one file, and finds places in it by name. Described below | Phase 10 |
 | `src/agents/probe.py` | Asks every live source once and prints which answered ([docs/sources.md](../docs/sources.md#asking-every-source-once)). Run by hand | Phase 8 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
@@ -21,6 +22,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
 | [`tests/routes/`](tests/routes/README.md) | Recorded answers of the router | Phase 10 |
+| [`tests/names/`](tests/names/README.md) | A few lines of each list of place names | Phase 10 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 | [`tests/scenarios/`](tests/scenarios/README.md) | The scenario suite: whole runs over recorded responses, each with the briefing it must give | Phase 9 |
 
@@ -95,6 +97,19 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 **A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
 
 **The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the servers a test started on this machine.
+
+## Looking up a place by name
+
+Place names come from GeoNames, with what only the U.S. Geological Survey has added ([0054](../docs/adr/0054-a-place-looked-up-by-name.md)). They are one SQLite file for one state, read in this process. No name is sent anywhere.
+
+| Module | Does |
+| --- | --- |
+| `names/build.py` | Joins the two lists. A name marked historical is left out, and one the USGS gives within 1 km of the same name in GeoNames is the same place. Each place is given its nearest town |
+| `names/gazetteer.py` | Finds places by the words of a name, a county and a state, with the exact name first, then towns by population, the outdoors and the rest |
+
+**Nothing is picked here.** A lookup returns twenty candidates at most, and the count of all that match. Each says what it is, where, and how far from a town, and the user picks one.
+
+**What is typed is only words.** It is cut to letters and digits before it is asked of the file, so it cannot be read as a query.
 
 ## Asking for a route
 
@@ -297,14 +312,17 @@ The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `sc
 
 The roads are the folder at `GONOGO_ROUTES`, one state built by `scripts/build-routes.sh`, kept outside the repository. The app then starts the router beside OPA, and needs `uv run --group router`. Without it every way is drawn by hand ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). A folder that is named and cannot be served stops the start.
 
+The place names are the file at `GONOGO_NAMES`, one state built by `scripts/build-names.sh`, kept outside the repository. Without it the user marks each place on the map ([0054](../docs/adr/0054-a-place-looked-up-by-name.md)).
+
 | Route | Does |
 | --- | --- |
 | `POST /runs` | `{"request": "...", "session": "..."}`. Queues a run and returns `{"run", "token"}`. The token is shown once and kept only as its hash |
 | `GET /runs/{id}` | What the run is doing, from its events: `queued`, `running`, `waiting` or `ended`, and how it ended |
 | `GET /runs/{id}/events` | Its events as server-sent events, until it waits or ends. `Last-Event-ID` resumes after an event |
-| `GET /threads/{id}` | What it is asking, with what the router's roads cover and their date when there is one, or how it ended and its briefing, from its checkpoints |
+| `GET /threads/{id}` | What it is asking, with what the router's roads and the place names cover and their dates when there are any, or how it ended and its briefing, from its checkpoints |
 | `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
 | `POST /runs/{id}/way` | `{"places": [[lon, lat], ...], "mode": "drive"}`, 2 to 20 places. A way through them from the router, or why there is none. 409 when the run is not waiting for its plan, 503 when there is no router or it gave no answer |
+| `POST /runs/{id}/places` | `{"name": "..."}`, up to 200 characters. The places that match, twenty at most, and how many there are. 409 when the run is not waiting for its plan, 503 when there is no list of names |
 | `POST /runs/{id}/pack` | `{"session": "..."}`. Asks for the briefing's download pack, described below. 409 when the run has no briefing |
 | `GET /runs/{id}/pack` | Whether the pack is `none`, `building`, `ready`, `refused` or `failed`. When ready: its size in bytes, its name, whether it has a map, and the sources left out. When refused: policy's reasons and when to try again |
 | `GET /runs/{id}/pack.zip` | The pack, when it is ready. No cache may keep it |
