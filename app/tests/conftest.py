@@ -22,11 +22,7 @@ import pytest
 from agents.policy.local import LocalOPA, free_port
 from agents.sources.outlines import Outlines, load_outlines
 from agents.sources.registry import Registry, load_registry
-from support import Built, Checker, RunningOPA
-
-# The loopback addresses of the OPA servers the tests started. Only these
-# may be connected to.
-OPA_ADDRESSES: set[tuple[str, int]] = set()
+from support import LOCAL_ADDRESSES, Built, Checker, RunningOPA
 
 _CONNECT = socket.socket.connect
 
@@ -34,11 +30,11 @@ _CONNECT = socket.socket.connect
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test calls a source (ADR 0022). A test that opens a connection
-    fails, and says where to. The OPA a test started is on this machine,
+    fails, and says where to. A program a test started is on this machine,
     and may be asked."""
 
     def refuse(self: socket.socket, address: object) -> None:
-        if address in OPA_ADDRESSES:
+        if address in LOCAL_ADDRESSES:
             _CONNECT(self, address)
             return
         raise AssertionError(f"a test opened a connection to {address!r}")
@@ -132,7 +128,7 @@ def start_opa(repository: Path, opa_binary: Path, built_policy: Built) -> Callab
 
     def start(log: Path) -> LocalOPA:
         port = free_port()
-        OPA_ADDRESSES.add(("127.0.0.1", port))
+        LOCAL_ADDRESSES.add(("127.0.0.1", port))
         server = LocalOPA(opa_binary, built_policy.bundle, repository / "policy" / "system", log=log, port=port)
         server.start()
         return server

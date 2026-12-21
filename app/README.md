@@ -11,6 +11,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `src/agents/routes/` | Asks the router for a way between places, and runs the router on this machine. Described below | Phase 10 |
 | `src/agents/probe.py` | Asks every live source once and prints which answered ([docs/sources.md](../docs/sources.md#asking-every-source-once)). Run by hand | Phase 8 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
@@ -19,6 +20,7 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
+| [`tests/routes/`](tests/routes/README.md) | Recorded answers of the router | Phase 10 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 | [`tests/scenarios/`](tests/scenarios/README.md) | The scenario suite: whole runs over recorded responses, each with the briefing it must give | Phase 9 |
 
@@ -92,7 +94,51 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 
 **A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
 
-**The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the OPA a test started.
+**The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the servers a test started on this machine.
+
+## Asking for a route
+
+Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. Nothing in the graph or the web app asks it yet ([PLAN](../PLAN.md#progress), phase 10).
+
+| Module | Does |
+| --- | --- |
+| `routes/client.py` | Asks for the way through two or more places, by one mode, with up to 50 roads ruled out. Gives the line, its length, its time without traffic, and the date of the roads |
+| `routes/local.py` | Runs the router on this machine, on the loopback address, on the data `scripts/build-routes.sh` wrote |
+
+**No way is an answer, and no answer is a failure.** `NoRoute` means the router looked and found none. `RouterFailure` means nobody knows. The two are never read as one.
+
+**A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to its end of the line.
+
+**Nothing is logged.** The router's log is off, and each question is a POST, because its log would hold the first line of a request.
+
+Build the data once, then run with the `router` group:
+
+```bash
+scripts/build-routes.sh minnesota
+cd app
+uv run --group router python
+```
+
+```python
+import asyncio
+from pathlib import Path
+
+from agents.routes.client import Router
+from agents.routes.local import LocalRouter
+
+
+async def main() -> None:
+    folder = Path.home() / ".local/share/gonogo/routes"
+    with LocalRouter(folder) as local:
+        async with Router(local.address, local.data_date) as router:
+            way = await router.route([(-90.675, 47.647), (-90.334, 47.75)], "drive")
+            print(way.distance_m, way.duration_minutes, way.gaps_m)
+
+
+asyncio.run(main())
+```
+
+One state is built, and its roads end at its border. The tests need neither the data nor the group.
 
 ## Asking a model
 

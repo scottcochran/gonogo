@@ -9,6 +9,8 @@ ask         ask one source through its adapter, with a transport for a source.
 box         a rectangle as the polygon an envelope would be.
 Built       the built policy bundle and its digest.
 RunningOPA  an OPA the tests started: its address, what it serves, its log.
+
+LOCAL_ADDRESSES  the servers the tests started, which they may connect to.
 """
 
 import asyncio
@@ -32,6 +34,10 @@ from agents.sources.outlines import Outlines
 from agents.sources.question import Window
 from agents.sources.registry import Access, KeyName, Source
 from agents.sources.stores import MemoryCache, MemoryEvidence
+
+# The loopback addresses of the servers the tests started: OPA, and what
+# stands in for the router. Only these may be connected to (conftest.py).
+LOCAL_ADDRESSES: set[tuple[str, int]] = set()
 
 START = datetime.datetime(2026, 12, 11, 12, 0, 0, tzinfo=datetime.UTC)
 

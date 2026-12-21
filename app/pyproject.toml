@@ -76,6 +76,11 @@ dev = [
     "types-pyyaml==6.0.12.20261206",
 ]
 
+# The router on this machine (ADR 0024, 0044): Valhalla, the program a cluster
+# runs, and the tools that build its data. A local run needs it, and the tests
+# do not, so it is not installed unless asked for.
+router = ["pyvalhalla==3.9.3"]
+
 [build-system]
 # uv's own build backend: one package with no dependencies of its own, so the
 # pin is the whole build.
