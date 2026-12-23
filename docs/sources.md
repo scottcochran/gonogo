@@ -117,8 +117,37 @@ Asked at 06:39 UTC from a machine in no cloud, under a client name with no conta
 | `us-wi-work-zones` | reached | 12 findings, 2 records left out |
 
 22 sources: 18 reached, 0 blocked, 2 waiting for a key, 0 not reached, 2 no access. Another 7 are link-only, and not asked.
+Weather zones that are not kept, and were fetched: 0.
 
-Since this run `us-cdc-health-alerts` is link-only ([0056](adr/0056-cdc-health-alerts-are-a-link.md)), so the next asks 21.
+### From one machine, 2026-12-23
+
+Asked at 04:02 UTC, the same way, with the AirNow key and no other. `us-cdc-health-alerts` had become link-only ([0056](adr/0056-cdc-health-alerts-are-a-link.md)), so 21 were asked. A run a minute before, with no key read, found the forecast too slow to answer once; this one is the record.
+
+| Source | State | Detail |
+| --- | --- | --- |
+| `ca-travel-advice` | reached | 1 finding |
+| `gdacs-alerts` | reached | nothing to report |
+| `osm-facilities` | no access | the registry does not say how it is asked |
+| `uk-fcdo-travel-advice` | reached | 1 finding |
+| `us-airnow` | reached | nothing to report |
+| `us-dhs-ntas` | reached | nothing to report |
+| `us-fema-disaster-declarations` | reached | nothing to report |
+| `us-fema-open-shelters` | reached | 0 places |
+| `us-mn-work-zones` | reached | nothing to report |
+| `us-nhc-outlooks` | reached | nothing to report |
+| `us-nifc-fire-history` | reached | 1 finding |
+| `us-nifc-wildfires` | reached | nothing to report |
+| `us-nps-alerts` | waiting for a key | NPS_API_KEY |
+| `us-nws-alerts` | reached | nothing to report |
+| `us-nws-forecast` | reached | 16 findings |
+| `us-nws-river-gauges` | reached | 1 finding |
+| `us-usgs-earthquake-history` | reached | nothing to report |
+| `us-usgs-earthquakes` | reached | nothing to report |
+| `us-usgs-structures` | reached | 29 places |
+| `us-wa-work-zones` | reached | nothing to report |
+| `us-wi-work-zones` | reached | 4 findings, 2 records left out |
+
+21 sources: 19 reached, 0 blocked, 1 waiting for a key, 0 not reached, 1 no access. Another 8 are link-only, and not asked.
 Weather zones that are not kept, and were fetched: 0.
 
 **An answer is not a check of its content.** It shows that the source can be asked and read. The counts are for the places the probe asks about, on that day.

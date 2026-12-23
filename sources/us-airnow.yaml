@@ -27,8 +27,8 @@ licence:
     - Pass on values, forecasts and advisory statements as received, unaltered.
     - Tell the air quality agencies and the AirNow program that the app relies on the data.
     - Cache results. Do not use the web services to keep a database of observations.
-# Not yet asked with a key. Without one the address answers "Request not
-# authenticated". It replaced /aq/observation/latLong/current/, which AirNow
+# First asked with a key on 2026-12-23, at eight points. Without one the
+# address answers "Request not authenticated". It replaced /aq/observation/latLong/current/, which AirNow
 # retired on 2026-09-30:
 # https://docs.airnowapi.org/docs/AirNowAPIUpdates2026June.pdf
 #
@@ -61,8 +61,12 @@ limits:
 #   Hazardous                       emergency conditions
 #
 # A finding is about the air now. Smoke can clear before a plan begins, or
-# come. The fields of an answer are known from what others recorded, so the
-# first answer with a key must be compared with app/tests/fixtures/us-airnow.
+# come. The first answers with a key, on 2026-12-23, had the fields of the
+# responses written by hand in app/tests/fixtures/us-airnow, and of the same
+# types. A reading may have no reporting area: Grand Portage, Minnesota, had
+# none. Boulder, Los Angeles, Grand Marais and Honolulu each had a reading.
+# San Juan, St Thomas and Guam had none within 50 miles, and nor did central
+# Nevada, so the coverage stays the 50 states.
 mapping:
   nothing: all-quiet
   area: tile

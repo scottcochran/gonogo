@@ -170,8 +170,9 @@ def airnow(point: str, about: Mapping[str, Any], body: Any) -> list[dict[str, An
     failure: no monitor is near. It gives no reading. Any other error is not
     an answer.
 
-    The fields were read from what others recorded, and not yet from an answer
-    of our own: AirNow describes them on pages that need an account.
+    The fields were first read from what others recorded, since AirNow
+    describes them on pages that need an account. Its answers of 2026-12-23
+    had the same fields.
 
     The headline says that the reading is preliminary, as AirNow asks, and
     gives its own value and words unaltered.
