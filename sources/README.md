@@ -374,7 +374,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | --- | --- |
 | `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation. Whether its places are read from the extract kept for routing is settled with the routes ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
 
-**Two sources need a key,** `us-airnow` and `us-nps-alerts`. A person asks for each. Without its key a source is not asked, and the app says "waiting for a key".
+**Two sources need a key,** `us-airnow` and `us-nps-alerts`. A person asks for each. Without its key a source is not asked, and the app says "waiting for a key". AirNow's was first used on 2026-12-23.
 
 **Two facility sources are read** ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)).
 
@@ -409,7 +409,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | `gdacs-alerts` | `geojson`, every orange and red alert in the world, each placed by its outline | A response written by hand: its licence does not allow a recording |
 | `us-mn-work-zones`, `us-wa-work-zones`, `us-wi-work-zones` | `geojson`, every road event of one state in one file | A recording of each. The name and the address of a contact person are blanked in Minnesota's |
 | `us-nps-alerts` | `json`, asked about the parks the envelope touches, each alert placed on its park | Two recordings: Yellowstone and Grand Teton, and Arches with no alert |
-| `us-airnow` | `json`, asked at up to eight points, each reading placed on the squares it was given for | Responses written by hand: its licence does not allow a recording. Nobody has seen an answer arrive |
+| `us-airnow` | `json`, asked at up to eight points, each reading placed on the squares it was given for | Responses written by hand: its licence does not allow a recording. Its first answers, on 2026-12-23, had the same fields |
 
 **Canada's file flags a region with advice of its own, and says no more.** It gives neither the region nor its level. A country with the flag is put one level above its number. That was 63 of 230 countries on 2026-12-11.
 
@@ -451,7 +451,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **The alerts of 58 places are not seen.** The Park Service lists 475, and its boundary layer draws 417 ([shapes](shapes/README.md)).
 
-**AirNow's fields are known from others.** It describes them on pages that need an account. The entry rests on what two other projects and the R package `airnow` recorded after the service changed on 2026-09-30. The first answer with a key has to be compared with the responses written by hand.
+**AirNow's fields were first known from others.** It describes them on pages that need an account. The entry rested on what two other projects and the R package `airnow` recorded after the service changed on 2026-09-30. On 2026-12-23 it was asked with a key at eight points, and every answer had the fields and types of the responses written by hand. Four points had readings. San Juan, St Thomas, Guam and central Nevada had no monitor within 50 miles, an answer the app reads as nothing near.
 
 **A reading is of the air now.** It comes from the nearest monitor for each pollutant, up to 50 miles away. It is a finding on a plan that is weeks off too.
 
