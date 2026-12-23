@@ -24,7 +24,7 @@ expected_registry := {
 	"us-wa-work-zones": [1, ["access-and-traffic"], [], 6, false],
 	"us-wi-work-zones": [1, ["access-and-traffic"], [], 6, false],
 	"us-fhwa-road-conditions": [2, ["access-and-traffic"], [], 6, true],
-	"us-cdc-health-alerts": [1, ["health"], [], 24, false],
+	"us-cdc-health-alerts": [1, ["health"], [], 24, true],
 	"us-cdc-travel-notices": [1, ["health"], [], 24, true],
 	"who-outbreak-news": [2, ["health"], [], 24, true],
 	"us-dhs-ntas": [1, ["security"], [], 24, false],

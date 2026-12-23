@@ -41,13 +41,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -216,19 +209,9 @@
     ]
   },
   "decision": {
-    "class": "insufficient-information",
-    "rules": [
-      "verdict.short.profile-limits-not-defined"
-    ],
     "blockers": [],
-    "shortfalls": [
-      {
-        "rule": "verdict.short.profile-limits-not-defined"
-      }
-    ],
+    "class": "insufficient-information",
     "conditions": [],
-    "valid_until": "2026-07-01T13:00:00Z",
-    "sentence": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe.",
     "notices": [
       {
         "key": "planning-aid",
@@ -246,6 +229,16 @@
         "key": "check-again",
         "text": "Check again before you go. This briefing stops being reliable at the time shown."
       }
-    ]
+    ],
+    "rules": [
+      "verdict.short.profile-limits-not-defined"
+    ],
+    "sentence": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe.",
+    "shortfalls": [
+      {
+        "rule": "verdict.short.profile-limits-not-defined"
+      }
+    ],
+    "valid_until": "2026-07-01T13:00:00Z"
   }
 }

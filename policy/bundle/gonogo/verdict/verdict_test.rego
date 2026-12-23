@@ -291,7 +291,7 @@ test_with_no_source_reported_the_short_domains_are_named if {
 					"domain": "hazards",
 					"sources": ["us-nifc-wildfires", "us-usgs-earthquakes"],
 				},
-				{"rule": "verdict.short.domain", "domain": "health", "sources": ["us-cdc-health-alerts"]},
+				{"rule": "verdict.short.domain", "domain": "health", "sources": ["us-airnow"]},
 				{"rule": "verdict.short.domain", "domain": "security", "sources": ["us-dhs-ntas"]},
 			],
 			[],

@@ -60,10 +60,9 @@ expected_requirements := {
 		},
 		"health": {
 			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 24],
-				["expected", ["us-airnow"], 1, 3],
+				["required", ["us-airnow"], 1, 3],
 			],
-			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+			"far": [["optional", ["us-airnow"], 1, 3]],
 		},
 		"security": {
 			"near": [["required", ["us-dhs-ntas"], 1, 24]],
@@ -128,10 +127,9 @@ expected_requirements := {
 		},
 		"health": {
 			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 24],
-				["expected", ["us-airnow"], 1, 3],
+				["required", ["us-airnow"], 1, 3],
 			],
-			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+			"far": [["optional", ["us-airnow"], 1, 3]],
 		},
 		"security": {
 			"near": [["required", ["us-dhs-ntas"], 1, 24]],
@@ -199,10 +197,9 @@ expected_requirements := {
 		},
 		"health": {
 			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 24],
 				["required", ["us-airnow"], 1, 3],
 			],
-			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+			"far": [["optional", ["us-airnow"], 1, 3]],
 		},
 		"security": {
 			"near": [["required", ["us-dhs-ntas"], 1, 12]],
@@ -267,10 +264,9 @@ expected_requirements := {
 		},
 		"health": {
 			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 24],
-				["expected", ["us-airnow"], 1, 3],
+				["required", ["us-airnow"], 1, 3],
 			],
-			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+			"far": [["optional", ["us-airnow"], 1, 3]],
 		},
 		"security": {
 			"near": [["required", ["us-dhs-ntas"], 1, 12]],
@@ -339,10 +335,9 @@ expected_requirements := {
 		},
 		"health": {
 			"near": [
-				["required", ["us-cdc-health-alerts"], 1, 12],
 				["required", ["us-airnow"], 1, 3],
 			],
-			"far": [["expected", ["us-cdc-health-alerts"], 1, 24]],
+			"far": [["optional", ["us-airnow"], 1, 3]],
 		},
 		"security": {
 			"near": [["required", ["us-dhs-ntas"], 1, 6]],

@@ -57,8 +57,8 @@ test_a_stale_result_sets_no_time if {
 	decision := verdict.decision with input as changed("travel", [], {"sources": sufficiency_test.reports(stale)})
 	decision.class == "insufficient-information"
 
-	# The next to go stale are those good for six hours.
-	decision.valid_until == "2026-07-01T18:00:00Z"
+	# The next to go stale is air quality, good for three hours.
+	decision.valid_until == "2026-07-01T15:00:00Z"
 }
 
 test_the_first_expiry_among_current_findings_decides[note] if {

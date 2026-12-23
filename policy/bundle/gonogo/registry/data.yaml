@@ -29,7 +29,7 @@ sources:
   # Avalanche forecasts.
   us-avalanche-forecasts: {tier: 1, domains: ["hazards"], facilities: [], max_age_hours: 24, link_only: true}
   # CDC health alerts.
-  us-cdc-health-alerts: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: false}
+  us-cdc-health-alerts: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: true}
   # CDC travel health notices.
   us-cdc-travel-notices: {tier: 1, domains: ["health"], facilities: [], max_age_hours: 24, link_only: true}
   # National Terrorism Advisory System.

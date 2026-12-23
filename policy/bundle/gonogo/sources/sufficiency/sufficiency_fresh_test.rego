@@ -12,6 +12,7 @@ import data.gonogo.sources.sufficiency
 # good for the hours typed out in registry_test.rego.
 test_each_source_relied_on_has_the_time_it_goes_stale if {
 	in_an_hour := time.parse_rfc3339_ns("2026-07-01T13:00:00Z")
+	in_three_hours := time.parse_rfc3339_ns("2026-07-01T15:00:00Z")
 	in_six_hours := time.parse_rfc3339_ns("2026-07-01T18:00:00Z")
 	in_a_day := time.parse_rfc3339_ns("2026-07-02T12:00:00Z")
 	times := sufficiency.fresh_until_ns with input as asked("travel", "near", reports({}))
@@ -20,7 +21,7 @@ test_each_source_relied_on_has_the_time_it_goes_stale if {
 		"us-nws-forecast": in_six_hours,
 		"us-usgs-earthquakes": in_an_hour,
 		"us-nifc-wildfires": in_six_hours,
-		"us-cdc-health-alerts": in_a_day,
+		"us-airnow": in_three_hours,
 		"us-dhs-ntas": in_a_day,
 	}
 }
@@ -45,7 +46,7 @@ test_a_source_not_relied_on_has_no_time if {
 		"us-nws-forecast",
 		"us-usgs-earthquakes",
 		"us-nifc-wildfires",
-		"us-cdc-health-alerts",
+		"us-airnow",
 	}
 }
 

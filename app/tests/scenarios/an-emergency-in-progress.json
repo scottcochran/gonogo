@@ -40,6 +40,7 @@
     "findings": {},
     "sources": {
       "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": "link-only",
       "us-cdc-travel-notices": "link-only",
       "us-fhwa-road-conditions": "link-only",
       "us-ncei-climate-normals": "link-only",

@@ -147,6 +147,7 @@ test_link_only_sources_are_listed_and_never_asked[note] if {
 	decision := plan.decision with input as asked(profile, starts[band])
 	decision.link_only == [
 		"us-avalanche-forecasts",
+		"us-cdc-health-alerts",
 		"us-cdc-travel-notices",
 		"us-fhwa-road-conditions",
 		"us-ncei-climate-normals",

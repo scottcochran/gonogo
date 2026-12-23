@@ -44,13 +44,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -165,50 +158,45 @@
     ]
   },
   "decision": {
-    "sufficient": false,
-    "rules": [
-      "sources.sufficiency.short"
-    ],
     "domains": [
       {
+        "absent": [],
         "domain": "advisories",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       },
       {
+        "absent": [],
         "domain": "weather",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       },
       {
+        "absent": [],
         "domain": "hazards",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       },
       {
+        "absent": [],
         "domain": "access-and-traffic",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       },
       {
+        "absent": [],
         "domain": "health",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       },
       {
+        "absent": [],
         "domain": "security",
-        "lead_time": "near",
-        "sufficient": false,
         "failed": [
           {
             "requirement": "required",
@@ -217,15 +205,27 @@
             ]
           }
         ],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": false
       },
       {
+        "absent": [],
         "domain": "seasonal-and-historical",
-        "lead_time": "near",
-        "sufficient": true,
         "failed": [],
-        "absent": []
+        "lead_time": "near",
+        "sufficient": true
       }
+    ],
+    "relied_on": [
+      "us-airnow",
+      "us-nifc-wildfires",
+      "us-nws-alerts",
+      "us-nws-forecast",
+      "us-nws-river-gauges",
+      "us-usgs-earthquakes"
+    ],
+    "rules": [
+      "sources.sufficiency.short"
     ],
     "sources": [
       {
@@ -254,7 +254,7 @@
       },
       {
         "id": "us-cdc-health-alerts",
-        "status": "answered"
+        "status": "link-only"
       },
       {
         "id": "us-cdc-travel-notices",
@@ -345,14 +345,6 @@
         "status": "link-only"
       }
     ],
-    "relied_on": [
-      "us-airnow",
-      "us-cdc-health-alerts",
-      "us-nifc-wildfires",
-      "us-nws-alerts",
-      "us-nws-forecast",
-      "us-nws-river-gauges",
-      "us-usgs-earthquakes"
-    ]
+    "sufficient": false
   }
 }

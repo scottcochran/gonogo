@@ -22,7 +22,7 @@
       "uk-fcdo-travel-advice": null,
       "us-airnow": null,
       "us-avalanche-forecasts": "link-only",
-      "us-cdc-health-alerts": null,
+      "us-cdc-health-alerts": "link-only",
       "us-cdc-travel-notices": "link-only",
       "us-dhs-ntas": null,
       "us-fema-disaster-declarations": null,

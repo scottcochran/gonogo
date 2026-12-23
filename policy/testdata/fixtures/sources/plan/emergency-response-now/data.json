@@ -9,10 +9,189 @@
     }
   },
   "decision": {
-    "ok": true,
-    "rules": [
-      "sources.plan.table"
+    "ask": [
+      {
+        "domain": "advisories",
+        "max_age_hours": 24,
+        "requirement": "expected",
+        "source": "uk-fcdo-travel-advice"
+      },
+      {
+        "domain": "advisories",
+        "max_age_hours": 24,
+        "requirement": "expected",
+        "source": "ca-travel-advice"
+      },
+      {
+        "domain": "weather",
+        "max_age_hours": 1,
+        "requirement": "required",
+        "source": "us-nws-alerts"
+      },
+      {
+        "domain": "weather",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "us-nws-forecast"
+      },
+      {
+        "domain": "weather",
+        "max_age_hours": 3,
+        "requirement": "expected",
+        "source": "us-nhc-outlooks"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 1,
+        "requirement": "required",
+        "source": "us-usgs-earthquakes"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "us-nifc-wildfires"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "us-nws-river-gauges"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "us-airnow"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "gdacs-alerts"
+      },
+      {
+        "domain": "access-and-traffic",
+        "max_age_hours": 3,
+        "requirement": "expected",
+        "source": "us-mn-work-zones"
+      },
+      {
+        "domain": "access-and-traffic",
+        "max_age_hours": 3,
+        "requirement": "expected",
+        "source": "us-wa-work-zones"
+      },
+      {
+        "domain": "access-and-traffic",
+        "max_age_hours": 3,
+        "requirement": "expected",
+        "source": "us-wi-work-zones"
+      },
+      {
+        "domain": "access-and-traffic",
+        "max_age_hours": 3,
+        "requirement": "expected",
+        "source": "us-nps-alerts"
+      },
+      {
+        "domain": "health",
+        "max_age_hours": 3,
+        "requirement": "required",
+        "source": "us-airnow"
+      },
+      {
+        "domain": "security",
+        "max_age_hours": 6,
+        "requirement": "required",
+        "source": "us-dhs-ntas"
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "max_age_hours": 720,
+        "requirement": "expected",
+        "source": "us-usgs-earthquake-history"
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "max_age_hours": 720,
+        "requirement": "expected",
+        "source": "us-nifc-fire-history"
+      },
+      {
+        "domain": "seasonal-and-historical",
+        "max_age_hours": 720,
+        "requirement": "expected",
+        "source": "us-fema-disaster-declarations"
+      }
     ],
+    "baselines": {
+      "Fire": {
+        "bands": [
+          {
+            "certainty": "Possible",
+            "min_years": 10,
+            "severity": "Moderate"
+          },
+          {
+            "certainty": "Possible",
+            "min_years": 4,
+            "severity": "Minor"
+          },
+          {
+            "certainty": "Unlikely",
+            "min_years": 1,
+            "severity": "Minor"
+          }
+        ],
+        "min_acres": 300,
+        "widen_weeks": 4,
+        "years": 20
+      },
+      "Geo": {
+        "bands": [
+          {
+            "certainty": "Possible",
+            "min_years": 25,
+            "severity": "Moderate"
+          },
+          {
+            "certainty": "Possible",
+            "min_years": 10,
+            "severity": "Minor"
+          },
+          {
+            "certainty": "Unlikely",
+            "min_years": 1,
+            "severity": "Minor"
+          }
+        ],
+        "min_magnitude": 5,
+        "widen_weeks": 26,
+        "years": 50
+      },
+      "Met": {
+        "bands": [
+          {
+            "certainty": "Possible",
+            "min_years": 10,
+            "severity": "Moderate"
+          },
+          {
+            "certainty": "Possible",
+            "min_years": 4,
+            "severity": "Minor"
+          },
+          {
+            "certainty": "Unlikely",
+            "min_years": 1,
+            "severity": "Minor"
+          }
+        ],
+        "widen_weeks": 4,
+        "years": 20
+      }
+    },
     "lead_times": [
       {
         "domain": "advisories",
@@ -43,130 +222,9 @@
         "lead_time": "near"
       }
     ],
-    "ask": [
-      {
-        "source": "uk-fcdo-travel-advice",
-        "domain": "advisories",
-        "requirement": "expected",
-        "max_age_hours": 24
-      },
-      {
-        "source": "ca-travel-advice",
-        "domain": "advisories",
-        "requirement": "expected",
-        "max_age_hours": 24
-      },
-      {
-        "source": "us-nws-alerts",
-        "domain": "weather",
-        "requirement": "required",
-        "max_age_hours": 1
-      },
-      {
-        "source": "us-nws-forecast",
-        "domain": "weather",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-nhc-outlooks",
-        "domain": "weather",
-        "requirement": "expected",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-usgs-earthquakes",
-        "domain": "hazards",
-        "requirement": "required",
-        "max_age_hours": 1
-      },
-      {
-        "source": "us-nifc-wildfires",
-        "domain": "hazards",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-nws-river-gauges",
-        "domain": "hazards",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-airnow",
-        "domain": "hazards",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "gdacs-alerts",
-        "domain": "hazards",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-mn-work-zones",
-        "domain": "access-and-traffic",
-        "requirement": "expected",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-wa-work-zones",
-        "domain": "access-and-traffic",
-        "requirement": "expected",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-wi-work-zones",
-        "domain": "access-and-traffic",
-        "requirement": "expected",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-nps-alerts",
-        "domain": "access-and-traffic",
-        "requirement": "expected",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-cdc-health-alerts",
-        "domain": "health",
-        "requirement": "required",
-        "max_age_hours": 12
-      },
-      {
-        "source": "us-airnow",
-        "domain": "health",
-        "requirement": "required",
-        "max_age_hours": 3
-      },
-      {
-        "source": "us-dhs-ntas",
-        "domain": "security",
-        "requirement": "required",
-        "max_age_hours": 6
-      },
-      {
-        "source": "us-usgs-earthquake-history",
-        "domain": "seasonal-and-historical",
-        "requirement": "expected",
-        "max_age_hours": 720
-      },
-      {
-        "source": "us-nifc-fire-history",
-        "domain": "seasonal-and-historical",
-        "requirement": "expected",
-        "max_age_hours": 720
-      },
-      {
-        "source": "us-fema-disaster-declarations",
-        "domain": "seasonal-and-historical",
-        "requirement": "expected",
-        "max_age_hours": 720
-      }
-    ],
     "link_only": [
       "us-avalanche-forecasts",
+      "us-cdc-health-alerts",
       "us-cdc-travel-notices",
       "us-fhwa-road-conditions",
       "us-ncei-climate-normals",
@@ -174,72 +232,9 @@
       "us-state-travel-advisories",
       "who-outbreak-news"
     ],
-    "baselines": {
-      "Fire": {
-        "years": 20,
-        "widen_weeks": 4,
-        "min_acres": 300,
-        "bands": [
-          {
-            "min_years": 10,
-            "severity": "Moderate",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 4,
-            "severity": "Minor",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 1,
-            "severity": "Minor",
-            "certainty": "Unlikely"
-          }
-        ]
-      },
-      "Geo": {
-        "years": 50,
-        "widen_weeks": 26,
-        "min_magnitude": 5,
-        "bands": [
-          {
-            "min_years": 25,
-            "severity": "Moderate",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 10,
-            "severity": "Minor",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 1,
-            "severity": "Minor",
-            "certainty": "Unlikely"
-          }
-        ]
-      },
-      "Met": {
-        "years": 20,
-        "widen_weeks": 4,
-        "bands": [
-          {
-            "min_years": 10,
-            "severity": "Moderate",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 4,
-            "severity": "Minor",
-            "certainty": "Possible"
-          },
-          {
-            "min_years": 1,
-            "severity": "Minor",
-            "certainty": "Unlikely"
-          }
-        ]
-      }
-    }
+    "ok": true,
+    "rules": [
+      "sources.plan.table"
+    ]
   }
 }

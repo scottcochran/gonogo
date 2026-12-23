@@ -44,13 +44,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -165,12 +158,12 @@
     ]
   },
   "decision": {
-    "sufficient": false,
+    "domains": [],
+    "relied_on": [],
     "rules": [
       "sources.sufficiency.default"
     ],
-    "domains": [],
     "sources": [],
-    "relied_on": []
+    "sufficient": false
   }
 }
