@@ -175,7 +175,8 @@ def airnow(point: str, about: Mapping[str, Any], body: Any) -> list[dict[str, An
     had the same fields.
 
     The headline says that the reading is preliminary, as AirNow asks, and
-    gives its own value and words unaltered.
+    gives its own value and words unaltered. It names the agency that
+    reported the reading, which AirNow's terms ask to be credited first.
     """
     if isinstance(body, Mapping) and isinstance(body.get("WebServiceError"), list):
         said = [one.get("Message") if isinstance(one, Mapping) else None for one in body["WebServiceError"]]
@@ -207,6 +208,9 @@ def _reading(record: Any) -> dict[str, Any]:
     day, hour, zone = (record.get(name) for name in ("dateObserved", "hourObserved", "localTimeZone"))
     if all(isinstance(one, str) and one.strip() for one in (day, hour, zone)):
         words += f", {day} {hour} {zone}"
+    agency = record.get("reportingAgency")
+    if isinstance(agency, str) and agency.strip():
+        words += f", reported by {agency.strip()}"
     return {
         "place": place[-1] if place else None,
         # A reading with no value says nothing, whatever word is beside it.
