@@ -22,7 +22,7 @@
       "uk-fcdo-travel-advice": "unreachable",
       "us-airnow": "unreachable",
       "us-avalanche-forecasts": "link-only",
-      "us-cdc-health-alerts": "unreachable",
+      "us-cdc-health-alerts": "link-only",
       "us-cdc-travel-notices": "link-only",
       "us-dhs-ntas": "unreachable",
       "us-fema-disaster-declarations": "unreachable",
@@ -70,7 +70,7 @@
           "domain": "health",
           "rule": "verdict.short.domain",
           "sources": [
-            "us-cdc-health-alerts"
+            "us-airnow"
           ]
         },
         {

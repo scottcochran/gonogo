@@ -41,13 +41,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -209,20 +202,8 @@
     ]
   },
   "decision": {
-    "class": "insufficient-information",
-    "rules": [
-      "verdict.short.domain"
-    ],
     "blockers": [],
-    "shortfalls": [
-      {
-        "rule": "verdict.short.domain",
-        "domain": "weather",
-        "sources": [
-          "us-nws-alerts"
-        ]
-      }
-    ],
+    "class": "insufficient-information",
     "conditions": [
       {
         "finding": "fire-in-the-next-valley",
@@ -233,8 +214,6 @@
         "rule": "verdict.condition.baseline"
       }
     ],
-    "valid_until": "2026-07-01T13:00:00Z",
-    "sentence": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe.",
     "notices": [
       {
         "key": "planning-aid",
@@ -252,6 +231,20 @@
         "key": "check-again",
         "text": "Check again before you go. This briefing stops being reliable at the time shown."
       }
-    ]
+    ],
+    "rules": [
+      "verdict.short.domain"
+    ],
+    "sentence": "There is not enough information to assess this plan. What is missing is listed below. This is not a statement that the plan is safe or unsafe.",
+    "shortfalls": [
+      {
+        "domain": "weather",
+        "rule": "verdict.short.domain",
+        "sources": [
+          "us-nws-alerts"
+        ]
+      }
+    ],
+    "valid_until": "2026-07-01T13:00:00Z"
   }
 }

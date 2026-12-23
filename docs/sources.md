@@ -117,6 +117,8 @@ Asked at 06:39 UTC from a machine in no cloud, under a client name with no conta
 | `us-wi-work-zones` | reached | 12 findings, 2 records left out |
 
 22 sources: 18 reached, 0 blocked, 2 waiting for a key, 0 not reached, 2 no access. Another 7 are link-only, and not asked.
+
+Since this run `us-cdc-health-alerts` is link-only ([0056](adr/0056-cdc-health-alerts-are-a-link.md)), so the next asks 21.
 Weather zones that are not kept, and were fetched: 0.
 
 **An answer is not a check of its content.** It shows that the source can be asked and read. The counts are for the places the probe asks about, on that day.

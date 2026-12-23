@@ -41,13 +41,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -225,25 +218,13 @@
     ]
   },
   "decision": {
-    "class": "do-not-proceed",
-    "rules": [
-      "verdict.blocks.closure"
-    ],
     "blockers": [
       {
-        "rule": "verdict.blocks.closure",
-        "finding": "park-closed"
+        "finding": "park-closed",
+        "rule": "verdict.blocks.closure"
       }
     ],
-    "shortfalls": [
-      {
-        "rule": "verdict.short.domain",
-        "domain": "weather",
-        "sources": [
-          "us-nws-alerts"
-        ]
-      }
-    ],
+    "class": "do-not-proceed",
     "conditions": [
       {
         "finding": "fire-in-the-next-valley",
@@ -254,8 +235,6 @@
         "rule": "verdict.condition.baseline"
       }
     ],
-    "valid_until": "2026-07-01T13:00:00Z",
-    "sentence": "Not recommended. The reasons are listed below, each with its source.",
     "notices": [
       {
         "key": "planning-aid",
@@ -273,6 +252,20 @@
         "key": "check-again",
         "text": "Check again before you go. This briefing stops being reliable at the time shown."
       }
-    ]
+    ],
+    "rules": [
+      "verdict.blocks.closure"
+    ],
+    "sentence": "Not recommended. The reasons are listed below, each with its source.",
+    "shortfalls": [
+      {
+        "domain": "weather",
+        "rule": "verdict.short.domain",
+        "sources": [
+          "us-nws-alerts"
+        ]
+      }
+    ],
+    "valid_until": "2026-07-01T13:00:00Z"
   }
 }

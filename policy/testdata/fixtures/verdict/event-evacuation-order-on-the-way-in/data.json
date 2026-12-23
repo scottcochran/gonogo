@@ -41,13 +41,6 @@
         "reported": "findings"
       },
       {
-        "id": "us-cdc-health-alerts",
-        "covered": true,
-        "reached": true,
-        "fetched": "2026-07-01T12:00:00Z",
-        "reported": "findings"
-      },
-      {
         "id": "us-dhs-ntas",
         "covered": true,
         "reached": true,
@@ -196,20 +189,14 @@
     ]
   },
   "decision": {
-    "class": "do-not-proceed",
-    "rules": [
-      "verdict.blocks.evacuation"
-    ],
     "blockers": [
       {
-        "rule": "verdict.blocks.evacuation",
-        "finding": "evacuation-order"
+        "finding": "evacuation-order",
+        "rule": "verdict.blocks.evacuation"
       }
     ],
-    "shortfalls": [],
+    "class": "do-not-proceed",
     "conditions": [],
-    "valid_until": "2026-07-01T13:00:00Z",
-    "sentence": "Not recommended. The reasons are listed below, each with its source.",
     "notices": [
       {
         "key": "planning-aid",
@@ -227,6 +214,12 @@
         "key": "check-again",
         "text": "Check again before you go. This briefing stops being reliable at the time shown."
       }
-    ]
+    ],
+    "rules": [
+      "verdict.blocks.evacuation"
+    ],
+    "sentence": "Not recommended. The reasons are listed below, each with its source.",
+    "shortfalls": [],
+    "valid_until": "2026-07-01T13:00:00Z"
   }
 }

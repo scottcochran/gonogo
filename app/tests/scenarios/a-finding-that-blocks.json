@@ -20,7 +20,7 @@
       "uk-fcdo-travel-advice": "answered",
       "us-airnow": "not-covered",
       "us-avalanche-forecasts": "link-only",
-      "us-cdc-health-alerts": "not-covered",
+      "us-cdc-health-alerts": "link-only",
       "us-cdc-travel-notices": "link-only",
       "us-dhs-ntas": "not-covered",
       "us-fema-disaster-declarations": "not-covered",
@@ -78,7 +78,7 @@
           "domain": "health",
           "rule": "verdict.short.domain",
           "sources": [
-            "us-cdc-health-alerts"
+            "us-airnow"
           ]
         },
         {

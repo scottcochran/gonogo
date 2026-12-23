@@ -345,9 +345,9 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 ## What is here now
 
-**29 sources: 22 asked and 7 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
+**29 sources: 21 asked and 8 link-only.** Every asked source has a reading dated 2026-12-10. The tiers, the maximum ages and the coverage are first drafts.
 
-**20 of the 22 asked sources say how they are asked.** Each address was asked once on 2026-12-11.
+**20 of the 21 asked sources say how they are asked.** Each address was asked once on 2026-12-11.
 
 | Domain | Asked | Link-only |
 | --- | --- | --- |
@@ -355,7 +355,7 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 | Weather | `us-nws-alerts`, `us-nws-forecast`, `us-nhc-outlooks` | |
 | Hazards | `us-usgs-earthquakes`, `us-nws-river-gauges`, `us-nifc-wildfires`, `us-airnow`, `gdacs-alerts` | `us-avalanche-forecasts` |
 | Access and traffic | `us-nps-alerts`, `us-mn-work-zones`, `us-wa-work-zones`, `us-wi-work-zones` | `us-fhwa-road-conditions` |
-| Health | `us-cdc-health-alerts` | `us-cdc-travel-notices`, `who-outbreak-news` |
+| Health | `us-airnow` | `us-cdc-health-alerts`, `us-cdc-travel-notices`, `who-outbreak-news` |
 | Security | `us-dhs-ntas` | `us-state-travel-advisories` |
 | Seasonal and historical | `us-usgs-earthquake-history`, `us-nifc-fire-history`, `us-fema-disaster-declarations` | `us-noaa-storm-events`, `us-ncei-climate-normals` |
 | Facilities | `us-usgs-structures`, `us-fema-open-shelters`, `osm-facilities` | |
@@ -366,11 +366,12 @@ It says why, with the one thing it lacks ([0021](../docs/adr/0021-source-registr
 
 **Storm and flood seasons are a link.** The storm events record is published as bulk files only ([0025](../docs/adr/0025-seasonal-and-historical-baselines.md)).
 
-**Two asked sources have no access.**
+**The CDC's health alerts are a link** ([0056](../docs/adr/0056-cdc-health-alerts-are-a-link.md)). No current interface was found: the feeds stop in 2018 and 2023, and the notices page refuses scripts. Air quality is required for health near the date in its place.
+
+**One asked source has no access.**
 
 | Source | Why |
 | --- | --- |
-| `us-cdc-health-alerts` | The two feeds found for the Health Alert Network are out of date: one holds nothing, and the other holds nothing later than 2018. Every profile requires this source for health when a plan is near its date. Such a plan cannot get `proceed` until the source is found, or the requirement tables change |
 | `osm-facilities` | The public servers that answer a query about an area are run by others, not by the OpenStreetMap Foundation. Whether its places are read from the extract kept for routing is settled with the routes ([0050](../docs/adr/0050-facilities-from-the-national-structures-data.md)) |
 
 **Two sources need a key,** `us-airnow` and `us-nps-alerts`. A person asks for each. Without its key a source is not asked, and the app says "waiting for a key".

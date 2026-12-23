@@ -55,10 +55,9 @@
     - {requirement: "expected", sources: ["us-nps-alerts"], min_tier: 1, max_age_hours: 6}
 "health":
   near:
-    - {requirement: "required", sources: ["us-cdc-health-alerts"], min_tier: 1, max_age_hours: 24}
-    - {requirement: "expected", sources: ["us-airnow"], min_tier: 1, max_age_hours: 3}
+    - {requirement: "required", sources: ["us-airnow"], min_tier: 1, max_age_hours: 3}
   far:
-    - {requirement: "expected", sources: ["us-cdc-health-alerts"], min_tier: 1, max_age_hours: 24}
+    - {requirement: "optional", sources: ["us-airnow"], min_tier: 1, max_age_hours: 3}
 "security":
   near:
     - {requirement: "required", sources: ["us-dhs-ntas"], min_tier: 1, max_age_hours: 12}

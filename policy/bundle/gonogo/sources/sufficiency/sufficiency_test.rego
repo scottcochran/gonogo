@@ -123,12 +123,12 @@ optional contains [profile, band, domain, source] if {
 # The cases above are picked out by a filter, and a filter that matches
 # nothing makes a test with no cases, which passes. So the counts are stated.
 test_the_cases_are_as_many_as_the_tables_hold if {
-	count(askable) == 19
+	count(askable) == 18
 	count(grid) == 10
-	count(required) == 50
+	count(required) == 48
 	count(groups) == 2
-	count(expected) == 115
-	count(optional) == 18
+	count(expected) == 107
+	count(optional) == 23
 }
 
 # ---- Golden cases ------------------------------------------------------------------
@@ -285,7 +285,7 @@ test_without_an_optional_source_nothing_is_said[note] if {
 test_the_sources_relied_on_are_those_of_the_rows_that_must_be_met if {
 	decision := sufficiency.decision with input as asked("travel", "near", reports({}))
 	decision.relied_on == [
-		"us-cdc-health-alerts",
+		"us-airnow",
 		"us-dhs-ntas",
 		"us-nifc-wildfires",
 		"us-nws-alerts",
@@ -445,6 +445,7 @@ test_every_source_has_one_status_in_order if {
 		"ca-travel-advice",
 		"gdacs-alerts",
 		"uk-fcdo-travel-advice",
+		"us-airnow",
 		"us-avalanche-forecasts",
 		"us-cdc-health-alerts",
 		"us-cdc-travel-notices",
