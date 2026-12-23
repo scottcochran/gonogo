@@ -11,6 +11,8 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `src/agents/sources/` | Reads the source registry, asks a source, and turns its answer into candidate findings. The modules are listed below | Phase 8 |
 | `src/agents/policy/` | Asks policy for a decision, and runs the pinned OPA on this machine. Described below | Phase 9 |
 | `src/agents/envelope.py` | Widens the plan by policy's margins into the envelope, and places a finding in it. Described below | Phase 9 |
+| `src/agents/routes/` | Asks the router for a way between places, and runs the router on this machine. Described below | Phase 10 |
+| `src/agents/names/` | Joins two open lists of place names into one file, and finds places in it by name. Described below | Phase 10 |
 | `src/agents/probe.py` | Asks every live source once and prints which answered ([docs/sources.md](../docs/sources.md#asking-every-source-once)). Run by hand | Phase 8 |
 | `src/agents/models/` | Asks Claude for one role's answer, with the role's prompt from policy, and a fake that answers from recordings. Described below | Phase 9 |
 | `src/agents/graph/` | The assessment graph: the stages in a fixed order, from the request to the briefing. Described below | Phase 9 |
@@ -19,6 +21,8 @@ The LangGraph multi-agent application. Python 3.13, uv, FastAPI, LangGraph with 
 | `tests/envelopes/` | Envelopes as stored, for the geometry suite to compare with | Phase 9 |
 | `tests/` | The tests of the package. `support.py` holds what several share: a clock a test sets, and a checker for the schemas. `graphs.py` holds what the graph tests share | Phase 8 |
 | `tests/recordings/` | Recorded responses of sources: what the tests ask in place of a source | Phase 8 |
+| [`tests/routes/`](tests/routes/README.md) | Recorded answers of the router | Phase 10 |
+| [`tests/names/`](tests/names/README.md) | A few lines of each list of place names | Phase 10 |
 | [`tests/fixtures/`](tests/fixtures/README.md) | Responses written by hand, for a source whose licence does not allow a recording | Phase 8 |
 | [`tests/scenarios/`](tests/scenarios/README.md) | The scenario suite: whole runs over recorded responses, each with the briefing it must give | Phase 9 |
 
@@ -92,7 +96,70 @@ The app asks policy at seven points, and policy decides ([0026](../docs/adr/0026
 
 **A failure names no value.** It says which point, and where in the schema. A question holds the plan, which never goes into a log ([0039](../docs/adr/0039-privacy-and-retention.md)). OPA's own decision log has the input erased.
 
-**The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the OPA a test started.
+**The tests ask the real OPA.** They start the pinned binary with the bundle the Policy step of `scripts/check.sh` built, named by `GONOGO_POLICY_BUILT`. Run by hand without it, the bundle is built for the tests. Every golden case in `policy/testdata` is asked again through the client. A transport plays the failures that cannot be made to happen on demand. The rule that no test opens a connection allows only the servers a test started on this machine.
+
+## Looking up a place by name
+
+Place names come from GeoNames, with what only the U.S. Geological Survey has added ([0054](../docs/adr/0054-a-place-looked-up-by-name.md)). They are one SQLite file for one state, read in this process. No name is sent anywhere.
+
+| Module | Does |
+| --- | --- |
+| `names/build.py` | Joins the two lists. A name marked historical is left out, and one the USGS gives within 1 km of the same name in GeoNames is the same place. Each place is given its nearest town |
+| `names/gazetteer.py` | Finds places by the words of a name, a county and a state, with the exact name first, then towns by population, the outdoors and the rest |
+
+**Nothing is picked here.** A lookup returns twenty candidates at most, and the count of all that match. Each says what it is, where, and how far from a town, and the user picks one.
+
+**What is typed is only words.** It is cut to letters and digits before it is asked of the file, so it cannot be read as a query.
+
+## Asking for a route
+
+Routes come from Valhalla, run by this project on OpenStreetMap's roads ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). No place is sent to a maps vendor. The api offers a way while a run waits for its plan, and the user confirms it on the map. After that the graph asks for a second way out.
+
+| Module | Does |
+| --- | --- |
+| `routes/client.py` | Asks for the way through two or more places, by one mode, with up to 50 roads ruled out. Gives the line, its length, its time without traffic, and the date of the roads |
+| `routes/second.py` | Tells whether a line is one the router drew, and finds a second way that stands apart from it |
+| `routes/round.py` | Asks for a way round the closures on a way |
+| `routes/local.py` | Runs the router on this machine, on the loopback address, on the data `scripts/build-routes.sh` wrote |
+
+**No way is an answer, and no answer is a failure.** `NoRoute` means the router looked and found none. `RouterFailure` means nobody knows. The two are never read as one.
+
+**A place far from a road is told by its gap.** The router starts from the nearest road, however far, and does not say so. Each route gives the distance from each place asked about to where the way passes it. In a plan the line runs from place to place, with a straight line to the nearest road at each end, so the ground between is assessed too.
+
+**A second way out is found by ruling out the first** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). Up to 48 points along the first way are ruled out, and the answer is laid over the first way and measured. Where the two run within 50 m of each other, the points are set closer and the router is asked again, up to four times. They may share a stretch at each end, by policy's number and never more than a quarter of the way. They may cross: beside each other for 200 m, or for 500 m when no cleaner answer comes. A line the router did not draw has no second way.
+
+**A way round a closure is found the same way** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). The road is ruled out where the closure lies on the way, and the answer is laid over every closure. If it meets one, that road is ruled out too, up to four times. A second way out goes round with the first ruled out as well, or the router would go back to it.
+
+**Nothing is logged.** The router's log is off, and each question is a POST, because its log would hold the first line of a request.
+
+The app runs the router itself when `GONOGO_ROUTES` is set ([below](#running-the-app-on-this-machine)). To ask it by hand, build the data once and use the `router` group:
+
+```bash
+scripts/build-routes.sh minnesota
+cd app
+uv run --group router python
+```
+
+```python
+import asyncio
+from pathlib import Path
+
+from agents.routes.client import Router
+from agents.routes.local import LocalRouter
+
+
+async def main() -> None:
+    folder = Path.home() / ".local/share/gonogo/routes"
+    with LocalRouter(folder) as local:
+        async with Router(local.address, local.data_date) as router:
+            way = await router.route([(-90.675, 47.647), (-90.334, 47.75)], "drive")
+            print(way.distance_m, way.duration_minutes, way.gaps_m)
+
+
+asyncio.run(main())
+```
+
+One state is built, and its roads end at its border. The tests need neither the data nor the group.
 
 ## Asking a model
 
@@ -142,6 +209,8 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **A finding is placed by its area and its period.** It is outside, and dropped, unless both meet the envelope. It is on the plan when they also meet the places, the routes and the plan's own period; otherwise it is in the margin. A time a source left out never moves a finding out: no start means it has begun, no end means it lasts.
 
+**A finding about roads is on the road it runs along** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). A feed may draw the other carriageway, twenty metres from the plan's line. So a closure, or any finding of access and traffic, is on a way when it touches it, is a point within 50 m of it, or runs within 50 m of it for 150 m or half its own length. A side street that only reaches the way is not on it. Any other finding is where it is drawn.
+
 **The geometry suite** ([0040](../docs/adr/0040-evaluation-scenarios-and-policy-tests.md)) checks a radius and a corridor against the test's own distance formula, a window worked out by hand, an area against the circle's, the event example of the plan schema against the envelope stored in `tests/envelopes/`, and eleven fixed findings placed by hand. A change meant to move an envelope rewrites the stored one, and the diff shows it.
 
 ## The assessment graph
@@ -153,7 +222,7 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 | `admit_request` | A fixed phrase starts the emergency path with no model. Otherwise the classifier labels the request and admission decides |
 | `intake` | The model drafts a plan. A label it suggests is put to the classifier, and admission decides again |
 | `complete_plan` | Stops the run and asks the user for the plan: the draft, the parts missing, and what was wrong with the last answer. Resumes when the plan is whole and checked against its schema |
-| `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the envelope, and admission on its size. A place the envelope cannot locate goes back to the user |
+| `admit_plan`, `envelope` | Admission at the plan stage, which returns the margins and the deadline. Then the second way out from the router (`graph/ways.py`), the envelope over both ways, and admission on its size. A place the envelope cannot locate goes back to the user |
 | `source_plan`, `specialist` | Policy lists the sources. One specialist per domain asks its sources at once; a source that has not answered by the run's deadline is not reached. One more specialist asks the facility sources, under the same deadline |
 | `sufficiency`, `emergency`, `verdict` | Policy on the sources, the emergency plan and the verdict, from facts code reports |
 | `narrate`, `release` | The model writes the summary; code checks it and the classifier labels it; release shows it, has it written once more, shows the briefing without it, or withholds the briefing |
@@ -161,7 +230,11 @@ Four roles call a model, each with its own prompt and its own shape of answer ([
 
 **Every briefing is checked against `briefing.v1` before it is stored.** One that does not match is a fault in the app, and the run fails rather than show it.
 
-**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it ([0031](../docs/adr/0031-emergency-planning-policy.md)). A closure beside it is a condition. Three states have such a source. Elsewhere the primary way out is missing, and a second way out is missing everywhere, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+**Code reports facts to policy, never judgements.** A way out is reported open only when a source of access and traffic that covers the whole plan answered, one that speaks for more than sites ([0049](../docs/adr/0049-a-source-that-speaks-only-for-sites.md)), and lost when a closure lies on it with no way round ([0031](../docs/adr/0031-emergency-planning-policy.md), [0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). A closure of another road is a condition. Three states have such a source. Elsewhere both ways out are missing, so the verdict is `insufficient-information` at best. Check-in times are worked out by code from the window and the profile's gap.
+
+**The second way out is not the plan** ([0052](../docs/adr/0052-a-second-way-out-that-stands-apart.md)). The sources are asked about it, and the window stays open for the longer way. A finding on it is in the margin, not on the plan. When a condition is near the first way and not near the second, its turn-back trigger says to leave by the second. The briefing says why when there is none: the way was drawn by hand, the router found none, or it could not be asked.
+
+**A way round counts when three things hold** ([0053](../docs/adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). No closure lies on it, it stays inside the area the sources were asked about, and it stands apart from the other way out, unless that one is shut. The `emergency` stage asks for it, once the sources have answered. The briefing draws the way as it goes round and names the closures it avoids. The plan stays as confirmed, so a closure of the plan's own road still blocks it.
 
 **What past years were like is counted, not told** ([0051](../docs/adr/0051-counting-past-years-from-uneven-records.md)). The source plan returns policy's numbers: how many years, how wide a season, the smallest event, and what a count means. `sources/history.py` asks each source of the past, counts the years with an event, and writes one finding for each count, in fixed words. It is a condition and never blocks.
 
@@ -237,13 +310,19 @@ It starts the pinned OPA on the built bundle and checks its digest and contract 
 
 The map's basemap is the PMTiles file at `GONOGO_BASEMAP`, one region cut by `scripts/get-basemap.sh`, kept outside the repository. Without it the map draws the plan on a plain background ([0036](../docs/adr/0036-maps-maplibre-and-pmtiles.md)).
 
+The roads are the folder at `GONOGO_ROUTES`, one state built by `scripts/build-routes.sh`, kept outside the repository. The app then starts the router beside OPA, and needs `uv run --group router`. Without it every way is drawn by hand ([0024](../docs/adr/0024-geocoding-and-routes-on-open-data.md)). A folder that is named and cannot be served stops the start.
+
+The place names are the file at `GONOGO_NAMES`, one state built by `scripts/build-names.sh`, kept outside the repository. Without it the user marks each place on the map ([0054](../docs/adr/0054-a-place-looked-up-by-name.md)).
+
 | Route | Does |
 | --- | --- |
 | `POST /runs` | `{"request": "...", "session": "..."}`. Queues a run and returns `{"run", "token"}`. The token is shown once and kept only as its hash |
 | `GET /runs/{id}` | What the run is doing, from its events: `queued`, `running`, `waiting` or `ended`, and how it ended |
 | `GET /runs/{id}/events` | Its events as server-sent events, until it waits or ends. `Last-Event-ID` resumes after an event |
-| `GET /threads/{id}` | What it is asking, or how it ended and its briefing, from its checkpoints |
+| `GET /threads/{id}` | What it is asking, with what the router's roads and the place names cover and their dates when there are any, or how it ended and its briefing, from its checkpoints |
 | `POST /threads/{id}/resume` | `{"answer": {"plan": {...}}}`. Answers a waiting run |
+| `POST /runs/{id}/way` | `{"places": [[lon, lat], ...], "mode": "drive"}`, 2 to 20 places. A way through them from the router, or why there is none. 409 when the run is not waiting for its plan, 503 when there is no router or it gave no answer |
+| `POST /runs/{id}/places` | `{"name": "..."}`, up to 200 characters. The places that match, twenty at most, and how many there are. 409 when the run is not waiting for its plan, 503 when there is no list of names |
 | `POST /runs/{id}/pack` | `{"session": "..."}`. Asks for the briefing's download pack, described below. 409 when the run has no briefing |
 | `GET /runs/{id}/pack` | Whether the pack is `none`, `building`, `ready`, `refused` or `failed`. When ready: its size in bytes, its name, whether it has a map, and the sources left out. When refused: policy's reasons and when to try again |
 | `GET /runs/{id}/pack.zip` | The pack, when it is ready. No cache may keep it |

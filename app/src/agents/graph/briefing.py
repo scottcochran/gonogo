@@ -75,24 +75,53 @@ def ledger(
     return lines
 
 
+_ROUND = ("distance_m", "duration_minutes", "avoids")
+
+
 def routes(
-    plan: Mapping[str, Any], margins: Mapping[str, Any], ways_out: Sequence[Mapping[str, Any]]
+    plan: Mapping[str, Any],
+    margins: Mapping[str, Any],
+    ways_out: Sequence[Mapping[str, Any]],
+    routed: Mapping[str, Any],
+    rounds: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """The routes the user drew, one primary for each leg (ADR 0044)."""
-    lost = any(way["lost"] for way in ways_out)
+    """The plan's own way for each leg, and the second way out, or why there
+    is none (ADR 0052). A way out that goes round a closure is drawn as it
+    goes, and names the closures it avoids (ADR 0053). A way the router drew
+    has the router's length and time. One drawn by hand has its own length,
+    at the speed policy assumes."""
+    lost = {way["role"]: way["lost"] for way in ways_out}
     found: dict[str, Any] = {}
     for leg in ("ingress", "egress"):
         route = plan[leg]["route"]
-        line: dict[str, Any] = {
-            "id": f"{leg}-primary",
-            "role": "primary",
-            "geometry": route,
+        measured = routed.get(leg) or {
             "distance_m": round(route_length_m(route)),
             "duration_minutes": route_minutes(route, margins[leg]["speed_kmh"]),
         }
+        line: dict[str, Any] = {"id": f"{leg}-primary", "role": "primary", "geometry": route, **measured}
         if leg == "egress":
-            line["lost"] = lost
+            line["lost"] = lost.get("primary", False)
         found[leg] = [line]
+    second = routed.get("second")
+    if second is not None:
+        found["egress"].append(
+            {
+                "id": "egress-alternate",
+                "role": "alternate",
+                "geometry": second["route"],
+                "distance_m": second["distance_m"],
+                "duration_minutes": second["duration_minutes"],
+                "lost": lost.get("alternate", False),
+                "independent": True,
+            }
+        )
+    for line in found["egress"]:
+        way = rounds.get(line["role"])
+        if way is not None:
+            line.update({"geometry": way["route"], **{key: way[key] for key in _ROUND}})
+    for key in ("no_second_way", "data_date"):
+        if key in routed:
+            found[key] = routed[key]
     return found
 
 

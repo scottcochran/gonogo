@@ -1,0 +1,21 @@
+5018411	Bigfork	Bigfork	Bigfok,Bigfork,City of Bigfork,bi ge fu ke,byghfwrk,byjfwrk	47.74439	-93.65408	P	PPL	US		MN	061	05698		445	399	399	America/Chicago	2017-05-23
+5019957	Lake Calhoun	Lake Calhoun	Calhoun Lake,Lake Calhoun,Mde Maka Ska,Mde Medoza	44.94186	-93.31173	H	LK	US		MN	053			0	260	255	America/Chicago	2011-12-11
+5024099	Deer River	Deer River	City of Deer River,Deer River	47.333	-93.79272	P	PPL	US		MN	061	15310		933	394	394	America/Chicago	2017-05-23
+5024100	Deer River	Deer River		47.31467	-93.77938	H	STM	US		MN	061			0	389	386	America/Chicago	2006-01-15
+5024719	Duluth	Duluth	City of Duluth,DLH,Dalut,Duljut,Dulut,Dulutas	46.78327	-92.10658	P	PPLA2	US		MN	137	17000		86110	214	216	America/Chicago	2017-05-23
+5028500	Grand Marais	Grand Marais	City of Grand Marais,GRM,Grand Marais,Grand Marej,Grand-Marej,Grehnd Marais	47.75045	-90.33427	P	PPLA2	US		MN	031	24992		1327	188	188	America/Chicago	2020-11-01
+5028501	Grand Marais Campground	Grand Marais Campground	Grand Marais Campground,Grand Marais Recreation Site	47.74711	-90.34483	S	CMP	US		MN	031	24992		0	189	187	America/Chicago	2017-05-23
+5028505	City of Grand Marais	City of Grand Marais		47.75528	-90.34472	A	ADM3	US		MN	031	24992		0		248	America/Chicago	2017-05-17
+5028885	Grevais Landing Field (historical)	Grevais Landing Field (historical)		47.58768	-90.82376	S	AIRQ	US		MN	031	65065		0	241	238	America/Chicago	2017-05-23
+5029046	Gunflint Trail	Gunflint Trail		48.056	-90.52427	R	TRL	US		MN	031			0	572	571	America/Chicago	2006-01-15
+5031618	Itasca State Park	Itasca State Park	Parc d'Etat d'Itasca	47.19746	-95.20196	L	PRK	US		MN	029			0	475	476	America/Chicago	2010-02-16
+5035531	Long Lake	Long Lake		47.17948	-93.06825	H	LK	US		MN	061			0	397	398	America/Chicago	2011-12-11
+5035532	Long Lake	Long Lake		47.13263	-93.68585	H	LK	US		MN	061			0	448	444	America/Chicago	2011-12-11
+5035533	Long Lake	Long Lake		47.50297	-93.09239	H	LK	US		MN	061			0	428	425	America/Chicago	2011-12-11
+5036056	Lutsen	Lutsen	Lacen,Lutsen,lu te sen,lwtsn	47.64712	-90.67486	P	PPL	US		MN	031	38550		190	204	208	America/Chicago	2017-05-23
+5037649	Minneapolis	Minneapolis	City of Minneapolis,Gakaabikaang,MSP,Min-ni-a-po-li-su,Mineapalis,Mineapoli	44.97997	-93.26384	P	PPLA2	US		MN	053	43000		410939	253	262	America/Chicago	2019-09-05
+5045360	Saint Paul	Saint Paul	City of Saint Paul,Imnizha ska,Saint Paul,Saint Pol,San Pablo,Sejnt Pol	44.94441	-93.09327	P	PPLA	US		MN	123	58000		303176	242	242	America/Chicago	2026-04-14
+5045381	St. Paul Downtown Airport	St. Paul Downtown Airport	Aeroportul St. Paul Downtown,KSTP,STP,Saint Paul Downtown Airport,St. Paul Downtown Airport,aerodrome de St Paul Downtown Holman Fld	44.93441	-93.05994	S	AIRP	US		MN	123	58000		0	213	213	America/Chicago	2021-02-20
+6301687	Grand Marais	Grand Marais	KP61	47.74722	-90.34444	S	STNM	US		MN	031	24992		0	185	186	America/Chicago	2017-05-23
+6338936	Lutsen Lutheran Church	Lutsen Lutheran Church		47.64722	-90.67472	S	CH	US		MN	031	38550		0	205	208	America/Chicago	2017-05-23
+6354331	Deer River	Deer River		47.33278	-93.79222	S		US		MN	061	15310		0	395	394	America/Chicago	2017-05-23

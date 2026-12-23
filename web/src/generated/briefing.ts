@@ -41,7 +41,7 @@ export type Briefing = {
   emergency_plan?: EmergencyPlan;
 };
 /**
- * The standing notices, in the order they are shown: fixed sentences, word for word from the policy bundle's text table (ADR 0020). The verdict decision returns them with every verdict it reaches. The release decision adds one when the briefing is shown without its summary (ADR 0028). An emergency or a not-assessed briefing has none: its fixed text is in the web app, because the bundle may be what failed.
+ * The standing notices, in the order they are shown: fixed sentences, word for word from the policy bundle's text table (ADR 0020). The verdict decision returns them with every verdict it reaches, and puts one before them when the plan is more than two weeks away (ADR 0055). The release decision adds one when the briefing is shown without its summary (ADR 0028). An emergency or a not-assessed briefing has none: its fixed text is in the web app, because the bundle may be what failed.
  *
  * @minItems 1
  *
@@ -608,6 +608,10 @@ export interface Routes {
   ingress: Route[];
   egress: Route1[];
   /**
+   * Why the briefing gives no second way out (ADR 0052): the first was drawn by hand, the router found none that stands apart, or no router could be asked.
+   */
+  no_second_way?: "drawn-by-hand" | "none-found" | "not-looked-for";
+  /**
    * The date of the routing data, when a router drew the routes.
    */
   data_date?: string;
@@ -632,6 +636,14 @@ export interface Route {
    * On a way out: whether a closure lies on it with no way round (ADR 0031).
    */
   lost?: boolean;
+  /**
+   * On a way out that goes round a closure: the findings it goes round (ADR 0053). Its geometry, length and time are those of the way round.
+   *
+   * @minItems 1
+   *
+   * Items: A short lower-case identifier. It is unique among its own kind within one document; code checks that, a schema cannot.
+   */
+  avoids?: [string, ...string[]];
   /**
    * On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).
    */
@@ -660,6 +672,14 @@ export interface Route1 {
    * On a way out: whether a closure lies on it with no way round (ADR 0031).
    */
   lost?: boolean;
+  /**
+   * On a way out that goes round a closure: the findings it goes round (ADR 0053). Its geometry, length and time are those of the way round.
+   *
+   * @minItems 1
+   *
+   * Items: A short lower-case identifier. It is unique among its own kind within one document; code checks that, a schema cannot.
+   */
+  avoids?: [string, ...string[]];
   /**
    * On an alternate way out: whether it avoids the stretch of the primary most likely to close. Code marks it, and policy counts only an alternate marked true (ADR 0031).
    */

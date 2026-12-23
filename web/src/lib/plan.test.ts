@@ -5,7 +5,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
-import { described, fromDraft, toPlan, typed, written, type Form } from "./plan";
+import { asked, described, found, fromDraft, gaps, lineOf, stops, toPlan, typed, written, type Direction, type Form, type Found } from "./plan";
 
 const SCHEMAS = process.env.GONOGO_SCHEMAS ?? join(import.meta.dirname, "../../../app/schemas");
 
@@ -109,6 +109,62 @@ describe("toPlan", () => {
     expect("plan" in made && confirmed(made.plan) && made.plan.destination[0]).toEqual({
       geometry: { type: "Point", coordinates: LEADVILLE },
     });
+  });
+});
+
+describe("a way the router found", () => {
+  const BEND: [number, number] = [-105.7, 39.5];
+  const RETURN: [number, number] = [-105.8, 39.4];
+
+  function way(form: Form, leg: Direction, line: [number, number][]): Found {
+    return { asked: asked(form, leg), line, distance_m: 160_000, duration_minutes: 130, gaps_m: [0, 0] };
+  }
+
+  it("is the plan's route, and the way back is the same one reversed when it has none of its own", () => {
+    const form = whole();
+    form.foundThere = way(form, "there", [DENVER, BEND, LEADVILLE]);
+    const made = toPlan(form);
+    if (!("plan" in made)) throw new Error(made.problems.join());
+    expect(confirmed(made.plan)).toBe(true);
+    expect(made.plan.ingress.route?.coordinates).toEqual([DENVER, BEND, LEADVILLE]);
+    expect(made.plan.egress.route?.coordinates).toEqual([LEADVILLE, BEND, DENVER]);
+  });
+
+  it("keeps its own line back, which one-way roads can part from the way there", () => {
+    const form = whole();
+    form.foundThere = way(form, "there", [DENVER, BEND, LEADVILLE]);
+    form.foundBack = way(form, "back", [LEADVILLE, RETURN, DENVER]);
+    expect(lineOf(form, "back")).toEqual([LEADVILLE, RETURN, DENVER]);
+  });
+
+  it("no longer counts once a place, a point or the way of travelling changes", () => {
+    const changes: ((form: Form) => void)[] = [
+      (form) => (form.start.at = [-105, 39.7]),
+      (form) => form.pointsThere.push(BEND),
+      (form) => (form.modeThere = "walk"),
+    ];
+    for (const change of changes) {
+      const form = whole();
+      form.foundThere = way(form, "there", [DENVER, BEND, LEADVILLE]);
+      change(form);
+      expect(found(form, "there")).toBeUndefined();
+      expect(lineOf(form, "there")).toEqual(stops(form, "there"));
+    }
+    // A name is not part of what was asked.
+    const form = whole();
+    form.foundThere = way(form, "there", [DENVER, BEND, LEADVILLE]);
+    form.start.name = "Home";
+    expect(found(form, "there")).toBeDefined();
+  });
+
+  it("says which places it passes far from", () => {
+    const form = whole();
+    const far = { ...way(form, "there", []), gaps_m: [22_000, 3_000, 150] };
+    const said = gaps(far, ["the start", "the destination"], (metres) => `${metres} m`);
+    expect(said).toEqual([
+      "The nearest road is 22000 m from the start. A straight line joins them.",
+      "The way passes 3000 m from point 1.",
+    ]);
   });
 });
 

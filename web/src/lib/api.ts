@@ -2,6 +2,9 @@
 // call but the first carries the run's token. A run's token is kept on this
 // device with its id; without it the run cannot be read.
 
+import type { Position } from "../generated/plan";
+import type { Mode } from "./plan";
+
 export interface Started {
   run: string;
   token: string;
@@ -27,10 +30,55 @@ export interface Ended {
   reason?: string;
 }
 
+// The roads the service can find a way on, when it has a router: what they
+// cover, and the day of the map data (ADR 0024).
+export interface Roads {
+  covers: string;
+  data_date: string;
+}
+
+// The router's answer: a way through the places asked about, or why there is
+// none. The gaps are how far each place is from the way, in metres.
+export type Way =
+  | {
+      found: true;
+      route: { type: "LineString"; coordinates: Position[] };
+      distance_m: number;
+      duration_minutes: number;
+      gaps_m: number[];
+    }
+  | { found: false; why: string };
+
+// The place names the service can look a place up in, when it has a list:
+// what they cover, and whom to credit (ADR 0054).
+export interface Names {
+  covers: string;
+  sources: { name: string; data_date: string }[];
+}
+
+// A place that matches a name: what it is, where, and how far it is from the
+// nearest town. The other name is given when that is the one that matched.
+export interface Candidate {
+  name: string;
+  kind: string;
+  area: string;
+  at: Position;
+  near?: { name: string; distance_m: number };
+  also?: string;
+}
+
+// The first places that match, and how many there are.
+export interface Found {
+  places: Candidate[];
+  total: number;
+}
+
 export interface Thread {
   run: string;
   state: State;
   asking?: unknown[];
+  router?: Roads;
+  names?: Names;
   ended?: Ended;
   briefing?: Record<string, unknown>;
 }
@@ -113,6 +161,27 @@ export class Api {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ answer }),
     });
+  }
+
+  // Asks for a way through the places, in order. The places go in the body:
+  // an address may be logged.
+  async way(run: string, token: string, places: readonly Position[], mode: Mode): Promise<Way> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/way`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ places, mode }),
+    });
+    return this.json<Way>(response);
+  }
+
+  // Looks a place up by its name, which goes in the body too.
+  async places(run: string, token: string, name: string): Promise<Found> {
+    const response = await this.call(`/runs/${encodeURIComponent(run)}/places`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    return this.json<Found>(response);
   }
 
   // Deletes the run from the service now: its plan, briefing, events and

@@ -13,7 +13,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | Pinned OPA and Regal, the allowed built-ins, the checks in `scripts/check.sh` | Built |
 | The level comparison, the level orders, the shared vocabulary | Built |
 | The bundle build and the policy digest | Built |
-| The contract version | Built, at 5. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)), and to 6 on 2026-12-21, when the source plan's answer gained the baseline numbers |
+| The contract version | Built, at 7. Raised to 2 on 2026-12-11, when admission's answer at the plan stage gained the run's deadline, to 3 on 2026-12-13, when each leg's margins gained an assumed speed, to 4 the same day, when admission gained the export stage, and to 5 on 2026-12-15, when the app began to read the retention period, `limits.retention.days` ([0046](adr/0046-briefings-are-kept-seven-days.md)), and to 6 on 2026-12-21, when the source plan's answer gained the baseline numbers, and to 7 the same day, when the emergency table gained how much two ways out may share ([0052](adr/0052-a-second-way-out-that-stands-apart.md)) |
 | The plan, finding, briefing and suggested-label schemas ([app/schemas](../app/schemas/README.md)) | Built |
 | The check that the schemas' lists of names match the vocabulary | Built |
 | The source plan and the sufficiency check, with their input and output schemas and golden cases | Built |
@@ -28,7 +28,7 @@ Policy was built in phase 7 ([PLAN.md](../PLAN.md)), one part at a time. Everyth
 | The prompt for each model role, with its schemas and golden cases | Built |
 | The prompts table: one shared part, one part for each role, and additions by profile | Built. The wording is a first draft. Only the selection and the joining are tested here; the wording is judged by the model suite, against a real model ([0040](adr/0040-evaluation-scenarios-and-policy-tests.md)) |
 | Release, with its schemas and golden cases | Built |
-| The sentence for each class of verdict, the standing notices, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
+| The sentence for each class of verdict, the standing notices, the notice for a plan more than two weeks away, and the sentence for a briefing shown without its summary | Built. The wording is provisional |
 | The app code that asks it, the decision log's mask and the read-only interface | Built, in phase 9 ([app](../app/README.md#asking-policy), `policy/system`) |
 | The OPA sidecar in the pod | To come, in phase 4 |
 
@@ -256,6 +256,10 @@ Every briefing carries an emergency plan, whatever its verdict ([0031](adr/0031-
 
 **A part is missing unless a rule establishes it.** A way out that is not said to be open is not open. A distance that is not a number is not near. A part the vocabulary names and no rule knows is always missing.
 
+**The app marks an alternate as independent, by policy's number.** `egress.shared_ends_km` is how far a second way out may run with the first at each end ([0052](adr/0052-a-second-way-out-that-stands-apart.md)). Admission returns it with the rest of the table. The app asks the router for a way that keeps to it, measures the answer, and reports only one that does.
+
+**A way out with a closure on it is lost when there is no way round** ([0053](adr/0053-a-closure-on-the-road-and-the-way-round-it.md)). The app asks the router for one before it reports the way. With one, the way is open.
+
 **Every way out lost is its own answer.** `egress_lost` is true when at least one way out was reported and all are lost. That makes the verdict negative ([0030](adr/0030-verdict-thresholds.md)). With no way out reported, none is known to be lost: the primary is missing, which makes the verdict insufficient.
 
 **The answer carries the plan's fixed content.** It returns the emergency numbers and the fixed sentences that apply, word for word from the bundle. Coverage is said to be unknown unless a source reports gaps; no report is never read as good coverage. An incomplete plan carries its numbers and sentences all the same.
@@ -303,6 +307,8 @@ A condition names the first reason that applies, in the order above. A finding t
 **The verdict says when it expires** ([0020](adr/0020-briefing-contract.md)). `valid_until` is the earliest of three times: the first expiry among the current findings, the time each source relied on stops being fresh (when it was fetched, plus its strictest maximum age), and the time of the decision plus the profile's cap. With the provisional registry a plan that starts soon relies on feeds that are good for one hour, so its verdict holds for an hour at most.
 
 **The verdict carries its own words** ([0020](adr/0020-briefing-contract.md)). Every verdict but the default returns the fixed sentence for its class and the standing notices, word for word from the text table. They come in the same answer as the class, so what a briefing says can never differ from what was decided. The positive sentence says that no registered source reported a reason not to go, and that this is not a statement that the plan is safe ([0016](adr/0016-the-application-plan-risk-briefings.md)). The verdict the app sets when policy fails has its words in the web app, because the bundle may be what failed.
+
+**A plan more than two weeks away says so first** ([0055](adr/0055-a-plan-far-ahead-says-to-check-again.md)). Its forecast does not exist yet, and policy does not require one. So whatever the class, one more notice comes before the standing ones: ask for a new briefing within two weeks of leaving. The time is `lead_time.check_again_hours`.
 
 **Adding a finding never helps.** Each finding is placed on its own, and none cancels another. A finding added to a plan can only add to the lists, bring the expiry forward, and leave the class where it was or move it towards `do-not-proceed` ([0029](adr/0029-source-requirements-policy.md)).
 

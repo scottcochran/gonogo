@@ -27,7 +27,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0021](0021-source-registry.md) | Source registry: one spec per source | Accepted; placing on a weather zone narrowed by 0043 |
 | [0022](0022-source-access-cache-and-evidence.md) | Source access: adapters, cache, evidence and shared source status | Accepted |
 | [0023](0023-fetched-text-is-untrusted-data.md) | Fetched text is untrusted data | Accepted |
-| [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Proposed |
+| [0024](0024-geocoding-and-routes-on-open-data.md) | Geocoding and routes on open data, self-hosted in each cluster | Accepted |
 | [0025](0025-seasonal-and-historical-baselines.md) | Seasonal and historical baselines | Accepted |
 | [0026](0026-policy-engine-opa-sidecar.md) | Policy engine: an OPA sidecar asked at fixed decision points | Accepted |
 | [0027](0027-policy-bundle-as-a-second-image.md) | Policy bundle: one versioned bundle, shipped as a second image | Accepted |
@@ -55,6 +55,10 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0049](0049-a-source-that-speaks-only-for-sites.md) | A source that speaks only for sites | Accepted |
 | [0050](0050-facilities-from-the-national-structures-data.md) | Facilities from the national structures data | Accepted |
 | [0051](0051-counting-past-years-from-uneven-records.md) | Counting past years from uneven records | Accepted |
+| [0052](0052-a-second-way-out-that-stands-apart.md) | A second way out that stands apart from the first | Accepted |
+| [0053](0053-a-closure-on-the-road-and-the-way-round-it.md) | A closure on the road, and the way round it | Accepted |
+| [0054](0054-a-place-looked-up-by-name.md) | A place looked up by name is picked by the user | Accepted |
+| [0055](0055-a-plan-far-ahead-says-to-check-again.md) | A plan more than two weeks away says to check again | Accepted |
 
 ## How the decisions fit together
 
@@ -63,8 +67,8 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 - **Application.** 0009 to 0011: the app, its state and its model.
 - **Operations.** 0012 to 0014: identity, delivery and monitoring. 0039 and 0040 add privacy and evaluation. 0046 sets how long a plan and its briefing are kept.
 - **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).
-- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from. 0047: where a forecast is asked about, for a plan that is an area. 0049: a source that speaks for some places and nowhere else. 0050: where the hospitals, shelters and stations of the emergency plan come from. 0051: how past years are counted, from records with gaps. 0048: what becomes of a record that gives no level.
-- **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning.
+- **Sources.** 0021 to 0025: which sources exist, how they are read, why their text is not trusted, routes, and history. 0043: where the weather zones' outlines come from. 0047: where a forecast is asked about, for a plan that is an area. 0049: a source that speaks for some places and nowhere else. 0050: where the hospitals, shelters and stations of the emergency plan come from. 0051: how past years are counted, from records with gaps. 0052: how a second way out is found, and when it counts. 0053: when a closure is on a road, and which way round it counts. 0054: how a place is looked up by its name. 0048: what becomes of a record that gives no level.
+- **Policy.** 0026 to 0031: the engine and its bundle, then one decision each for prompts and guardrails, required sources, verdict thresholds and emergency planning. 0055: what a verdict says of a plan more than two weeks away.
 - **Web.** 0032 to 0038: the web app, how it is reached in three clouds, anonymous use, speech, maps, downloads and the interface standard.
 - **Order of work.** 0044: the graph and the web app are built on one machine before the rest of the sources, and speech is built last. 0045: such a run may ask the live sources, by a switch.
 - **Repository.** 0041: the licences the work is offered under. 0042: its name, and every place the name is written.

@@ -1,6 +1,6 @@
 # 0024. Geocoding and routes on open data, self-hosted in each cluster
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 
 ## Context
@@ -27,11 +27,26 @@ OpenStreetMap data carries no such limits. Its licence asks for attribution.
 | Need | How Valhalla meets it |
 | --- | --- |
 | Ingress and egress routes | A route request, by car or on foot |
-| Alternates for the envelope | Its `alternates` option |
-| An egress that avoids a hazard | Its `exclude_polygons` option, given the area of a blocking finding ([0031](0031-emergency-planning-policy.md)) |
+| A second way out | A second request with the first road ruled out ([0052](0052-a-second-way-out-that-stands-apart.md)). Its `alternates` option gives roads that often share half of the first |
+| An egress that avoids a hazard | Its `exclude_polygons` option, given the area of a blocking finding ([0031](0031-emergency-planning-policy.md)). An area is held to 100 corners and 10 km around unless its settings are raised |
 | Travel time | An estimate from speed limits and road class. Not live traffic |
 
 **Routing data is built once and copied.** The routing tiles are built from the United States extract outside the clusters, packed into one file, and copied to a bucket in each cloud. Each router loads the same file, so the same plan gets the same route in every cloud. The briefing records the data's date ([0020](0020-briefing-contract.md)).
+
+**On one machine** ([0044](0044-build-the-app-locally-before-the-rest-of-the-sources.md)) the app starts the router beside OPA, on the loopback address, from the `pyvalhalla` package at a pinned version. It is the same program, asked in the same way. It serves one state, built by a script from Geofabrik's extract and kept outside the repository. The gazetteer is a SQLite file for the same state. Without either, places are marked and routes drawn by hand, as before. The tests answer from recordings of a small extract, and need neither.
+
+**Measured on 2026-12-21,** on a laptop with twelve cores:
+
+| | Minnesota, measured | United States, estimated from it |
+| --- | --- | --- |
+| Map data | 296 MB | 12.3 GB, as listed |
+| Routing data | 450 MB | About 19 GB |
+| Time to build | 21 seconds | Not known |
+| Memory to build | 3.9 GB | Not known |
+| Memory to serve | 240 MB at most, over a dozen routes | Not known. The file is read as it is needed |
+| Time for a route | 5 to 75 ms | Not known |
+
+**A state's data ends at its border.** A route that leaves the state and comes back is not found.
 
 **Place names: an open gazetteer in Postgres.** GeoNames (CC BY 4.0) and the USGS Geographic Names Information System (public domain) are loaded into `agents-db` ([0010](0010-agent-state-per-cloud-checkpointer.md)). A lookup returns candidates and the user picks one.
 
@@ -61,7 +76,7 @@ OpenStreetMap data carries no such limits. Its licence asks for attribution.
 
 ## Open questions
 
-- **Size.** No figure is published for the disk and memory a United States routing graph needs to serve. Measure it before fixing the node size, and confirm speech and routing fit on one node.
+- **Size.** The disk a United States graph needs is estimated above, and its memory is not known. Measure both before fixing the node size, and confirm speech and routing fit on one node.
 - **Where the tiles are built.** Building needs far more memory than serving.
 - The Census geocoder's terms and limits, which are not published where we could find them.
 - Whether saved route geometry needs more than attribution under OpenStreetMap's licence. The licence guidance covers maps and directions, not route files.

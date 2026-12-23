@@ -1,9 +1,9 @@
 """plan.py: from intake's answer to a confirmed plan (ADR 0017, 0018, 0044).
 
 Intake gives the plan as far as the request states it, with places by name.
-The rest comes from the user, at an interrupt: on one machine every place is
-marked on the map and every route drawn by hand, because there is no router
-yet (ADR 0044). So a run always stops once, to show the user the draft and
+The rest comes from the user, at an interrupt: every place is marked on the
+map, and every route is one the router offered or one drawn by hand (ADR 0024,
+0044). The graph does not ask which. So a run always stops once, to show the user the draft and
 ask for what it lacks, and resumes with the whole plan.
 
 The answer the user gives is checked against the confirmed plan in

@@ -54,7 +54,8 @@
     "emergency_plan": {
       "check_in_max_gap_hours": 6,
       "egress": {
-        "alternate": true
+        "alternate": true,
+        "shared_ends_km": 5
       },
       "facilities": {
         "hospital": {

@@ -47,7 +47,7 @@ The examples are invented. No source said these things. Every source an example 
 | `verdict` | The verdict policy reached | Absent | `do-not-proceed`, reason `policy-unavailable` |
 | `verdict.sentence` | The fixed sentence for the class | No verdict | Absent: the web app holds the words |
 | `summary` | Present, unless release withheld it | Absent | Absent |
-| `notices` | The standing notices, and one more when the summary was withheld | Absent | Absent |
+| `notices` | The standing notices, one before them when the plan is more than two weeks away, and one after when the summary was withheld | Absent | Absent |
 | `findings`, `sources` | Present | Present | Present |
 | A source's `status` | On every source | Only `link-only` | Only `link-only` |
 | `plan` | Present, and confirmed | Optional | Optional |
@@ -150,7 +150,7 @@ The ADRs name the sections and fields. Writing the schemas settled details they 
 | A facility's distance is in a straight line | 0050 |
 | The briefing names its own schema and version | 0020 |
 | A policy verdict carries `sentence`: the fixed sentence for its class, returned by the verdict decision with the class | 0020 |
-| An assessed briefing carries `notices`: the standing notices the verdict decision returned, each with its name in the text table. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028 |
+| An assessed briefing carries `notices`: the notices the verdict decision returned, each with its name in the text table. They are the standing ones, with `far-ahead` before them when the plan is more than two weeks away. One shown without its summary also carries `summary-withheld`, from the release decision, and the schema requires it exactly then | 0020, 0028, 0055 |
 | An emergency or not-assessed briefing has no `notices`. Its fixed text is in the web app | 0020, 0031 |
 | The envelope carries the `margins` it was built with: the radius, the slack, and for each leg its mode, corridor width, delay and assumed speed, as the admission decision returned them | 0017 |
 | A finding that is not yet placed is the `candidate`: every part of a finding but `relation` and `meets`, and closed, so a candidate that says where it stands against a plan is refused. It has an `id`, its evidence and its fetch time already | 0022, 0023 |

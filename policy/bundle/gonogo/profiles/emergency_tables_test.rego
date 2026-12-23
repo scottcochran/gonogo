@@ -11,6 +11,7 @@ import data.gonogo.registry
 expected_emergency := {
 	"travel": {
 		"alternate": true,
+		"shared_ends_km": 5,
 		"hospital": [true, 100, 2],
 		"shelter": [false, 50, 4],
 		"station": [false, 50, 4],
@@ -18,6 +19,7 @@ expected_emergency := {
 	},
 	"camping": {
 		"alternate": true,
+		"shared_ends_km": 5,
 		"hospital": [true, 150, 2],
 		"shelter": [false, 100, 4],
 		"station": [false, 100, 4],
@@ -25,6 +27,7 @@ expected_emergency := {
 	},
 	"event": {
 		"alternate": true,
+		"shared_ends_km": 5,
 		"hospital": [true, 30, 2],
 		"shelter": [false, 30, 4],
 		"station": [false, 15, 4],
@@ -32,6 +35,7 @@ expected_emergency := {
 	},
 	"mission": {
 		"alternate": true,
+		"shared_ends_km": 5,
 		"hospital": [true, 150, 2],
 		"shelter": [false, 100, 4],
 		"station": [false, 100, 4],
@@ -39,6 +43,7 @@ expected_emergency := {
 	},
 	"emergency-response": {
 		"alternate": true,
+		"shared_ends_km": 5,
 		"hospital": [true, 150, 2],
 		"shelter": [false, 100, 4],
 		"station": [false, 100, 4],
@@ -56,6 +61,7 @@ test_each_emergency_cell_is_as_expected[note] if {
 # A profile's emergency table, in the shape of the table above.
 actual_emergency(profile) := {
 	"alternate": table.egress.alternate,
+	"shared_ends_km": table.egress.shared_ends_km,
 	"hospital": facility_row(table.facilities.hospital),
 	"shelter": facility_row(table.facilities.shelter),
 	"station": facility_row(table.facilities.station),

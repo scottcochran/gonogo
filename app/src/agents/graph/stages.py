@@ -7,7 +7,8 @@ next. The order is fixed here, in code:
   intake          the model's plan, and admission again on a suggestion
   complete_plan   the user marks places, draws routes, fills what is left
   admit_plan      admission at the plan: the profile's margins and limits
-  envelope        the envelope, and admission at its size
+  envelope        the second way out, the envelope over both, and
+                  admission at its size
   source_plan     policy lists the sources; the specialists fan out
   specialist      one per domain, in parallel, each asking its sources,
                   and one more for the lists of hospitals, shelters and
@@ -38,7 +39,7 @@ from langgraph.types import Command, Send, interrupt
 
 from agents.envelope import Envelope, EnvelopeError, Margins, build
 from agents.graph import briefing as package
-from agents.graph import checks, facts, nearest, phrases
+from agents.graph import checks, facts, nearest, phrases, ways
 from agents.graph import plan as plans
 from agents.graph.services import Services
 from agents.graph.state import State
@@ -154,13 +155,15 @@ async def admit_plan(state: State, services: Services) -> Command[str]:
 
 
 async def envelope(state: State, services: Services) -> Command[str]:
-    """The envelope from the plan and the margins, and admission at its
-    size. A plan the envelope cannot be built from goes back to the user."""
+    """The second way out from the router (ADR 0052), the envelope from the
+    plan, both ways out and the margins, and admission at its size. A plan the
+    envelope cannot be built from goes back to the user."""
+    routed = await ways.find(state["plan"], state["admitted"]["emergency_plan"]["egress"], services.router)
     try:
-        built = _envelope(state["plan"], state["admitted"])
+        built = _envelope({**state, "routed": routed})
     except EnvelopeError as error:
         return Command(goto="complete_plan", update={"problem": str(error), "draft": state["plan"]})
-    update: Update = {"decisions": []}
+    update: Update = {"decisions": [], "routed": routed}
     question = {
         "now": _now(services),
         "stage": "envelope",
@@ -183,7 +186,7 @@ async def source_plan(state: State, services: Services) -> Command[str]:
     first domain it is listed under, so none is asked twice. The facility
     sources are asked beside them (ADR 0050). The deadline counts from here
     (ADR 0018)."""
-    built = _envelope(state["plan"], state["admitted"])
+    built = _envelope(state)
     update: Update = {"decisions": []}
     question = {
         "now": _now(services),
@@ -206,6 +209,7 @@ async def source_plan(state: State, services: Services) -> Command[str]:
     task = {
         "plan": state["plan"],
         "admitted": state["admitted"],
+        "routed": state.get("routed", {}),
         "country": state.get("place", {}).get("country"),
         "deadline": deadline,
         "baselines": result["baselines"],
@@ -227,7 +231,7 @@ async def specialist(task: Mapping[str, Any], services: Services) -> Update:
     sources, in the same way."""
     if task.get("lists"):
         return await _facilities(task, services)
-    built = _envelope(task["plan"], task["admitted"])
+    built = _envelope(task)
     area = built.geojson()
     window = Window(start=built.start, end=built.end)
     sources = [services.registry[identifier] for identifier in task["sources"]]
@@ -258,7 +262,7 @@ async def _facilities(task: Mapping[str, Any], services: Services) -> Update:
     places near the destination (ADR 0050). Policy says how near, by kind:
     admission returned the profile's table."""
     plan, table = task["plan"], task["admitted"]["emergency_plan"]["facilities"]
-    built = _envelope(plan, task["admitted"])
+    built = _envelope(task)
     sources = nearest.sources(services.registry, task["country"], built, services.outlines)
     try:
         areas = nearest.areas(plan, table)
@@ -274,7 +278,7 @@ async def _facilities(task: Mapping[str, Any], services: Services) -> Update:
 
 
 async def sufficiency(state: State, services: Services) -> Command[str]:
-    built = _envelope(state["plan"], state["admitted"])
+    built = _envelope(state)
     update: Update = {"decisions": []}
     question = {
         "now": _now(services),
@@ -290,15 +294,18 @@ async def sufficiency(state: State, services: Services) -> Command[str]:
 
 
 async def emergency(state: State, services: Services) -> Command[str]:
-    """The emergency plan's facts, as code knows them, and policy's check
-    of them (ADR 0031)."""
-    built = _envelope(state["plan"], state["admitted"])
+    """The emergency plan's facts, as code knows them, with a way round each
+    closure on a way out (ADR 0053), and policy's check of them (ADR 0031)."""
+    built = _envelope(state)
     reports = _asked_reports(state)
     found = facts.findings(reports, DOMAINS)
     window = {"start": stamp(built.start), "end": stamp(built.end)}
     gap = state["admitted"]["emergency_plan"]["check_in_max_gap_hours"]
+    table = state["admitted"]["emergency_plan"]["egress"]
+    rounds = await ways.go_round(state["plan"], state.get("routed", {}), table, found, built, services.router)
     known: dict[str, Any] = {
-        "ways_out": facts.ways_out(found, reports, services.registry),
+        "ways_out": facts.ways_out(found, reports, services.registry, built, rounds),
+        "rounds": rounds,
         "check_ins": facts.check_ins(window["start"], window["end"], gap),
         "facilities": nearest.facilities(state.get("listed", [])),
     }
@@ -318,9 +325,9 @@ async def emergency(state: State, services: Services) -> Command[str]:
 
 
 async def verdict(state: State, services: Services) -> Command[str]:
-    """Policy's verdict, and one turn-back trigger for each condition, on
-    the way out the user drew (ADR 0031)."""
-    built = _envelope(state["plan"], state["admitted"])
+    """Policy's verdict, and one turn-back trigger for each condition, with
+    the way out to take (ADR 0031)."""
+    built = _envelope(state)
     reports = _asked_reports(state)
     known = state["emergency_facts"]
     update: Update = {"decisions": []}
@@ -338,7 +345,11 @@ async def verdict(state: State, services: Services) -> Command[str]:
     }
     result = await _decide("verdict", question, services, update)
     update["verdict"] = result
-    update["triggers"] = [{"finding": c["finding"], "route": "egress-primary"} for c in result["conditions"]]
+    placed = {found["id"]: found for found in facts.findings(reports, DOMAINS)}
+    update["triggers"] = [
+        {"finding": c["finding"], "route": facts.leave_by(placed[c["finding"]], known["ways_out"], built)}
+        for c in result["conditions"]
+    ]
     return Command(goto="narrate", update=update)
 
 
@@ -511,8 +522,11 @@ async def _classify(text: str, labels: Sequence[str], services: Services, update
         return {}
 
 
-def _envelope(plan: Mapping[str, Any], admitted: Mapping[str, Any]) -> Envelope:
-    return build(plan, Margins.from_policy(admitted["margins"]))
+def _envelope(held: Mapping[str, Any]) -> Envelope:
+    """The envelope of the state, or of a specialist's task, which holds the
+    same three parts of it."""
+    second = held.get("routed", {}).get("second", {}).get("route")
+    return build(held["plan"], Margins.from_policy(held["admitted"]["margins"]), second)
 
 
 def _asked_reports(state: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -563,7 +577,7 @@ def _for_narrate(found: Mapping[str, Any], services: Services) -> dict[str, Any]
 def _assessed(state: Mapping[str, Any], services: Services, *, summary: bool, notices: Sequence[Any]) -> dict[str, Any]:
     """The assessed briefing. With summary, the model's sentences joined;
     without, the notice release returned says so."""
-    built = _envelope(state["plan"], state["admitted"])
+    built = _envelope(state)
     reports = _asked_reports(state)
     asked = state["asked"]
     result = state["verdict"]
@@ -586,7 +600,13 @@ def _assessed(state: Mapping[str, Any], services: Services, *, summary: bool, no
         ),
         "plan": state["plan"],
         "envelope": built.document(),
-        "routes": package.routes(state["plan"], state["admitted"]["margins"], state["emergency_facts"]["ways_out"]),
+        "routes": package.routes(
+            state["plan"],
+            state["admitted"]["margins"],
+            state["emergency_facts"]["ways_out"],
+            state.get("routed", {}),
+            state["emergency_facts"].get("rounds", {}),
+        ),
         "emergency_plan": package.emergency_plan(
             state["emergency"],
             state["triggers"],

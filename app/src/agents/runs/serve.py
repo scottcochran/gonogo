@@ -23,6 +23,14 @@ It reads:
                         repository, for the same reason
   GONOGO_BASEMAP        the map's basemap, cut by scripts/get-basemap.sh.
                         Optional; never inside the repository
+  GONOGO_ROUTES         the folder of roads scripts/build-routes.sh wrote. With
+                        it the router runs beside OPA, and the app offers a
+                        way between places (ADR 0024). Optional; it needs
+                        the dependency group "router", and is never inside
+                        the repository
+  GONOGO_NAMES          the place names scripts/build-names.sh wrote. With
+                        them a place can be looked up by name (ADR 0054).
+                        Optional; never inside the repository
   MODEL_PROVIDER ...    what models/claude.py reads (ADR 0011)
   SOURCES_LIVE          1 to ask the live sources, with SOURCES_CONTACT set.
                         Otherwise the sources answer from the recordings
@@ -48,8 +56,11 @@ from agents.graph.build import graph
 from agents.graph.services import About, Adapters, Documents, Services, fetcher, sources_client
 from agents.models.claude import from_environment
 from agents.models.roles import Shapes
+from agents.names.gazetteer import Gazetteer
 from agents.policy.client import CONTRACT, Policy, Unavailable
 from agents.policy.local import LocalOPA
+from agents.routes.client import Router
+from agents.routes.local import LocalRouter
 from agents.runs.access import Counts, Tokens
 from agents.runs.api import Runs, create
 from agents.runs.events import Events
@@ -102,6 +113,39 @@ def basemap(environment: Mapping[str, str]) -> Path | None:
     return path
 
 
+def roads(environment: Mapping[str, str]) -> LocalRouter | None:
+    """The router, on the roads at GONOGO_ROUTES, or None. Roads that were
+    named and cannot be served stop the start: a user who asked for them
+    should not find out from a screen that lacks them."""
+    given = environment.get("GONOGO_ROUTES")
+    if not given:
+        sys.stderr.write("GONOGO_ROUTES is not set: ways are drawn by hand (scripts/build-routes.sh)\n")
+        return None
+    folder = Path(given).expanduser().resolve()
+    if ROOT in folder.parents:
+        raise SystemExit("GONOGO_ROUTES must be outside the repository")
+    try:
+        return LocalRouter(folder)
+    except FileNotFoundError as error:
+        raise SystemExit(str(error)) from error
+
+
+def names(environment: Mapping[str, str]) -> Gazetteer | None:
+    """The place names at GONOGO_NAMES, or None. As with the roads, a file
+    that was named and cannot be read stops the start."""
+    given = environment.get("GONOGO_NAMES")
+    if not given:
+        sys.stderr.write("GONOGO_NAMES is not set: places are marked by hand (scripts/build-names.sh)\n")
+        return None
+    path = Path(given).expanduser().resolve()
+    if ROOT in path.parents:
+        raise SystemExit("GONOGO_NAMES must be outside the repository")
+    try:
+        return Gazetteer(path)
+    except (FileNotFoundError, ValueError) as error:
+        raise SystemExit(str(error)) from error
+
+
 def outlines() -> Outlines:
     shapes = ROOT / "sources" / "shapes"
     files = ("countries", "nws-forecast-zones", "nws-fire-zones", "nws-counties", "nps-parks")
@@ -128,6 +172,14 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
             days = await policy.retention()
         except Unavailable as error:
             raise SystemExit(f"policy gives no retention period: {error}") from error
+        gazetteer = names(environment)
+        if gazetteer is not None:
+            stack.enter_context(gazetteer)
+        local = roads(environment)
+        router = None
+        if local is not None:
+            stack.enter_context(local)
+            router = await stack.enter_async_context(Router(local.address, local.data_date, covers=local.covers))
         client = await stack.enter_async_context(sources_client(environment, ROOT / "app" / "tests" / "recordings"))
         saver = await stack.enter_async_context(AsyncSqliteSaver.from_conn_string(str(store)))
         documents = Documents(schemas)
@@ -139,6 +191,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
             outlines=held,
             documents=documents,
             about=About(cloud=CLOUD, version=VERSION, digest=digest, contract=CONTRACT),
+            router=router,
         )
         app = graph(saver, environment)
         queue: asyncio.Queue[Request] = asyncio.Queue()
@@ -148,7 +201,7 @@ async def serve(host: str, port: int, environment: Mapping[str, str]) -> None:
         tiles = basemap(environment)
         packs = Packs(downloads(environment))
         exporter = Exporter(app, services, packs, counts, days, tiles)
-        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs)
+        runs = Runs(app, queue, read_model, Tokens(), counts, CLOUD, packs, router, gazetteer)
         api = create(runs, ROOT / "web", tiles)
         working = asyncio.create_task(worker.serve(queue))
         exporting = asyncio.create_task(exporter.serve())

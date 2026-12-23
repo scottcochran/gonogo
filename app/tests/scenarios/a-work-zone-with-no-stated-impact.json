@@ -105,6 +105,9 @@
         }
       ]
     },
+    "ways_out": {
+      "primary": "open"
+    },
     "help": {
       "lists": {
         "us-fema-open-shelters": "unreachable",

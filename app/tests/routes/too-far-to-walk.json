@@ -1,0 +1,24 @@
+{
+ "question": {
+  "locations": [
+   {
+    "lon": -93.265,
+    "lat": 44.978
+   },
+   {
+    "lon": -90.334,
+    "lat": 47.75
+   }
+  ],
+  "costing": "pedestrian",
+  "directions_type": "none",
+  "units": "kilometers"
+ },
+ "status": 400,
+ "answer": {
+  "error_code": 154,
+  "error": "Path distance exceeds the max distance limit: 250000 meters",
+  "status_code": 400,
+  "status": "Bad Request"
+ }
+}

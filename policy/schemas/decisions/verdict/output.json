@@ -90,7 +90,7 @@
       "pattern": "\\S"
     },
     "notices": {
-      "description": "The standing notices every assessed briefing carries, in the order they are shown, word for word from the text table (ADR 0020).",
+      "description": "The notices, in the order they are shown, word for word from the text table (ADR 0020): first the one for a plan more than two weeks away, when it is (ADR 0055), then the standing ones every assessed briefing carries.",
       "type": "array",
       "minItems": 1,
       "items": {

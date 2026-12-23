@@ -33,6 +33,7 @@ from agents.pack.words import (
     FAILURE_SENTENCE,
     FAILURE_WORD,
     MODE_WORDS,
+    NO_SECOND_WAY_WORDS,
     PROFILE_WORDS,
     VERDICT_WORDS,
     blocker,
@@ -241,20 +242,33 @@ def _findings(r: _Reader) -> str:
 
 def _routes(r: _Reader) -> str:
     held = r.briefing.get("routes") or {}
+    headlines = {found["id"]: found["headline"] for found in r.briefing.get("findings", [])}
     rows = []
     for leg in LEGS:
         for route in held.get(leg, []):
             far = distance(route["distance_m"]) if "distance_m" in route else ""
             long = f"about {duration(route['duration_minutes'])}" if "duration_minutes" in route else ""
-            state = "A finding may close it" if route.get("lost") else ""
+            state = ""
+            if route.get("lost"):
+                state = "Lost: a closure lies on it with no way round"
+            elif route.get("avoids"):
+                state = f"Goes round: {'; '.join(headlines.get(each, each) for each in route['avoids'])}"
             rows.append(
                 f"<tr><td>{escape(route_name(leg, route, held.get(leg, [])))}</td>"
-                f"<td>{far}</td><td>{long}</td><td>{state}</td></tr>"
+                f"<td>{far}</td><td>{long}</td><td>{escape(state)}</td></tr>"
             )
     if not rows:
         return ""
     head = "<tr>" + "".join(f"<th scope='col'>{each}</th>" for each in ("Route", "Distance", "Time", "Note")) + "</tr>"
-    return f"<h2>Ways in and out</h2><table>{head}{''.join(rows)}</table>"
+    notes = []
+    if any("independent" in route and route["independent"] for route in held.get("egress", [])):
+        notes.append("The alternate way out uses other roads than the main one, except near each end.")
+    if "no_second_way" in held:
+        notes.append(NO_SECOND_WAY_WORDS[held["no_second_way"]])
+    if "data_date" in held:
+        notes.append(f"Routes from map data of {held['data_date']}.")
+    said = "".join(f"<p>{escape(note)}</p>" for note in notes)
+    return f"<h2>Ways in and out</h2><table>{head}{''.join(rows)}</table>{said}"
 
 
 def _sources(r: _Reader) -> str:

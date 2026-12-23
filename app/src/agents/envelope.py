@@ -13,6 +13,11 @@ The envelope has four parts:
   window        the plan's own period, with each leg's delay allowance and
                 the profile's slack before and after
 
+A second way out, when code found one, is part of the egress: the corridor
+runs along both, and the window stays open for the longer (ADR 0052). It is
+not part of the plan itself. A finding on it is in the margin, and `lies_on`
+says which of the two ways a finding is on.
+
 The numbers are policy's: admission returns them at the plan stage, by the
 plan's profile and the mode of each leg (ADR 0026). This module holds none.
 
@@ -40,7 +45,15 @@ code that asks sources about a box refuses the first already (question.py).
 Placing a finding: it is outside, and dropped, unless both its area and its
 period meet the envelope. It is on the plan when they also meet the plan
 itself: the places, the routes and the plan's own period. Otherwise it is
-in the margin. A finding with no start is taken to have begun already, and
+in the margin.
+
+A road is not a line. Two maps draw one a few metres apart, and a feed may
+draw the other carriageway. So a finding about roads, drawn as a line or as
+points, is on a way when it touches it or runs beside it within SAME_ROAD_M
+(ADR 0053). A side street that only reaches the way does not. A finding about
+anything else, such as a river gauge by a bridge, is where it is drawn.
+
+A finding with no start is taken to have begun already, and
 one with no end to last: a time a source left out never moves a finding out
 of the envelope.
 """
@@ -72,6 +85,16 @@ LONGEST_EDGE_M = 1_000.0
 
 # Segments in a quarter circle of a buffer.
 QUARTER_SEGMENTS = 16
+
+# How near two lines are to be the same road (ADR 0052, 0053).
+SAME_ROAD_M = 50.0
+
+# How far a line must run beside a way to be on it. A street that ends at the
+# way is within SAME_ROAD_M of it for about 50 metres, and one that crosses it
+# for about 100. A line shorter than twice this needs half its own length.
+ALONG_M = 150.0
+
+Projection = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
 PARTS = ("destination", "ingress", "egress")
 
@@ -132,6 +155,14 @@ class Margins:
 
 
 @dataclass(frozen=True, slots=True)
+class Way:
+    """A way in or out: its line, and the ground within SAME_ROAD_M of it."""
+
+    line: LineString
+    road: BaseGeometry
+
+
+@dataclass(frozen=True, slots=True)
 class Envelope:
     """The envelope, and the plan it was widened from."""
 
@@ -144,6 +175,12 @@ class Envelope:
     plan_start: datetime.datetime
     plan_end: datetime.datetime
     margins: Margins
+    # The ways in the plan, the second way out if there is one, and when the
+    # party is back by the longer way out.
+    way_in: Way
+    way_out: Way
+    second_way_out: Way | None
+    back_by: datetime.datetime
 
     @property
     def whole(self) -> BaseGeometry:
@@ -186,8 +223,9 @@ class Envelope:
         }
 
 
-def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
-    """Widen a plan, valid against the plan schema, by its margins.
+def build(plan: Mapping[str, Any], margins: Margins, second: Mapping[str, Any] | None = None) -> Envelope:
+    """Widen a plan, valid against the plan schema, by its margins. `second`
+    is a second way out, as a GeoJSON line.
 
     Raises NotLocated when a place has no geometry or a leg has no route,
     and EnvelopeError when the plan cannot be widened for another reason.
@@ -199,7 +237,9 @@ def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
 
     places = [shape(place["geometry"]) for place in plan["destination"]]
     routes = {leg: LineString(plan[leg]["route"]["coordinates"]) for leg in ("ingress", "egress")}
-    _check_span([*places, *routes.values()])
+    other = LineString(second["coordinates"]) if second is not None else None
+    ways_out = [routes["egress"], *([other] if other is not None else [])]
+    _check_span([*places, routes["ingress"], *ways_out])
 
     arrive = _time(plan["window"]["arrive"])
     depart = _time(plan["window"]["depart"])
@@ -212,18 +252,23 @@ def build(plan: Mapping[str, Any], margins: Margins) -> Envelope:
     # Whole seconds, as the schemas write times, rounded outward.
     plan_start = _down(arrive - going)
     plan_end = _up(depart + coming)
+    back_by = max(_up(depart + _travel(way, margins.egress.speed_kmh)) for way in ways_out)
 
     radius = margins.destination_radius_km * 1000.0
     envelope = Envelope(
         destination=unary_union([_buffer(place, radius) for place in places]),
         ingress=_buffer(routes["ingress"], margins.ingress.corridor_width_km * 1000.0),
-        egress=_buffer(routes["egress"], margins.egress.corridor_width_km * 1000.0),
+        egress=unary_union([_buffer(way, margins.egress.corridor_width_km * 1000.0) for way in ways_out]),
         start=plan_start - margins.ingress.delay_hours * hour - margins.slack_before_hours * hour,
-        end=plan_end + margins.egress.delay_hours * hour + margins.slack_after_hours * hour,
+        end=back_by + margins.egress.delay_hours * hour + margins.slack_after_hours * hour,
         plan_area=unary_union([*places, *routes.values()]),
         plan_start=plan_start,
         plan_end=plan_end,
         margins=margins,
+        way_in=road_along(routes["ingress"]),
+        way_out=road_along(routes["egress"]),
+        second_way_out=road_along(other) if other is not None else None,
+        back_by=back_by,
     )
     _check_reach(envelope.whole)
     return envelope
@@ -244,10 +289,62 @@ def place(candidate: Mapping[str, Any], envelope: Envelope) -> dict[str, Any] | 
     meets = [name for name in PARTS if shapely.intersects(area, envelope.part(name))]
     if not meets:
         return None
-    on_plan = shapely.intersects(area, envelope.plan_area) and _overlaps(
-        start, end, envelope.plan_start, envelope.plan_end
+    on_plan = _overlaps(start, end, envelope.plan_start, envelope.plan_end) and (
+        shapely.intersects(area, envelope.plan_area)
+        or (_of_roads(candidate) and any(on_road(area, way) for way in (envelope.way_in, envelope.way_out)))
     )
     return {**candidate, "relation": "on-plan" if on_plan else "in-margin", "meets": meets}
+
+
+def _of_roads(found: Mapping[str, Any]) -> bool:
+    return found.get("kind") == "closure" or found.get("domain") == "access-and-traffic"
+
+
+def road_along(line: LineString) -> Way:
+    return Way(line=line, road=_buffer(line, SAME_ROAD_M))
+
+
+def on_road(area: BaseGeometry, way: Way) -> bool:
+    """Whether an area is on a way: it touches the line, or is a point on the
+    road, or a line that runs along it (ADR 0053)."""
+    if shapely.intersects(area, way.line):
+        return True
+    for part in shapely.get_parts(area):
+        if part.geom_type == "Point" and shapely.intersects(part, way.road):
+            return True
+        if part.geom_type == "LineString":
+            beside = sum(_length_m(each) for each in _lines(shapely.intersection(part, way.road)))
+            if beside > 0 and beside >= min(ALONG_M, _length_m(part) / 2):
+                return True
+    return False
+
+
+def _lines(area: BaseGeometry) -> list[LineString]:
+    return [part for part in shapely.get_parts(area) if part.geom_type == "LineString"]
+
+
+def lies_on(found: Mapping[str, Any], way: Way, envelope: Envelope) -> bool:
+    """Whether a finding is on a way out while the party may be on it."""
+    return current(found, envelope) and on_road(_valid(shape(found["area"]["geometry"])), way)
+
+
+def current(found: Mapping[str, Any], envelope: Envelope) -> bool:
+    """Whether a finding's period meets the time the party is out."""
+    began = found.get("effective", found.get("issued"))
+    start = _time(began) if began else None
+    end = _time(found["expires"]) if "expires" in found else None
+    return _overlaps(start, end, envelope.plan_start, envelope.back_by)
+
+
+def near(found: Mapping[str, Any], way: Way, envelope: Envelope) -> bool:
+    """Whether a finding's area meets the corridor along one way out."""
+    corridor = _buffer(way.line, envelope.margins.egress.corridor_width_km * 1000.0)
+    return bool(shapely.intersects(_valid(shape(found["area"]["geometry"])), corridor))
+
+
+def projected(around: BaseGeometry) -> tuple[Projection, Projection]:
+    """The projection a shape is measured in, in metres: to it, and back."""
+    return _equidistant(_centre(around))
 
 
 def within(plan: Mapping[str, Any], metres: float) -> dict[str, Any]:
@@ -313,9 +410,6 @@ def _distance_m(a: Sequence[float], b: Sequence[float]) -> float:
     lon1, lat1, lon2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 2 * RADIUS_M * math.asin(min(1.0, math.sqrt(h)))
-
-
-Projection = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
 
 def _equidistant(centre: tuple[float, float]) -> tuple[Projection, Projection]:

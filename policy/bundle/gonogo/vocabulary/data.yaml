@@ -57,6 +57,8 @@ failure_reasons: ["policy-unavailable"]
 # Routes of a leg (ADR 0024) and the facilities an emergency plan names
 # (ADR 0031).
 route_roles: ["primary", "alternate"]
+# Why a briefing gives no second way out (ADR 0052).
+no_second_way: ["drawn-by-hand", "none-found", "not-looked-for"]
 facilities: ["hospital", "shelter", "station"]
 
 # The parts of an emergency plan that policy checks (ADR 0031), in the order

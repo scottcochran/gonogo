@@ -33,6 +33,8 @@ class State(TypedDict):
     plan: NotRequired[dict[str, Any]]
     problem: NotRequired[str]
     admitted: NotRequired[dict[str, Any]]
+    # What the router says of the plan's ways, and the second way out (ways.py).
+    routed: NotRequired[dict[str, Any]]
     place: NotRequired[dict[str, Any]]
     deadline: NotRequired[str]
     asked: NotRequired[dict[str, Any]]

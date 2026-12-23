@@ -71,6 +71,12 @@ notices:
   - key: "check-again"
     text: "Check again before you go. This briefing stops being reliable at the time shown."
 
+# far_ahead: the notice a verdict carries first when the plan starts more
+# than lead_time.check_again_hours from now (ADR 0055).
+far_ahead:
+  - key: "far-ahead"
+    text: "This plan is more than two weeks away. Forecasts and most warnings for its dates do not exist yet, and this briefing cannot speak for them. Ask for a new briefing within two weeks of leaving, and again just before you go."
+
 # release: what the release decision adds to a briefing (ADR 0028). One
 # sentence so far, for a briefing shown without its summary.
 release:

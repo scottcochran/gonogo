@@ -303,11 +303,17 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "alternate"
+            "alternate",
+            "shared_ends_km"
           ],
           "properties": {
             "alternate": {
               "type": "boolean"
+            },
+            "shared_ends_km": {
+              "description": "How far a second way out may run with the first at each end, and still stand apart from it (ADR 0052).",
+              "type": "integer",
+              "minimum": 1
             }
           }
         },

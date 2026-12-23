@@ -190,6 +190,10 @@
     "sentence": "No registered source reported a reason not to go, as of the time this briefing was made. That is not a statement that the plan is safe.",
     "notices": [
       {
+        "key": "far-ahead",
+        "text": "This plan is more than two weeks away. Forecasts and most warnings for its dates do not exist yet, and this briefing cannot speak for them. Ask for a new briefing within two weeks of leaving, and again just before you go."
+      },
+      {
         "key": "planning-aid",
         "text": "This briefing is a planning aid. It reports what registered sources said. It does not predict what will happen."
       },
