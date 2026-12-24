@@ -102,17 +102,18 @@ test_each_domain_is_asked_by_its_own_lead_time if {
 	decision.lead_times == [
 		{"domain": "advisories", "lead_time": "near"},
 		{"domain": "weather", "lead_time": "near"},
-		{"domain": "hazards", "lead_time": "far"},
+		{"domain": "hazards", "lead_time": "near"},
 		{"domain": "access-and-traffic", "lead_time": "far"},
-		{"domain": "health", "lead_time": "near"},
+		{"domain": "health", "lead_time": "far"},
 		{"domain": "security", "lead_time": "near"},
 		{"domain": "seasonal-and-historical", "lead_time": "near"},
 	]
 	[line | some line in decision.ask; line.domain == "hazards"] == [
-		{"source": "us-usgs-earthquakes", "domain": "hazards", "requirement": "expected", "max_age_hours": 1},
-		{"source": "us-nifc-wildfires", "domain": "hazards", "requirement": "expected", "max_age_hours": 6},
-		{"source": "us-nws-river-gauges", "domain": "hazards", "requirement": "optional", "max_age_hours": 3},
-		{"source": "gdacs-alerts", "domain": "hazards", "requirement": "optional", "max_age_hours": 3},
+		{"source": "us-usgs-earthquakes", "domain": "hazards", "requirement": "required", "max_age_hours": 1},
+		{"source": "us-nifc-wildfires", "domain": "hazards", "requirement": "required", "max_age_hours": 6},
+		{"source": "us-nws-river-gauges", "domain": "hazards", "requirement": "expected", "max_age_hours": 3},
+		{"source": "us-airnow", "domain": "hazards", "requirement": "expected", "max_age_hours": 3},
+		{"source": "gdacs-alerts", "domain": "hazards", "requirement": "expected", "max_age_hours": 3},
 	]
 	[line | some line in decision.ask; line.domain == "weather"] == [
 		{"source": "us-nws-alerts", "domain": "weather", "requirement": "required", "max_age_hours": 1},

@@ -7,9 +7,9 @@ import data.gonogo.lead_time
 expected_horizon_hours := {
 	"advisories": 720,
 	"weather": 168,
-	"hazards": 72,
+	"hazards": 168,
 	"access-and-traffic": 72,
-	"health": 336,
+	"health": 72,
 	"security": 336,
 	"seasonal-and-historical": 168,
 }

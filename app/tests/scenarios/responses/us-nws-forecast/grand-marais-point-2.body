@@ -1,0 +1,112 @@
+{
+  "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+      "@version": "1.1",
+      "wx": "https://api.weather.gov/ontology#",
+      "s": "https://schema.org/",
+      "geo": "http://www.opengis.net/ont/geosparql#",
+      "unit": "http://codes.wmo.int/common/unit/",
+      "@vocab": "https://api.weather.gov/ontology#",
+      "geometry": {
+        "@id": "s:GeoCoordinates",
+        "@type": "geo:wktLiteral"
+      },
+      "city": "s:addressLocality",
+      "state": "s:addressRegion",
+      "distance": {
+        "@id": "s:Distance",
+        "@type": "s:QuantitativeValue"
+      },
+      "bearing": {
+        "@type": "s:QuantitativeValue"
+      },
+      "value": {
+        "@id": "s:value"
+      },
+      "unitCode": {
+        "@id": "s:unitCode",
+        "@type": "@id"
+      },
+      "forecastOffice": {
+        "@type": "@id"
+      },
+      "forecastGridData": {
+        "@type": "@id"
+      },
+      "publicZone": {
+        "@type": "@id"
+      },
+      "county": {
+        "@type": "@id"
+      }
+    }
+  ],
+  "id": "https://api.weather.gov/points/47.7113,-90.7886",
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -90.7886,
+      47.7113
+    ]
+  },
+  "properties": {
+    "@id": "https://api.weather.gov/points/47.7113,-90.7886",
+    "@type": "wx:Point",
+    "cwa": "DLH",
+    "type": "land",
+    "forecastOffice": "https://api.weather.gov/offices/DLH",
+    "gridId": "DLH",
+    "gridX": 143,
+    "gridY": 96,
+    "forecast": "https://api.weather.gov/gridpoints/DLH/143,96/forecast",
+    "forecastHourly": "https://api.weather.gov/gridpoints/DLH/143,96/forecast/hourly",
+    "forecastGridData": "https://api.weather.gov/gridpoints/DLH/143,96",
+    "observationStations": "https://api.weather.gov/gridpoints/DLH/143,96/stations",
+    "relativeLocation": {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.6751,
+          47.6475
+        ]
+      },
+      "properties": {
+        "city": "Lutsen",
+        "state": "MN",
+        "distance": {
+          "unitCode": "wmoUnit:m",
+          "value": 8600
+        },
+        "bearing": {
+          "unitCode": "wmoUnit:degree_(angle)",
+          "value": 0
+        }
+      }
+    },
+    "forecastZone": "https://api.weather.gov/zones/forecast/MNZ037",
+    "county": "https://api.weather.gov/zones/county/MNC137",
+    "fireWeatherZone": "https://api.weather.gov/zones/fire/MNZ037",
+    "timeZone": "America/Chicago",
+    "radarStation": "KDLH",
+    "astronomicalData": {
+      "sunrise": "2026-12-16T07:47:49-06:00",
+      "sunset": "2026-12-16T16:20:49-06:00",
+      "transit": "2026-12-16T12:04:19-06:00",
+      "civilTwilightBegin": "2026-12-16T07:12:38-06:00",
+      "civilTwilightEnd": "2026-12-16T16:56:00-06:00",
+      "nauticalTwilightBegin": "2026-12-16T06:33:59-06:00",
+      "nauticalTwilightEnd": "2026-12-16T17:34:39-06:00",
+      "astronomicalTwilightBegin": "2026-12-16T05:57:00-06:00",
+      "astronomicalTwilightEnd": "2026-12-16T18:11:38-06:00"
+    },
+    "nwr": {
+      "transmitter": "KIG64",
+      "sameCode": "027137",
+      "areaBroadcast": "https://api.weather.gov/radio/KIG64/broadcast",
+      "pointBroadcast": "https://api.weather.gov/points/46.85,-92.15/radio"
+    }
+  }
+}

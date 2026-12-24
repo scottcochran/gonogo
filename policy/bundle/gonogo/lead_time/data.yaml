@@ -6,12 +6,16 @@
 # and its live sources are required. Beyond it the plan is far: forecasts are
 # not yet meaningful, and baselines and standing advisories are required
 # instead (ADR 0025).
+#
+# What is happening now is required only as far ahead as it lasts (ADR 0057).
+# A wildfire or a flood lasts for days, so hazards are near for seven, as the
+# forecast is. Air quality changes within a day, so health is near for three.
 horizon_hours:
   "advisories": 720
   "weather": 168
-  "hazards": 72
+  "hazards": 168
   "access-and-traffic": 72
-  "health": 336
+  "health": 72
   "security": 336
   "seasonal-and-historical": 168
 

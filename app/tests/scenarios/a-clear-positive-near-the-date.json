@@ -1,0 +1,103 @@
+{
+  "about": "The same trip along the shore of Lake Superior, two days off. Every source policy requires that near answers: the weather alerts, a fair forecast at each of seven points, the wildfires, the earthquakes, the air and the terrorism advisories. The emergency plan is whole and nothing blocks: the clear positive near the date. Two past fires are a condition.",
+  "now": "2026-12-17T18:00:00Z",
+  "plan": "grand-marais-this-weekend",
+  "router": "shore",
+  "keys": [
+    "AIRNOW_API_KEY"
+  ],
+  "responses": [
+    "fixtures/us-airnow/good",
+    "fixtures/us-nifc-wildfires/incidents-none",
+    "fixtures/us-nifc-wildfires/perimeters-none",
+    "recordings/us-mn-work-zones/every-work-zone",
+    "recordings/us-usgs-earthquakes/nothing",
+    "recordings/us-usgs-structures/grand-marais-1",
+    "recordings/us-usgs-structures/grand-marais-2",
+    "recordings/us-usgs-structures/grand-marais-3",
+    "recordings/us-usgs-structures/grand-marais-4",
+    "responses/us-dhs-ntas/none",
+    "responses/us-nifc-fire-history/grand-marais",
+    "responses/us-nws-alerts/none",
+    "responses/us-nws-forecast/grand-marais-forecast-1",
+    "responses/us-nws-forecast/grand-marais-forecast-2",
+    "responses/us-nws-forecast/grand-marais-forecast-3",
+    "responses/us-nws-forecast/grand-marais-forecast-4",
+    "responses/us-nws-forecast/grand-marais-forecast-5",
+    "responses/us-nws-forecast/grand-marais-forecast-6",
+    "responses/us-nws-forecast/grand-marais-forecast-7",
+    "responses/us-nws-forecast/grand-marais-point-1",
+    "responses/us-nws-forecast/grand-marais-point-2",
+    "responses/us-nws-forecast/grand-marais-point-3",
+    "responses/us-nws-forecast/grand-marais-point-4",
+    "responses/us-nws-forecast/grand-marais-point-5",
+    "responses/us-nws-forecast/grand-marais-point-6",
+    "responses/us-nws-forecast/grand-marais-point-7"
+  ],
+  "expect": {
+    "outcome": {
+      "kind": "assessed"
+    },
+    "findings": {
+      "us-nifc-fire-history-fire": "on-plan"
+    },
+    "sources": {
+      "ca-travel-advice": "unreachable",
+      "gdacs-alerts": "unreachable",
+      "uk-fcdo-travel-advice": "unreachable",
+      "us-airnow": "empty",
+      "us-avalanche-forecasts": "link-only",
+      "us-cdc-health-alerts": "link-only",
+      "us-cdc-travel-notices": "link-only",
+      "us-dhs-ntas": "empty",
+      "us-fema-disaster-declarations": "unreachable",
+      "us-fhwa-road-conditions": "link-only",
+      "us-mn-work-zones": "empty",
+      "us-ncei-climate-normals": "link-only",
+      "us-nhc-outlooks": "unreachable",
+      "us-nifc-fire-history": "answered",
+      "us-nifc-wildfires": "empty",
+      "us-noaa-storm-events": "link-only",
+      "us-nps-alerts": "not-covered",
+      "us-nws-alerts": "empty",
+      "us-nws-forecast": "empty",
+      "us-nws-river-gauges": "unreachable",
+      "us-state-travel-advisories": "link-only",
+      "us-usgs-earthquake-history": "unreachable",
+      "us-usgs-earthquakes": "empty",
+      "us-wa-work-zones": "not-covered",
+      "us-wi-work-zones": "not-covered",
+      "who-outbreak-news": "link-only"
+    },
+    "verdict": {
+      "class": "proceed",
+      "rules": [
+        "verdict.proceed"
+      ],
+      "blockers": [],
+      "shortfalls": [],
+      "conditions": [
+        {
+          "finding": "us-nifc-fire-history-fire",
+          "rule": "verdict.condition.baseline"
+        }
+      ]
+    },
+    "ways_out": {
+      "primary": "open",
+      "alternate": "open"
+    },
+    "help": {
+      "lists": {
+        "us-fema-open-shelters": "unreachable",
+        "us-usgs-structures": "answered"
+      },
+      "nearest": [
+        "hospital: North Shore Health, 900 m",
+        "station: Grand Marais Volunteer Fire Department, 856 m",
+        "station: Cook County Sheriff's Office, 1028 m",
+        "station: Gunflint Ranger Station, 2408 m"
+      ]
+    }
+  }
+}

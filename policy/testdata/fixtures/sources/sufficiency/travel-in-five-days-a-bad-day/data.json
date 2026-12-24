@@ -174,12 +174,19 @@
       },
       {
         "absent": [
-          "us-usgs-earthquakes"
+          "us-airnow"
         ],
         "domain": "hazards",
-        "failed": [],
-        "lead_time": "far",
-        "sufficient": true
+        "failed": [
+          {
+            "requirement": "required",
+            "sources": [
+              "us-usgs-earthquakes"
+            ]
+          }
+        ],
+        "lead_time": "near",
+        "sufficient": false
       },
       {
         "absent": [
@@ -195,16 +202,9 @@
       {
         "absent": [],
         "domain": "health",
-        "failed": [
-          {
-            "requirement": "required",
-            "sources": [
-              "us-airnow"
-            ]
-          }
-        ],
-        "lead_time": "near",
-        "sufficient": false
+        "failed": [],
+        "lead_time": "far",
+        "sufficient": true
       },
       {
         "absent": [],
@@ -223,6 +223,7 @@
     ],
     "relied_on": [
       "us-dhs-ntas",
+      "us-nifc-wildfires",
       "us-nws-alerts"
     ],
     "rules": [

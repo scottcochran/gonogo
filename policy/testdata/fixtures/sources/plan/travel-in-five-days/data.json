@@ -43,25 +43,31 @@
       {
         "domain": "hazards",
         "max_age_hours": 1,
-        "requirement": "expected",
+        "requirement": "required",
         "source": "us-usgs-earthquakes"
       },
       {
         "domain": "hazards",
         "max_age_hours": 6,
-        "requirement": "expected",
+        "requirement": "required",
         "source": "us-nifc-wildfires"
       },
       {
         "domain": "hazards",
         "max_age_hours": 3,
-        "requirement": "optional",
+        "requirement": "expected",
         "source": "us-nws-river-gauges"
       },
       {
         "domain": "hazards",
         "max_age_hours": 3,
-        "requirement": "optional",
+        "requirement": "expected",
+        "source": "us-airnow"
+      },
+      {
+        "domain": "hazards",
+        "max_age_hours": 3,
+        "requirement": "expected",
         "source": "gdacs-alerts"
       },
       {
@@ -91,7 +97,7 @@
       {
         "domain": "health",
         "max_age_hours": 3,
-        "requirement": "required",
+        "requirement": "optional",
         "source": "us-airnow"
       },
       {
@@ -197,7 +203,7 @@
       },
       {
         "domain": "hazards",
-        "lead_time": "far"
+        "lead_time": "near"
       },
       {
         "domain": "access-and-traffic",
@@ -205,7 +211,7 @@
       },
       {
         "domain": "health",
-        "lead_time": "near"
+        "lead_time": "far"
       },
       {
         "domain": "security",

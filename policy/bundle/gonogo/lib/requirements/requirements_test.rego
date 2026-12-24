@@ -10,9 +10,9 @@ now := "2026-07-01T00:00:00Z"
 edges := {
 	"advisories": ["2026-07-31T00:00:00Z", "2026-07-31T00:00:01Z"],
 	"weather": ["2026-07-08T00:00:00Z", "2026-07-08T00:00:01Z"],
-	"hazards": ["2026-07-04T00:00:00Z", "2026-07-04T00:00:01Z"],
+	"hazards": ["2026-07-08T00:00:00Z", "2026-07-08T00:00:01Z"],
 	"access-and-traffic": ["2026-07-04T00:00:00Z", "2026-07-04T00:00:01Z"],
-	"health": ["2026-07-15T00:00:00Z", "2026-07-15T00:00:01Z"],
+	"health": ["2026-07-04T00:00:00Z", "2026-07-04T00:00:01Z"],
 	"security": ["2026-07-15T00:00:00Z", "2026-07-15T00:00:01Z"],
 	"seasonal-and-historical": ["2026-07-08T00:00:00Z", "2026-07-08T00:00:01Z"],
 }
@@ -56,9 +56,9 @@ test_lead_times_differ_by_domain if {
 	requirements.bands(now, "2026-07-06T00:00:00Z") == {
 		"advisories": "near",
 		"weather": "near",
-		"hazards": "far",
+		"hazards": "near",
 		"access-and-traffic": "far",
-		"health": "near",
+		"health": "far",
 		"security": "near",
 		"seasonal-and-historical": "near",
 	}
@@ -66,8 +66,8 @@ test_lead_times_differ_by_domain if {
 
 # A time written with an offset is the same instant, so the same answer.
 test_an_offset_names_the_same_instant if {
-	requirements.bands("2026-06-30T18:00:00-06:00", "2026-07-04T00:00:00Z").hazards == "near"
-	requirements.bands("2026-06-30T18:00:00-06:00", "2026-07-04T00:00:01Z").hazards == "far"
+	requirements.bands("2026-06-30T18:00:00-06:00", "2026-07-04T00:00:00Z").health == "near"
+	requirements.bands("2026-06-30T18:00:00-06:00", "2026-07-04T00:00:01Z").health == "far"
 }
 
 test_a_time_that_does_not_parse_gives_no_bands[note] if {
