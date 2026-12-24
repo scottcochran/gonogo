@@ -16,6 +16,12 @@ max_age_hours: 3
 link_only: false
 # Storing means the answer to one request, kept as evidence and cached. The
 # owner asks that the web services not be used to build a database.
+#
+# Each finding's headline says the reading is preliminary, and names the
+# agency that reported it, from the reading's reportingAgency. The download
+# pack credits the attribution below. Telling the agencies that the app
+# relies on the data is a person's to do, before the app is open to the
+# public.
 licence:
   terms: https://docs.airnowapi.org/docs/DataUseGuidelines.pdf
   read: "2026-12-10"

@@ -168,6 +168,7 @@ def reading(**changes: Any) -> dict[str, Any]:
         "parameterName": "PM2.5",
         "nowcastAQI": 163,
         "aqiCategoryName": "Unhealthy",
+        "reportingAgency": "An Invented Air Agency",
         **changes,
     }
 
@@ -196,8 +197,16 @@ def test_one_monitor_near_two_points_is_one_finding_on_both_squares(registry: Re
     assert found["effective"] == "2026-12-11T17:00:00Z"
     assert found["headline"] == (
         "PM2.5 air quality index 163, Unhealthy, at Invented Street, Invented Valley, "
-        "2026-12-11 10:00 MST (preliminary)"
+        "2026-12-11 10:00 MST, reported by An Invented Air Agency (preliminary)"
     )
+
+
+# AirNow's terms ask that the agency for the area be credited first.
+@pytest.mark.parametrize("agency", [None, "", "  ", 12])
+def test_a_reading_that_names_no_agency_credits_none(agency: Any) -> None:
+    (one,) = laid_out([reading(reportingAgency=agency)])
+    assert "reported by" not in one["headline"]
+    assert one["headline"].endswith("10:00 MST (preliminary)")
 
 
 def test_good_air_is_the_source_saying_there_is_nothing(registry: Registry, outlines: Outlines) -> None:
