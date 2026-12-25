@@ -204,7 +204,7 @@ The app holds no prompt text ([0028](adr/0028-prompts-and-guardrails-as-policy.m
 
 Two decision points share one table ([0029](adr/0029-source-requirements-policy.md)). For each profile, domain and lead time it lists rows: a requirement, the sources it names, the lowest authority that counts and the oldest result that counts.
 
-**Lead time is per domain.** Each domain has a horizon in hours. A plan that starts at or inside it is `near` for that domain; beyond it, `far`. A plan five days ahead is near for weather and far for hazards and roads.
+**Lead time is per domain.** Each domain has a horizon in hours. A plan that starts at or inside it is `near` for that domain; beyond it, `far`. A plan five days ahead is near for weather and hazards, and far for roads and health. What is happening now is required only as far ahead as it lasts ([0057](adr/0057-what-is-happening-now-is-required-as-far-as-it-lasts.md)).
 
 **The source plan** returns every source of every current row, in the table's order, with how it is required and how old its result may be. It also lists the link-only sources, which are shown to the user and never asked.
 

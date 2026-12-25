@@ -20,8 +20,13 @@ response at one address, the parameters in which they differ tell them
 apart, as the pages of a feature service are. A request no response answers
 is a source that cannot be reached. The adapter tests check each request's
 parameters exactly.
+
+A scenario may hold keys, by the names the sources' entries give. Each holds
+the same made-up value, and a parameter that carries it is not matched: a
+response is written without the key.
 """
 
+import asyncio
 import contextlib
 import datetime
 import json
@@ -67,6 +72,16 @@ def responses(names: Sequence[str]) -> tuple[Recording, ...]:
     return tuple(found)
 
 
+async def no_wait(seconds: float) -> None:
+    """The scenario's clock stands still, so a wait for it to move would never
+    end: each request to one host would wait longer than the last."""
+    await asyncio.sleep(0)
+
+
+# The value of every key a scenario holds. No source is asked with it.
+HELD = "a-key-held-by-the-scenario"
+
+
 def by_address(given: Sequence[Recording]) -> httpx.MockTransport:
     """A transport that answers each request from the response at its address.
     Responses that share an address are told apart by the parameters in which
@@ -82,7 +97,7 @@ def by_address(given: Sequence[Recording]) -> httpx.MockTransport:
     def answer(request: httpx.Request) -> httpx.Response:
         group = at.get(str(request.url.copy_with(query=None)), [])
         keys = telling(group)
-        asked = dict(request.url.params.multi_items())
+        asked = {name: value for name, value in request.url.params.multi_items() if value != HELD}
         named = [one for one in group if set(one.parameters) == set(asked)]
         matched = [one for one in named if all(one.parameters.get(key) == asked.get(key) for key in keys)]
         if len(matched) != 1:
@@ -137,6 +152,8 @@ class Scenario:
     request: str = REQUEST
     earlier: dict[str, Any] | None = None
     policy_stops_before: str | None = None
+    # The names of the keys the run holds, as the sources' entries give them.
+    keys: list[str] = field(default_factory=list)
     model: dict[str, list[Any]] = field(default_factory=dict)
     # A conversation with the router (tests/routes). Without one the run has
     # no router, and no second way out.
@@ -234,11 +251,13 @@ class Setting:
 
         async def go() -> dict[str, Any]:
             async with (
-                Client(RECORDINGS_ONLY, transport=transport, clock=clock) as client,
+                Client(
+                    RECORDINGS_ONLY, keys=dict.fromkeys(scenario.keys, HELD), transport=transport, clock=clock
+                ) as client,
                 policy,
                 contextlib.AsyncExitStack() as stack,
             ):
-                asker = Adapters(fetcher(client, clock), self.outlines)
+                asker = Adapters(fetcher(client, clock, no_wait), self.outlines)
                 model = FakeModel(shapes(self.repository), scenario.recordings(self.repository))
                 built = services(
                     policy, model, asker, self.registry, self.outlines, self.repository, self.opa.digest, clock

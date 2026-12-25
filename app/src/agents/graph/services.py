@@ -23,6 +23,7 @@ never left out: policy must see that it was wanted and did not answer
 (ADR 0044).
 """
 
+import asyncio
 import datetime
 import json
 from collections.abc import Callable, Mapping
@@ -42,7 +43,7 @@ from agents.sources import facilities, history
 from agents.sources.adapters.choose import adapter_for
 from agents.sources.answer import Answer, not_reached
 from agents.sources.client import CONTACT, Client
-from agents.sources.clock import utc_now
+from agents.sources.clock import Sleep, utc_now
 from agents.sources.facilities import Listed, not_listed
 from agents.sources.fetch import Fetcher
 from agents.sources.outlines import Outlines
@@ -160,9 +161,10 @@ def sources_client(environment: Mapping[str, str], recordings: Path) -> Client:
     return Client(RECORDINGS_ONLY, transport=from_recordings(load_all(recordings)))
 
 
-def fetcher(client: Client, clock: Callable[[], datetime.datetime] = utc_now) -> Fetcher:
-    """A fetcher with its cache and evidence in memory, as on one machine."""
-    return Fetcher(client, MemoryCache(), MemoryEvidence(LOCAL_EVIDENCE), clock=clock)
+def fetcher(client: Client, clock: Callable[[], datetime.datetime] = utc_now, sleep: Sleep = asyncio.sleep) -> Fetcher:
+    """A fetcher with its cache and evidence in memory, as on one machine.
+    A test whose clock stands still gives a sleep that does not wait."""
+    return Fetcher(client, MemoryCache(), MemoryEvidence(LOCAL_EVIDENCE), clock=clock, sleep=sleep)
 
 
 def from_recordings(recordings: tuple[Recording, ...]) -> httpx.MockTransport:
