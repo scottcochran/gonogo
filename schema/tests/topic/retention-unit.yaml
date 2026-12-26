@@ -1,0 +1,7 @@
+# Retention in an unknown unit.
+name: shared.test.ping.v1
+partitions: 3
+retention: 7 days
+cleanup: delete
+key: cloud
+description: A case that must be rejected.

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "topic.schema.json",
+  "title": "Topic",
+  "description": "One Kafka topic, created with these settings in every cluster (ADR 0005). Replication factor 3 and min.insync.replicas 2 come from the cluster defaults (ADR 0004). The file is topics/<name>.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "partitions",
+    "retention",
+    "cleanup",
+    "key",
+    "description"
+  ],
+  "properties": {
+    "name": {
+      "description": "<class>.<domain>.<entity>.v<N>. local topics stay in their cloud; shared topics are copied to the other two, where MirrorMaker 2 names the copy <alias>.<name>. At most 240 characters, so a copy under the longest alias, azure, stays within Kafka's limit of 249.",
+      "type": "string",
+      "pattern": "^(local|shared)\\.[a-z0-9-]+\\.[a-z0-9-]+\\.v[0-9]+$",
+      "maxLength": 240
+    },
+    "partitions": {
+      "description": "The same in every cluster, so a remote copy has the partitions of its source.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "retention": {
+      "description": "How long a record is kept: a whole number of hours or days.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(h|d)$"
+    },
+    "cleanup": {
+      "description": "delete drops records older than the retention; compact keeps the last record for each key.",
+      "enum": [
+        "delete",
+        "compact"
+      ]
+    },
+    "key": {
+      "description": "The field records are keyed by, which decides their partition (ADR 0008). Documents the producers' contract.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "description": {
+      "description": "What the topic carries, and who reads it.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

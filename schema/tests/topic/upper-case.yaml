@@ -1,0 +1,7 @@
+# Upper case.
+name: shared.Test.ping.v1
+partitions: 3
+retention: 1d
+cleanup: delete
+key: cloud
+description: A case that must be rejected.

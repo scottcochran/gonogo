@@ -11,7 +11,9 @@
 #   1. OpenTofu formatting
 #   2. tofu validate for every bootstrap layer and stack
 #   3. Module tests (*.tftest.hcl)
-#   4. Topic specs against schema/topic.schema.json (ADR 0005)
+#   4. Topic specs (ADR 0005): each file in topics/ against
+#      schema/topic.schema.json and named after its topic, and every case in
+#      schema/tests/topic rejected
 #   5. Charts (ADR 0013): the pinned upstream charts, and each chart in
 #      platform/ and charts/ with each cloud's values, are linted, rendered by
 #      the pinned Helm and checked by kubeconform against Kubernetes' schemas
@@ -113,7 +115,26 @@ done
 
 step "Topic specs"
 if [ -f schema/topic.schema.json ] && ls topics/*.yaml >/dev/null 2>&1; then
+  uvx --quiet check-jsonschema==0.33.0 --check-metaschema schema/topic.schema.json
   uvx --quiet check-jsonschema==0.33.0 --schemafile schema/topic.schema.json topics/*.yaml
+  # A topic's file is named after it, so two files cannot name one topic.
+  for spec in topics/*.yaml; do
+    name="$(awk '$1 == "name:" { print $2; exit }' "$spec")"
+    if [ "$spec" != "topics/$name.yaml" ]; then
+      echo "$spec names the topic $name; the file must be topics/$name.yaml" >&2
+      exit 1
+    fi
+  done
+  # Each rule rejects what it should: every case here must fail.
+  cases=0
+  for case in schema/tests/topic/*.yaml; do
+    cases=$((cases + 1))
+    if uvx --quiet check-jsonschema==0.33.0 --schemafile schema/topic.schema.json "$case" >/dev/null 2>&1; then
+      echo "$case was accepted; the topic schema should reject it" >&2
+      exit 1
+    fi
+  done
+  echo "$cases invalid cases rejected"
 else
   echo "no topic schema or specs yet"
 fi

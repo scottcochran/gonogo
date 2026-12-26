@@ -1,6 +1,12 @@
 # topics
 
-One file per Kafka topic, provider-neutral, validated against [`../schema/topic.schema.json`](../schema/README.md) and rendered into a `KafkaTopic` in every cluster. Nothing here yet.
+One file per Kafka topic, provider-neutral, validated against [`../schema/topic.schema.json`](../schema/README.md) and, once the Kafka chart exists, rendered into a `KafkaTopic` in every cluster. Each file is named after its topic.
+
+| Topic | Partitions | Retention | Carries |
+| --- | --- | --- | --- |
+| [`shared.test.ping.v1`](shared.test.ping.v1.yaml) | 3 | 1 day | One record per test run, from the cloud that sent it. The test of phases 2 and 3 |
+
+The shape of a file:
 
 ```yaml
 # yaml-language-server: $schema=../schema/topic.schema.json
