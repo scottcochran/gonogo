@@ -1,6 +1,6 @@
 # 0013. Delivery: one image, one chart per concern, Helm applied by hand
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 
 ## Context
