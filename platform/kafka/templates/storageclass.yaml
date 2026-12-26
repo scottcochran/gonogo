@@ -1,0 +1,18 @@
+{{- /*
+storageclass.yaml: the disks Kafka's volumes are made on. One class, under
+one name in every cloud, on the disk ADR 0004 names for it. A volume is made
+only when its broker is placed, so it is made in the broker's zone; it can be
+grown in place.
+*/ -}}
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: {{ .Values.storage.class }}
+  labels:
+    {{- include "kafka.labels" . | nindent 4 }}
+provisioner: {{ required "storage.provisioner: set it in values-<cloud>.yaml" .Values.storage.provisioner }}
+parameters:
+  {{- toYaml .Values.storage.parameters | nindent 2 }}
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

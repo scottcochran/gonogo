@@ -1,6 +1,6 @@
 # topics
 
-One file per Kafka topic, provider-neutral, validated against [`../schema/topic.schema.json`](../schema/README.md) and, once the Kafka chart exists, rendered into a `KafkaTopic` in every cluster. Each file is named after its topic.
+One file per Kafka topic, provider-neutral, validated against [`../schema/topic.schema.json`](../schema/README.md) and rendered into a `KafkaTopic` in every cluster by the [Kafka chart](../platform/kafka/README.md). Each file is named after its topic.
 
 | Topic | Partitions | Retention | Carries |
 | --- | --- | --- | --- |

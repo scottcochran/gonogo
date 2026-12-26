@@ -1,0 +1,8 @@
+# values-aws.yaml: Kafka in the AWS cluster. EKS makes no gp3 class, so this
+# chart makes one on the EBS CSI driver that bootstrap/aws installs.
+cluster: aws
+storage:
+  provisioner: ebs.csi.aws.com
+  parameters:
+    type: gp3
+    encrypted: "true"

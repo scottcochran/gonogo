@@ -1,0 +1,8 @@
+# values-gcp.yaml: Kafka in the GCP cluster, on balanced persistent disks
+# (ADR 0004). GKE's own class for them is standard-rwo; this chart makes one
+# of its own, so the name is the same in every cloud.
+cluster: gcp
+storage:
+  provisioner: pd.csi.storage.gke.io
+  parameters:
+    type: pd-balanced

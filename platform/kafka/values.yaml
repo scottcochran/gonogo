@@ -1,0 +1,42 @@
+# values.yaml: what the Kafka platform is in every cloud. values-<cloud>.yaml
+# names the cloud and its disks; nothing else differs (ADR 0004). No secrets.
+
+# The cloud this cluster is in: aws, gcp or azure. The Kafka resource is
+# named after it, and so is each MirrorMaker 2 alias (ADR 0004, 0006).
+cluster: ""
+
+kafka:
+  # Kafka's own version, one Strimzi supports. Equal to the "kafka" pin in
+  # platform/versions.yaml; scripts/check.sh fails when it is not.
+  version: 4.4.0
+
+# Three nodes, each both controller and broker, one per zone on the kafka
+# node pool (ADR 0003, 0004).
+nodes:
+  replicas: 3
+  # The kafka pool's nodes have 2 vCPUs and 8 GiB. A broker takes most of
+  # one, and leaves room for the node's own daemons.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 4Gi
+    limits:
+      memory: 4Gi
+  heap: 2g
+
+storage:
+  # Start at 20 GiB per broker (ADR 0004). The class allows growing a volume
+  # in place; growing is done by hand.
+  size: 20Gi
+  # The StorageClass this chart makes, the same name in every cloud.
+  # values-<cloud>.yaml gives its provisioner and disk type.
+  class: gonogo-kafka
+  provisioner: ""
+  parameters: {}
+
+# Labels on every resource this chart makes, as on every cloud resource
+# (CLAUDE.md). Strimzi carries them on to the pods and volumes it makes.
+labels:
+  project: gonogo
+  managed-by: helm
+  layer: kafka

@@ -172,9 +172,35 @@ for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
       cat "$scratch/lint.log"
       exit 1
     fi
-    "$helm" template "$name" "$dir" -f "$values" >"$rendered/$name-$cloud.yaml"
+    # Helm notes each link it follows, such as platform/kafka/topics.
+    "$helm" template "$name" "$dir" -f "$values" 2>"$scratch/template.log" >"$rendered/$name-$cloud.yaml" || {
+      cat "$scratch/template.log"
+      exit 1
+    }
   done
 done
+
+# The Kafka chart runs the Kafka version that is pinned, and makes one topic
+# for each file in topics/ (ADR 0005).
+if [ -f platform/kafka/Chart.yaml ]; then
+  chart_kafka="$(awk '$1 == "kafka:" { inside = 1; next } inside && $1 == "version:" { print $2; exit }' platform/kafka/values.yaml)"
+  if [ "$chart_kafka" != "$(pin kafka)" ]; then
+    echo "platform/kafka/values.yaml runs Kafka $chart_kafka; platform/versions.yaml pins $(pin kafka)" >&2
+    exit 1
+  fi
+  specs=0
+  for spec in topics/*.yaml; do
+    [ -f "$spec" ] && specs=$((specs + 1))
+  done
+  for cloud in aws gcp azure; do
+    made="$(grep -c '^kind: KafkaTopic$' "$rendered/kafka-$cloud.yaml" || true)"
+    if [ "$made" != "$specs" ]; then
+      echo "the Kafka chart makes $made topics for $cloud; topics/ has $specs" >&2
+      exit 1
+    fi
+  done
+  echo "Kafka $chart_kafka, $specs topics in each cloud"
+fi
 
 # The operators' kinds are checked against their own CRDs, Kubernetes' kinds
 # against kubeconform's catalogue at a pinned commit, for the clusters'
