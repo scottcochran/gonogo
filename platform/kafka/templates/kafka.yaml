@@ -1,0 +1,40 @@
+{{- /*
+kafka.yaml: the Kafka cluster, named after the cloud (ADR 0004). KRaft, with
+its nodes in kafkanodepool.yaml. One listener for now, internal, with TLS and
+client certificates; the external listener for the other clouds comes with the
+mesh in phase 3 (ADR 0007). No plaintext listener. Every client is a
+KafkaUser with its own ACLs.
+*/ -}}
+{{- $cluster := include "kafka.cluster" . -}}
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: {{ $cluster }}
+  labels:
+    {{- include "kafka.labels" . | nindent 4 }}
+spec:
+  kafka:
+    version: {{ .Values.kafka.version }}
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+    authorization:
+      type: simple
+    rack:
+      topologyKey: topology.kubernetes.io/zone
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      # Topics come only from topics/ or from MirrorMaker 2 (ADR 0005).
+      auto.create.topics.enable: false
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+  entityOperator:
+    # Make the topics in topics/ and the users below.
+    topicOperator: {}
+    userOperator: {}

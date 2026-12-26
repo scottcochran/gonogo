@@ -1,0 +1,8 @@
+# values-azure.yaml: Kafka in the Azure cluster, on Premium SSD, the disk of
+# AKS's managed-csi-premium class (ADR 0004), made here under the name used in
+# every cloud.
+cluster: azure
+storage:
+  provisioner: disk.csi.azure.com
+  parameters:
+    skuName: Premium_LRS

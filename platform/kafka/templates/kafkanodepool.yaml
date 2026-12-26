@@ -1,0 +1,67 @@
+{{- /*
+kafkanodepool.yaml: three nodes, each both controller and broker (ADR 0004),
+one per zone on the kafka node pool. That pool is tainted for Kafka alone and
+labelled gonogo/pool=kafka (bootstrap/README.md). No two nodes share a
+machine, and they spread over the zones.
+*/ -}}
+{{- $cluster := include "kafka.cluster" . -}}
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: nodes
+  labels:
+    strimzi.io/cluster: {{ $cluster }}
+    {{- include "kafka.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.nodes.replicas }}
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: {{ .Values.storage.size }}
+        class: {{ .Values.storage.class }}
+        # A volume outlives the cluster resource: deleting Kafka keeps the
+        # data. Before tearing a cloud down, delete the claims
+        # (platform/kafka/README.md).
+        deleteClaim: false
+        kraftMetadata: shared
+  resources:
+    {{- toYaml .Values.nodes.resources | nindent 4 }}
+  jvmOptions:
+    -Xms: {{ .Values.nodes.heap }}
+    -Xmx: {{ .Values.nodes.heap }}
+  template:
+    pod:
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: kafka
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: gonogo/pool
+                    operator: In
+                    values:
+                      - kafka
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  strimzi.io/cluster: {{ $cluster }}
+                  strimzi.io/pool-name: nodes
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              strimzi.io/cluster: {{ $cluster }}
+              strimzi.io/pool-name: nodes

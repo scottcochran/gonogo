@@ -1,0 +1,26 @@
+{{- /*
+topics.yaml: one KafkaTopic for each file in topics/, the same in every
+cluster (ADR 0005). topics/ in this chart is a link to the repository's
+topics/, so the specs are written once. Replication and min.insync.replicas
+come from the cluster's defaults.
+*/ -}}
+{{- $cluster := include "kafka.cluster" . -}}
+{{- range $path, $_ := .Files.Glob "topics/*.yaml" }}
+{{- $topic := $.Files.Get $path | fromYaml }}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: {{ $topic.name }}
+  labels:
+    strimzi.io/cluster: {{ $cluster }}
+    {{- include "kafka.labels" $ | nindent 4 }}
+  annotations:
+    gonogo/key: {{ $topic.key | quote }}
+spec:
+  topicName: {{ $topic.name }}
+  partitions: {{ $topic.partitions }}
+  config:
+    retention.ms: {{ include "kafka.retentionMs" $topic.retention }}
+    cleanup.policy: {{ $topic.cleanup }}
+{{- end }}

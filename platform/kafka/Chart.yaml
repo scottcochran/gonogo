@@ -1,0 +1,8 @@
+# Chart.yaml: the Kafka platform in one cluster (ADR 0004, 0005, 0013).
+# Applied by hand with scripts/deploy.sh, after the Strimzi operator, one
+# cloud at a time. The values files say which cloud.
+apiVersion: v2
+name: kafka
+description: Kafka in one cluster, in KRaft mode under Strimzi, with the topics from topics/ and the users of its clients.
+type: application
+version: 0.1.0
