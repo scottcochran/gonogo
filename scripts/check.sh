@@ -129,30 +129,18 @@ export HELM_CACHE_HOME="$scratch/helm/cache" HELM_CONFIG_HOME="$scratch/helm/con
 pin() { awk -v key="$1:" '$1 == key { print $2; exit }' platform/versions.yaml; }
 strimzi_chart=".tools/charts/strimzi-kafka-operator-helm-3-chart-$(pin strimzi).tgz"
 
-# The operators' kinds are checked against the schemas in their own CRDs,
-# Kubernetes' kinds against the pinned commit of kubeconform's catalogue for
-# the clusters' version. CRDs are not rendered: Helm installs a chart's crds/
-# as they are, and they are the schemas here.
-uv run --quiet --locked --script scripts/crd-schemas.py "$strimzi_chart" "$scratch/crd-schemas"
-k8s_schemas="https://raw.githubusercontent.com/yannh/kubernetes-json-schema/$(pin kubernetes-json-schema)/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json"
-mkdir -p "$scratch/kubeconform"
-conform() {
-  "$kubeconform" -strict -summary -kubernetes-version "$(pin kubernetes)" \
-    -cache "$scratch/kubeconform" \
-    -schema-location "$k8s_schemas" \
-    -schema-location "$scratch/crd-schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
-    "$1"
-}
-
-printf '%-18s ' "strimzi $(pin strimzi)"
-"$helm" template strimzi "$strimzi_chart" --namespace kafka >"$scratch/strimzi.yaml"
-conform "$scratch/strimzi.yaml"
-
+# Render everything first: the upstream chart, then each chart of our own
+# with each cloud's values. CRDs are not rendered: Helm installs a chart's
+# crds/ as they are, and they are where the operators' schemas come from.
+rendered="$scratch/rendered"
+mkdir -p "$rendered"
+"$helm" template strimzi "$strimzi_chart" --namespace kafka >"$rendered/strimzi.yaml"
 found=0
 for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
   [ -f "$chart" ] || continue
   found=1
   dir="$(dirname "$chart")"
+  name="$(basename "$dir")"
   for cloud in aws gcp azure; do
     values="$dir/values-$cloud.yaml"
     if [ ! -f "$values" ]; then
@@ -163,10 +151,24 @@ for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
       cat "$scratch/lint.log"
       exit 1
     fi
-    printf '%-18s ' "$dir $cloud"
-    "$helm" template "$(basename "$dir")" "$dir" -f "$values" >"$scratch/chart.yaml"
-    conform "$scratch/chart.yaml"
+    "$helm" template "$name" "$dir" -f "$values" >"$rendered/$name-$cloud.yaml"
   done
+done
+
+# The operators' kinds are checked against their own CRDs, Kubernetes' kinds
+# against kubeconform's catalogue at a pinned commit, for the clusters'
+# version. Both are gathered into one folder first, so kubeconform reads no
+# network (scripts/kube-schemas.py).
+schemas="$scratch/kube-schemas"
+uv run --quiet --locked --script scripts/kube-schemas.py crds "$strimzi_chart" "$schemas"
+uv run --quiet --locked --script scripts/kube-schemas.py kubernetes "$schemas" \
+  "$(pin kubernetes)" "$(pin kubernetes-json-schema)" "$rendered"/*.yaml
+for file in "$rendered"/*.yaml; do
+  printf '%-18s ' "$(basename "$file" .yaml)"
+  "$kubeconform" -strict -summary \
+    -schema-location "$schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+    -schema-location "$schemas/{{.ResourceKind}}{{.KindSuffix}}.json" \
+    "$file"
 done
 [ "$found" -eq 1 ] || echo "no charts of our own yet"
 
