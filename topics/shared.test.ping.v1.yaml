@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema/topic.schema.json
+#
+# The test topic of phases 2 and 3. A test client in each cloud produces to it
+# and reads its own record back (phase 2); then each record must appear as
+# <alias>.shared.test.ping.v1 in the other two clouds (phase 3). Records carry
+# only the cloud and the time.
+name: shared.test.ping.v1
+partitions: 3
+retention: 1d
+cleanup: delete
+key: cloud
+description: One record per test run, from the cloud that sent it. Read by the test client in each cloud.

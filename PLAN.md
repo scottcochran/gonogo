@@ -39,8 +39,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 
 | Plan | Contains | State | GitHub |
 | --- | --- | --- | --- |
-| 1 | Confirm 0013; pin Strimzi 1.4.0 and Kafka 4.4.0; `helm lint`, `helm template` and `kubeconform` in `check.sh` | In progress | |
-| 2 | The topic spec: `schema/topic.schema.json`, `shared.test.ping.v1`, its check | Not started | |
+| 1 | Confirm 0013; pin Strimzi 1.4.0 and Kafka 4.4.0; `helm lint`, `helm template` and `kubeconform` in `check.sh` | Merged | #58 |
+| 2 | The topic spec: `schema/topic.schema.json`, `shared.test.ping.v1`, its check | In progress | |
 | 3 | The `platform/kafka` chart: `Kafka`, `KafkaNodePool`, the internal TLS listener, a `KafkaTopic` per topic file, the test client's `KafkaUser`, values per cloud | Not started | |
 | 4 | `scripts/deploy.sh <cloud> kafka` and `scripts/kafka-ping.sh <cloud>`, run first on a local cluster in Docker | Not started | |
 | 5 | Applied by hand in each cloud; the test client produces and consumes in each. Phase 2 done | Not started | |
