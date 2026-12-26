@@ -30,7 +30,7 @@ kubeconfig*
 *.p12
 *.jks
 
-# OPA and Regal at their pinned versions, fetched by scripts/get-policy-tools.sh
+# Pinned tools and charts, fetched by scripts/get-policy-tools.sh and get-chart-tools.sh
 .tools/
 
 # Python. scripts/check.sh keeps its environment and caches outside the

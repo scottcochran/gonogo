@@ -16,7 +16,7 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0010](0010-agent-state-per-cloud-checkpointer.md) | Agent state: a Postgres checkpointer per cloud, threads homed in one cloud | Proposed |
 | [0011](0011-model-access-claude-per-cloud.md) | Model access: Claude through each cloud's own endpoint | Proposed |
 | [0012](0012-identity-and-secrets.md) | Identity and secrets | Proposed |
-| [0013](0013-delivery-one-image-one-chart-manual-helm.md) | Delivery: one image, one chart per concern, Helm applied by hand | Proposed |
+| [0013](0013-delivery-one-image-one-chart-manual-helm.md) | Delivery: one image, one chart per concern, Helm applied by hand | Accepted |
 | [0014](0014-observability-baseline.md) | Observability baseline | Proposed |
 | [0015](0015-gcp-in-us-east1.md) | Run the GCP infrastructure in us-east1 | Accepted |
 | [0016](0016-the-application-plan-risk-briefings.md) | The application: plan risk briefings | Accepted |

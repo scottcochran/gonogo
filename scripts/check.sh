@@ -12,36 +12,42 @@
 #   2. tofu validate for every bootstrap layer and stack
 #   3. Module tests (*.tftest.hcl)
 #   4. Topic specs against schema/topic.schema.json (ADR 0005)
-#   5. Source specs (ADR 0021): every file in sources/ against
+#   5. Charts (ADR 0013): the pinned upstream charts, and each chart in
+#      platform/ and charts/ with each cloud's values, are linted, rendered by
+#      the pinned Helm and checked by kubeconform against Kubernetes' schemas
+#      and the operators' own, read from their CRDs, with no unknown field
+#      allowed
+#   6. Source specs (ADR 0021): every file in sources/ against
 #      schema/source.schema.json, and the policy bundle's registry is what
 #      those files give
-#   6. Policy (ADR 0027): the allowed built-ins, format, strict compile,
+#   7. Policy (ADR 0027): the allowed built-ins, format, strict compile,
 #      the negation rule, lint, tests, full coverage, the bundle build and
 #      the built data against its schema
-#   7. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
+#   8. Schemas (ADR 0017, 0019, 0020): the plan, finding, briefing and label
 #      schemas are strict, their lists of names match the policy vocabulary,
 #      their valid examples pass and every invalid case is rejected by the
 #      rule it names. The schemas of each policy decision (ADR 0026) are
 #      held to the same, and the golden cases are checked against them.
 #      Every source an example names is in the registry
-#   8. App (ADR 0009): the Python project in app/ is formatted, passes the
+#   9. App (ADR 0009): the Python project in app/ is formatted, passes the
 #      linter and the type checker in strict mode, and its tests pass
-#   9. Web (ADR 0032, 0038): the web app in web/ carries the policy bundle's
+#  10. Web (ADR 0032, 0038): the web app in web/ carries the policy bundle's
 #      emergency text unchanged and the plan and briefing types app/schemas give,
 #      with the code that checks an opened pack's briefing against them,
 #      passes the type and accessibility checks of
 #      svelte-check and its unit tests, builds, and passes the interface
 #      checks in Chromium and WebKit
-#  10. GitHub Actions workflows (actionlint)
-#  11. Diagrams: the committed SVGs match what their sources generate
-#  12. Relative links in Markdown files resolve
-#  13. Shell script syntax, and shellcheck when it is installed
+#  11. GitHub Actions workflows (actionlint)
+#  12. Diagrams: the committed SVGs match what their sources generate
+#  13. Relative links in Markdown files resolve
+#  14. Shell script syntax, and shellcheck when it is installed
 #
-# A step whose inputs do not exist yet says so and passes. Helm, kubeconform
-# and event schema checks join when charts/ and schema/ have content.
+# A step whose inputs do not exist yet says so and passes. Event schema
+# checks join when schema/ has them.
 #
-# Requires: tofu, uv (for uvx), python3 and curl. OPA and Regal are fetched at
-# their pinned versions by scripts/get-policy-tools.sh. The Python packages of
+# Requires: tofu, uv (for uvx), python3, curl and tar. OPA and Regal are
+# fetched at their pinned versions by scripts/get-policy-tools.sh, and Helm,
+# kubeconform and the upstream charts by scripts/get-chart-tools.sh. The Python packages of
 # the schema check and the registry build are pinned in the .lock file beside
 # each script, and the app's in app/uv.lock. uv fetches the app's Python when
 # it is not installed. The App step makes the download pack's PDF, which needs
@@ -58,7 +64,7 @@ cd "$ROOT"
 
 step() { printf '\n== %s ==\n' "$1"; }
 
-for tool in tofu uv uvx python3 curl; do
+for tool in tofu uv uvx python3 curl tar; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "$tool is required but not installed" >&2
     exit 1
@@ -111,6 +117,58 @@ if [ -f schema/topic.schema.json ] && ls topics/*.yaml >/dev/null 2>&1; then
 else
   echo "no topic schema or specs yet"
 fi
+
+step "Charts"
+# The pinned Helm and kubeconform, and the upstream charts at their pins
+# (platform/versions.yaml). Helm keeps its cache and settings in the scratch
+# directory, so nothing from the user's own Helm takes part.
+scripts/get-chart-tools.sh
+helm="$ROOT/.tools/bin/helm"
+kubeconform="$ROOT/.tools/bin/kubeconform"
+export HELM_CACHE_HOME="$scratch/helm/cache" HELM_CONFIG_HOME="$scratch/helm/config" HELM_DATA_HOME="$scratch/helm/data"
+pin() { awk -v key="$1:" '$1 == key { print $2; exit }' platform/versions.yaml; }
+strimzi_chart=".tools/charts/strimzi-kafka-operator-helm-3-chart-$(pin strimzi).tgz"
+
+# The operators' kinds are checked against the schemas in their own CRDs,
+# Kubernetes' kinds against the pinned commit of kubeconform's catalogue for
+# the clusters' version. CRDs are not rendered: Helm installs a chart's crds/
+# as they are, and they are the schemas here.
+uv run --quiet --locked --script scripts/crd-schemas.py "$strimzi_chart" "$scratch/crd-schemas"
+k8s_schemas="https://raw.githubusercontent.com/yannh/kubernetes-json-schema/$(pin kubernetes-json-schema)/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json"
+mkdir -p "$scratch/kubeconform"
+conform() {
+  "$kubeconform" -strict -summary -kubernetes-version "$(pin kubernetes)" \
+    -cache "$scratch/kubeconform" \
+    -schema-location "$k8s_schemas" \
+    -schema-location "$scratch/crd-schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+    "$1"
+}
+
+printf '%-18s ' "strimzi $(pin strimzi)"
+"$helm" template strimzi "$strimzi_chart" --namespace kafka >"$scratch/strimzi.yaml"
+conform "$scratch/strimzi.yaml"
+
+found=0
+for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
+  [ -f "$chart" ] || continue
+  found=1
+  dir="$(dirname "$chart")"
+  for cloud in aws gcp azure; do
+    values="$dir/values-$cloud.yaml"
+    if [ ! -f "$values" ]; then
+      echo "$dir has no values-$cloud.yaml" >&2
+      exit 1
+    fi
+    if ! "$helm" lint --strict --quiet "$dir" -f "$values" >"$scratch/lint.log" 2>&1; then
+      cat "$scratch/lint.log"
+      exit 1
+    fi
+    printf '%-18s ' "$dir $cloud"
+    "$helm" template "$(basename "$dir")" "$dir" -f "$values" >"$scratch/chart.yaml"
+    conform "$scratch/chart.yaml"
+  done
+done
+[ "$found" -eq 1 ] || echo "no charts of our own yet"
 
 step "Source specs"
 if [ -f schema/source.schema.json ] && ls sources/*.yaml >/dev/null 2>&1; then
