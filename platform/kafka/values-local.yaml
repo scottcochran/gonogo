@@ -1,0 +1,18 @@
+# values-local.yaml: laid over values-aws.yaml on the local cluster
+# (scripts/local-cluster.sh), where the chart is tried before any cloud. The
+# local cluster plays the AWS one, so the Kafka resource is named aws; only
+# its disks and its size differ. Its disks are kind's own, on the node's
+# filesystem. Docker has a few GiB in all, so each broker gets a quarter of
+# what it gets in a cloud.
+storage:
+  size: 2Gi
+  provisioner: rancher.io/local-path
+  parameters: {}
+nodes:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 1Gi
+  heap: 512m

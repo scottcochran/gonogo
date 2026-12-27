@@ -15,7 +15,8 @@
 # A shell script reads this file line by line. Keep one "key: value" a line,
 # with no quotes, and keep every key unique in the file.
 #
-# helm and kubeconform render and check the charts (ADR 0013). helm is also
+# helm and kubeconform render and check the charts (ADR 0013); kind runs a
+# local cluster to try them on. helm is also
 # the one that applies them, so a chart is checked by the Helm that installs
 # it. scripts/get-chart-tools.sh fetches both, and the charts under "charts".
 #
@@ -34,12 +35,19 @@ tools:
   pmtiles: 1.31.2
   helm: 4.3.3
   kubeconform: 0.8.0
+  kind: 0.33.0
 
 charts:
   strimzi: 1.4.0
   kafka: 4.4.0
   kubernetes: 1.36.0
   kubernetes-json-schema: d1c4696e4196b30341bd6831f1eaead0585ce936
+  # The image of Strimzi's Kafka at the pinned Strimzi and Kafka versions,
+  # by digest. The test client runs it (scripts/kafka-ping.sh).
+  kafka-image: quay.io/strimzi/kafka:1.4.0-kafka-4.4.0@sha256:701c73e93a5f3b0036b1007332eaa7a333aa164be9e623297062f9b3fda010a0
+  # The node image of the local cluster: the clusters' minor, from the kind
+  # release's own list (scripts/local-cluster.sh).
+  kind-node: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
 
 # Keys are the release file names. OPA publishes no static build for Intel
 # macOS, so that one is the dynamic build.
@@ -60,6 +68,7 @@ checksums:
   go-pmtiles_1.31.2_Linux_x86_64.tar.gz: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
   go-pmtiles_1.31.2_Linux_arm64.tar.gz: f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
   # Helm's are from the .sha256sum file beside each archive on get.helm.sh,
+  # kind's from the .sha256sum file beside each binary on its release,
   # kubeconform's from its release's CHECKSUMS file. Strimzi publishes no
   # checksum file: this is the SHA-256 of the chart archive attached to its
   # GitHub release, read when the pin was set on 2026-12-26. The chart carries
@@ -72,4 +81,8 @@ checksums:
   kubeconform-darwin-amd64.tar.gz: 71dbc87ac9f24099a62b93570e65aa06312ba6ac8aea63b7f86e9d999edf5a92
   kubeconform-linux-amd64.tar.gz: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
   kubeconform-linux-arm64.tar.gz: 1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87
+  kind-darwin-arm64: 0c8c7dbe5e23594a198b786c4bc13dacc101fa6196b0cb0b23a1ca44e61f4b4f
+  kind-darwin-amd64: 5a99f26f57246dc9319dd294803313197a0f34d33c525b3ea8b655db5916ece0
+  kind-linux-amd64: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+  kind-linux-arm64: 20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2
   strimzi-kafka-operator-helm-3-chart-1.4.0.tgz: 945a43e45448aa345fdc9046630df6a320204923df756d1bee4af7502f073c25
