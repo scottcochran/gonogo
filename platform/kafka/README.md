@@ -13,7 +13,7 @@ Helm chart for the Kafka platform in one cluster. Built in phase 2; MirrorMaker 
 
 ## Values
 
-`values.yaml` is what Kafka is in every cloud. `values-<cloud>.yaml` names the cloud and its disks, and nothing else. No secrets.
+`values.yaml` is what Kafka is in every cloud. `values-<cloud>.yaml` names the cloud and its disks, and nothing else. No secrets. `values-local.yaml` is laid over `values-aws.yaml` on the local cluster, which plays AWS: kind's own disks of 2 GiB, and brokers of 1 GiB with a 512 MiB heap, because Docker has a few GiB in all.
 
 | | AWS | GCP | Azure |
 | --- | --- | --- | --- |
@@ -32,6 +32,31 @@ Each broker asks for 500m of CPU and 4 GiB of memory, with a 2 GiB heap, on node
 ## Topics
 
 `topics/` in this chart is a link to the repository's [`topics/`](../../topics/README.md), because Helm reads only files inside a chart. Each spec becomes a `KafkaTopic` with its partitions, its retention in milliseconds and its cleanup policy. `scripts/check.sh` fails when the chart makes a different number of topics than `topics/` holds.
+
+## Trying it locally
+
+On the cluster of [`scripts/local-cluster.sh`](../../scripts/local-cluster.sh), in Docker, at no cost:
+
+```sh
+scripts/local-cluster.sh up      # about a minute; sets the context kind-gonogo
+scripts/deploy.sh local          # Strimzi, then Kafka: about four minutes
+scripts/kafka-ping.sh local      # sends one record and reads it back
+scripts/local-cluster.sh down
+```
+
+First run on 2026-12-26: Kafka 4.4.0 was ready in four minutes, each broker on its own Kafka worker in its own zone, and the ping read its record back in the group `aws-ping`. The same user was refused in any other group (`GroupAuthorizationException`).
+
+## Applying in a cloud
+
+One cloud at a time, by hand. The cluster first: in `bootstrap/<cloud>`, apply with `kafka_nodes_per_zone = 1` ([bootstrap](../../bootstrap/README.md)), then add its context with `$(tofu output -raw kubeconfig_command)`. Then:
+
+```sh
+kubectl config use-context gonogo-<cloud>
+scripts/deploy.sh <cloud>        # shows each change and asks first
+scripts/kafka-ping.sh <cloud>
+```
+
+Then tear it down as below before the next cloud, unless the mesh of phase 3 is next.
 
 ## Tearing down
 

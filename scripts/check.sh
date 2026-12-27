@@ -178,6 +178,19 @@ for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
       exit 1
     }
   done
+  # A local overlay is laid over the AWS values on the local cluster
+  # (scripts/deploy.sh local), so it is checked the same way.
+  if [ -f "$dir/values-local.yaml" ]; then
+    "$helm" lint --strict --quiet "$dir" -f "$dir/values-aws.yaml" -f "$dir/values-local.yaml" >"$scratch/lint.log" 2>&1 || {
+      cat "$scratch/lint.log"
+      exit 1
+    }
+    "$helm" template "$name" "$dir" -f "$dir/values-aws.yaml" -f "$dir/values-local.yaml" \
+      2>"$scratch/template.log" >"$rendered/$name-local.yaml" || {
+      cat "$scratch/template.log"
+      exit 1
+    }
+  fi
 done
 
 # The Kafka chart runs the Kafka version that is pinned, and makes one topic

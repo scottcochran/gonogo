@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # get-chart-tools.sh: put the pinned Helm and kubeconform in .tools/bin, and
-# the pinned upstream charts in .tools/charts.
+# the pinned upstream charts in .tools/charts. With --kind, kind too, which
+# runs the local cluster the charts are tried on first (scripts/local-cluster.sh).
 #
 # The charts are checked by the Helm that applies them, against the schemas of
 # the Kubernetes version the clusters run and of the operators' own resources
@@ -15,7 +16,7 @@
 # a pin replaces it on the next run.
 #
 # Usage:
-#   scripts/get-chart-tools.sh
+#   scripts/get-chart-tools.sh [--kind]
 #
 # Requires: curl, tar, and sha256sum or shasum. Written for bash 3.2.
 
@@ -103,6 +104,18 @@ binary() {
   fi
 }
 
+# plain <name> <file> <url>: a release that is the binary itself.
+plain() {
+  local name="$1" file="$2" url="$3" fresh
+  fresh="$(fetch "$file" "$url")"
+  if [ -n "$fresh" ] || [ ! -x "$BIN/$name" ]; then
+    mkdir -p "$BIN"
+    cp "$DOWNLOADS/$file" "$BIN/$name"
+    chmod +x "$BIN/$name"
+    echo "installed $name from $file"
+  fi
+}
+
 # chart <archive> <url>: the archive itself is what Helm installs.
 chart() {
   local archive="$1" url="$2" fresh
@@ -128,3 +141,12 @@ binary kubeconform "kubeconform-$platform.tar.gz" \
   "https://github.com/yannh/kubeconform/releases/download/v$kubeconform_version/kubeconform-$platform.tar.gz" kubeconform
 chart "strimzi-kafka-operator-helm-3-chart-$strimzi_version.tgz" \
   "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$strimzi_version/strimzi-kafka-operator-helm-3-chart-$strimzi_version.tgz"
+
+if [ "${1:-}" = "--kind" ]; then
+  kind_version="$(pin kind)"
+  plain kind "kind-$platform" \
+    "https://github.com/kubernetes-sigs/kind/releases/download/v$kind_version/kind-$platform"
+elif [ -n "${1:-}" ]; then
+  echo "usage: scripts/get-chart-tools.sh [--kind]" >&2
+  exit 1
+fi
