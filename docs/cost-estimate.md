@@ -85,7 +85,7 @@ Pay-as-you-go has no spending limit, so the budget alert ([Budgets](#budgets)) i
 | Shape | vCPUs | During an upgrade | Fits in 10 |
 |---|---|---|---|
 | Phase 1 (system 1, apps 2) | 6 | 8 | Yes |
-| Phase 2 (plus 3 Kafka nodes) | 12 | 14 | No: request 20 for "Total Regional vCPUs" and "Standard Dsv7 Family vCPUs" in eastus2 |
+| Phase 2 (plus 3 Kafka nodes) | 12 | 14 | No: request 20 for "Total Regional vCPUs" and "Standard Dsv7 Family vCPUs" in eastus2. Granted on 2026-12-27: 30 regional, 20 for the family |
 
 Not every size is offered to every subscription. eastus2 did not offer Standard_D2s_v5 to this one, so every pool uses Standard_D2s_v7, the same shape one generation newer. List what is offered with `az vm list-skus -l eastus2 --size Standard_D2s_v`.
 

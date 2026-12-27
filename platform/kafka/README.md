@@ -48,7 +48,7 @@ First run on 2026-12-26: Kafka 4.4.0 was ready in four minutes, each broker on i
 
 ## Applying in a cloud
 
-One cloud at a time, by hand. The cluster first: in `bootstrap/<cloud>`, apply with `kafka_nodes_per_zone = 1` ([bootstrap](../../bootstrap/README.md)), then add its context with `$(tofu output -raw kubeconfig_command)`. Then:
+One cloud at a time, by hand. The cluster first: in `bootstrap/<cloud>`, apply with `kafka_nodes_per_zone = 1` ([bootstrap](../../bootstrap/README.md)), then add its context with `eval "$(tofu output -raw kubeconfig_command)"`. Then:
 
 ```sh
 kubectl config use-context gonogo-<cloud>
@@ -57,6 +57,14 @@ scripts/kafka-ping.sh <cloud>
 ```
 
 Then tear it down as below before the next cloud, unless the mesh of phase 3 is next.
+
+| | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| Applied | 2026-12-27 | 2026-12-27 | 2026-12-27 |
+| Nodes | 6 Ready; Kafka in us-east-2a, 2b, 2c | 6 Ready; Kafka in us-east1-b, c, d | 6 Ready; Kafka in eastus2-1, 2, 3 |
+| Kafka ready | Kafka 4.4.0, one broker per zone on its Kafka node, 20 GiB gp3 each | Kafka 4.4.0, one broker per zone on its Kafka node, 20 GiB pd-balanced each | Kafka 4.4.0, one broker per zone on its Kafka node, 20 GiB Premium SSD each |
+| `kafka-ping.sh` | Passed: read back in `aws-ping` | Passed: read back in `gcp-ping` | Passed: read back in `azure-ping` |
+| Torn down | Yes; nothing of gonogo left but the budget | Yes; the APIs, the Workload Identity pool `gonogo-github` and the budget stay, by design | Yes; the empty resource group and the budget stay |
 
 ## Tearing down
 
