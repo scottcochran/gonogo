@@ -1,0 +1,3 @@
+# values-gcp.yaml: the store is Secret Manager (ADR 0012). deploy.sh sets
+# gcp.projectID.
+provider: gcp

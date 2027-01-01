@@ -1,0 +1,2 @@
+# values-aws.yaml: the store is Parameter Store (ADR 0012).
+provider: aws

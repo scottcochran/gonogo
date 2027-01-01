@@ -72,3 +72,8 @@ output "external_secrets_client_id" {
   description = "The client id of the identity External Secrets acts as. Its Kubernetes service account is annotated with it."
   value       = azurerm_user_assigned_identity.external_secrets.client_id
 }
+
+output "tenant_id" {
+  description = "The Entra ID tenant. External Secrets' service account names it, with the client id, for Workload Identity."
+  value       = data.azurerm_client_config.current.tenant_id
+}

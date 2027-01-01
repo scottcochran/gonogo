@@ -14,12 +14,12 @@
 #   4. Topic specs (ADR 0005): each file in topics/ against
 #      schema/topic.schema.json and named after its topic, and every case in
 #      schema/tests/topic rejected
-#   5. Charts (ADR 0013): the pinned upstream charts, and each chart in
-#      platform/ and charts/ with each cloud's values, are linted, rendered by
-#      the pinned Helm and checked by kubeconform against Kubernetes' schemas
-#      and the operators' own (Strimzi, External Secrets, the AWS Load
-#      Balancer Controller), read from their CRDs, with no unknown field
-#      allowed
+#   5. Charts (ADR 0013): the pinned upstream charts with platform/operators'
+#      values, and each chart in platform/ and charts/ with each cloud's
+#      values, are linted, rendered by the pinned Helm and checked by
+#      kubeconform against Kubernetes' schemas and the operators' own
+#      (Strimzi, External Secrets, the AWS Load Balancer Controller), read
+#      from their CRDs, with no unknown field allowed
 #   6. Source specs (ADR 0021): every file in sources/ against
 #      schema/source.schema.json, and the policy bundle's registry is what
 #      those files give
@@ -160,28 +160,37 @@ rendered="$scratch/rendered"
 mkdir -p "$rendered"
 "$helm" template strimzi "$strimzi_chart" --namespace kafka >"$rendered/strimzi.yaml"
 # External Secrets renders its CRDs from templates; the render is also where
-# their schemas are read from. The controller needs its cluster's name.
-"$helm" template external-secrets "$eso_chart" --namespace external-secrets >"$rendered/external-secrets.yaml"
+# their schemas are read from. Both operators get the values deploy.sh gives
+# them (platform/operators), with a stand-in for the VPC.
+"$helm" template external-secrets "$eso_chart" --namespace external-secrets \
+  -f platform/operators/external-secrets.yaml >"$rendered/external-secrets.yaml"
 "$helm" template aws-load-balancer-controller "$lbc_chart" --namespace kube-system \
-  --set clusterName=gonogo >"$rendered/aws-load-balancer-controller.yaml"
+  -f platform/operators/aws-load-balancer-controller.yaml --set vpcId=vpc-0123456789abcdef0 \
+  >"$rendered/aws-load-balancer-controller.yaml"
 found=0
 for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
   [ -f "$chart" ] || continue
   found=1
   dir="$(dirname "$chart")"
   name="$(basename "$dir")"
+  # What deploy.sh sets from bootstrap's outputs has stand-ins in
+  # values-check.yaml, where a chart needs any.
+  check_values=()
+  if [ -f "$dir/values-check.yaml" ]; then
+    check_values=(-f "$dir/values-check.yaml")
+  fi
   for cloud in aws gcp azure; do
     values="$dir/values-$cloud.yaml"
     if [ ! -f "$values" ]; then
       echo "$dir has no values-$cloud.yaml" >&2
       exit 1
     fi
-    if ! "$helm" lint --strict --quiet "$dir" -f "$values" >"$scratch/lint.log" 2>&1; then
+    if ! "$helm" lint --strict --quiet "$dir" -f "$values" ${check_values[@]+"${check_values[@]}"} >"$scratch/lint.log" 2>&1; then
       cat "$scratch/lint.log"
       exit 1
     fi
     # Helm notes each link it follows, such as platform/kafka/topics.
-    "$helm" template "$name" "$dir" -f "$values" 2>"$scratch/template.log" >"$rendered/$name-$cloud.yaml" || {
+    "$helm" template "$name" "$dir" -f "$values" ${check_values[@]+"${check_values[@]}"} 2>"$scratch/template.log" >"$rendered/$name-$cloud.yaml" || {
       cat "$scratch/template.log"
       exit 1
     }
