@@ -141,6 +141,12 @@ binary kubeconform "kubeconform-$platform.tar.gz" \
   "https://github.com/yannh/kubeconform/releases/download/v$kubeconform_version/kubeconform-$platform.tar.gz" kubeconform
 chart "strimzi-kafka-operator-helm-3-chart-$strimzi_version.tgz" \
   "https://github.com/strimzi/strimzi-kafka-operator/releases/download/$strimzi_version/strimzi-kafka-operator-helm-3-chart-$strimzi_version.tgz"
+eso_version="$(pin external-secrets)"
+chart "external-secrets-$eso_version.tgz" \
+  "https://github.com/external-secrets/external-secrets/releases/download/helm-chart-$eso_version/external-secrets-$eso_version.tgz"
+lbc_version="$(pin aws-load-balancer-controller)"
+chart "aws-load-balancer-controller-$lbc_version.tgz" \
+  "https://aws.github.io/eks-charts/aws-load-balancer-controller-$lbc_version.tgz"
 
 if [ "${1:-}" = "--kind" ]; then
   kind_version="$(pin kind)"

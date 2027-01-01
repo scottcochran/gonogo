@@ -10,17 +10,20 @@ check.sh checks every chart against Kubernetes' schemas and the operators'
 own (ADR 0013). This script puts both kinds of schema in one local folder, so
 kubeconform reads only files and never the network.
 
-  crds <chart.tgz> <out-dir>
-      Read the CRDs in an upstream chart's archive. Each version of each CRD
-      becomes <out>/<group>/<kind>_<version>.json, the kind in lower case.
-      They come from the pinned archive itself, so a resource is checked
-      against the release that will serve it, and from no third-party
-      catalogue.
+  crds <out-dir> <chart.tgz | rendered.yaml>...
+      Read the CRDs in an upstream chart: those in its archive's crds/, or
+      those a chart renders from its templates, as External Secrets does.
+      Each version of each CRD becomes <out>/<group>/<kind>_<version>.json,
+      the kind in lower case. They come from the pinned chart itself, so a
+      resource is checked against the release that will serve it, and from
+      no third-party catalogue.
 
   kubernetes <out-dir> <kubernetes version> <catalogue commit> <rendered.yaml>...
       Fetch the schema of each Kubernetes kind the rendered files use, from
       kubeconform's catalogue at the pinned commit, as
-      <out>/<kind><suffix>.json. kubeconform's own fetching asks for every
+      <out>/<kind><suffix>.json. A kind whose group has a CRD schema in
+      <out> is an operator's, and is skipped; so is a CustomResourceDefinition
+      itself, which the catalogue has no schema for. kubeconform's own fetching asks for every
       file at once, and raw.githubusercontent.com refuses a CI runner that
       does, so here they are asked one at a time, with retries that wait
       longer each time. A file already in .tools/downloads at that commit is
@@ -32,12 +35,12 @@ says it keeps unknown fields. A misspelt field is then an error, not a field
 the operator quietly drops. An int-or-string field takes either. The
 catalogue's files are its strict ones already.
 
-kubeconform then reads them with
+kubeconform then reads them with -skip CustomResourceDefinition and
   -schema-location '<out>/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
   -schema-location '<out>/{{.ResourceKind}}{{.KindSuffix}}.json'
 
 Usage:
-  uv run --locked --script scripts/kube-schemas.py crds <chart.tgz> <out-dir>
+  uv run --locked --script scripts/kube-schemas.py crds <out-dir> <chart.tgz | rendered.yaml>...
   uv run --locked --script scripts/kube-schemas.py kubernetes <out-dir> <version> <commit> <rendered.yaml>...
 """
 
@@ -57,8 +60,6 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOGUE = "https://raw.githubusercontent.com/yannh/kubernetes-json-schema"
-# Groups whose kinds are an operator's, checked against its CRDs instead.
-OPERATOR_GROUPS = ("strimzi.io",)
 TRIES = 6
 
 
@@ -79,14 +80,23 @@ def strict(node: Any) -> Any:
     return node
 
 
-def crds(chart: pathlib.Path, out: pathlib.Path) -> int:
-    written = 0
-    with tarfile.open(chart) as archive:
+def texts(source: pathlib.Path) -> list[str]:
+    """The YAML a source holds: a chart archive's crds/, or a rendered file."""
+    if source.suffix != ".tgz":
+        return [source.read_text(encoding="utf-8")]
+    found = []
+    with tarfile.open(source) as archive:
         for member in archive.getmembers():
             parts = pathlib.PurePosixPath(member.name).parts
-            if len(parts) != 3 or parts[1] != "crds" or not member.isfile():
-                continue
-            text = archive.extractfile(member).read().decode("utf-8")  # type: ignore[union-attr]
+            if len(parts) == 3 and parts[1] == "crds" and member.isfile():
+                found.append(archive.extractfile(member).read().decode("utf-8"))  # type: ignore[union-attr]
+    return found
+
+
+def crds(out: pathlib.Path, sources: list[pathlib.Path]) -> int:
+    for source in sources:
+        written = 0
+        for text in texts(source):
             for document in yaml.safe_load_all(text):
                 if not document or document.get("kind") != "CustomResourceDefinition":
                     continue
@@ -102,10 +112,10 @@ def crds(chart: pathlib.Path, out: pathlib.Path) -> int:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(json.dumps(strict(schema), indent=1, sort_keys=True) + "\n", encoding="utf-8")
                     written += 1
-    if written == 0:
-        print(f"{chart} holds no CRD", file=sys.stderr)
-        return 1
-    print(f"{written} schemas from {chart.name}")
+        if written == 0:
+            print(f"{source} holds no CRD", file=sys.stderr)
+            return 1
+        print(f"{written} schemas from {source.name}")
     return 0
 
 
@@ -135,11 +145,18 @@ def ask(url: str) -> bytes:
 def kubernetes(out: pathlib.Path, version: str, commit: str, rendered: list[pathlib.Path]) -> int:
     names: set[str] = set()
     for path in rendered:
-        for document in yaml.safe_load_all(path.read_text(encoding="utf-8")):
+        documents = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        # A List is opened and its items checked, as kubeconform does.
+        while documents:
+            document = documents.pop()
             if not document:
                 continue
+            if document.get("kind") == "List":
+                documents.extend(document.get("items") or [])
+                continue
             api_version, kind = document.get("apiVersion", ""), document.get("kind", "")
-            if any(api_version.split("/")[0].endswith(group) for group in OPERATOR_GROUPS):
+            group = api_version.rpartition("/")[0]
+            if kind == "CustomResourceDefinition" or (group and (out / group).is_dir()):
                 continue
             names.add(schema_name(api_version, kind))
     folder = f"v{version}-standalone-strict"
@@ -164,8 +181,8 @@ def kubernetes(out: pathlib.Path, version: str, commit: str, rendered: list[path
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) == 3 and args[0] == "crds":
-        sys.exit(crds(pathlib.Path(args[1]), pathlib.Path(args[2])))
+    if len(args) >= 3 and args[0] == "crds":
+        sys.exit(crds(pathlib.Path(args[1]), [pathlib.Path(a) for a in args[2:]]))
     if len(args) >= 5 and args[0] == "kubernetes":
         sys.exit(kubernetes(pathlib.Path(args[1]), args[2], args[3], [pathlib.Path(a) for a in args[4:]]))
     sys.exit(__doc__)

@@ -31,6 +31,7 @@ Governed by [0002](../docs/adr/0002-follow-the-multi-cloud-structure.md), [0003]
 | `kafka` pool | m7i-flex.large, one group per zone | n2-standard-2, one pool over 3 zones | D2s_v7, one pool per zone |
 | Pod identity | EKS Pod Identity | Workload Identity Federation for GKE | AKS Workload Identity |
 | CI identity | IAM role, ReadOnlyAccess without secret reads | Service account, Viewer | Managed identity, Reader |
+| Operator identities ([0059](../docs/adr/0059-operator-identities-live-in-bootstrap.md)) | IAM roles through Pod Identity: External Secrets reads `/gonogo/*` in Parameter Store; the Load Balancer Controller's published policy | Service account for External Secrets, reads `gonogo-*` in Secret Manager | Managed identity for External Secrets, Key Vault Secrets User |
 
 The node types follow what each account could actually launch on 2026-12-09:
 

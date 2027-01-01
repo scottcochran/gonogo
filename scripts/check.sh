@@ -17,7 +17,8 @@
 #   5. Charts (ADR 0013): the pinned upstream charts, and each chart in
 #      platform/ and charts/ with each cloud's values, are linted, rendered by
 #      the pinned Helm and checked by kubeconform against Kubernetes' schemas
-#      and the operators' own, read from their CRDs, with no unknown field
+#      and the operators' own (Strimzi, External Secrets, the AWS Load
+#      Balancer Controller), read from their CRDs, with no unknown field
 #      allowed
 #   6. Source specs (ADR 0021): every file in sources/ against
 #      schema/source.schema.json, and the policy bundle's registry is what
@@ -149,6 +150,8 @@ kubeconform="$ROOT/.tools/bin/kubeconform"
 export HELM_CACHE_HOME="$scratch/helm/cache" HELM_CONFIG_HOME="$scratch/helm/config" HELM_DATA_HOME="$scratch/helm/data"
 pin() { awk -v key="$1:" '$1 == key { print $2; exit }' platform/versions.yaml; }
 strimzi_chart=".tools/charts/strimzi-kafka-operator-helm-3-chart-$(pin strimzi).tgz"
+eso_chart=".tools/charts/external-secrets-$(pin external-secrets).tgz"
+lbc_chart=".tools/charts/aws-load-balancer-controller-$(pin aws-load-balancer-controller).tgz"
 
 # Render everything first: the upstream chart, then each chart of our own
 # with each cloud's values. CRDs are not rendered: Helm installs a chart's
@@ -156,6 +159,11 @@ strimzi_chart=".tools/charts/strimzi-kafka-operator-helm-3-chart-$(pin strimzi).
 rendered="$scratch/rendered"
 mkdir -p "$rendered"
 "$helm" template strimzi "$strimzi_chart" --namespace kafka >"$rendered/strimzi.yaml"
+# External Secrets renders its CRDs from templates; the render is also where
+# their schemas are read from. The controller needs its cluster's name.
+"$helm" template external-secrets "$eso_chart" --namespace external-secrets >"$rendered/external-secrets.yaml"
+"$helm" template aws-load-balancer-controller "$lbc_chart" --namespace kube-system \
+  --set clusterName=gonogo >"$rendered/aws-load-balancer-controller.yaml"
 found=0
 for chart in platform/*/Chart.yaml charts/*/Chart.yaml; do
   [ -f "$chart" ] || continue
@@ -220,12 +228,13 @@ fi
 # version. Both are gathered into one folder first, so kubeconform reads no
 # network (scripts/kube-schemas.py).
 schemas="$scratch/kube-schemas"
-uv run --quiet --locked --script scripts/kube-schemas.py crds "$strimzi_chart" "$schemas"
+uv run --quiet --locked --script scripts/kube-schemas.py crds "$schemas" \
+  "$strimzi_chart" "$lbc_chart" "$rendered/external-secrets.yaml"
 uv run --quiet --locked --script scripts/kube-schemas.py kubernetes "$schemas" \
   "$(pin kubernetes)" "$(pin kubernetes-json-schema)" "$rendered"/*.yaml
 for file in "$rendered"/*.yaml; do
   printf '%-18s ' "$(basename "$file" .yaml)"
-  "$kubeconform" -strict -summary \
+  "$kubeconform" -strict -summary -skip CustomResourceDefinition \
     -schema-location "$schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
     -schema-location "$schemas/{{.ResourceKind}}{{.KindSuffix}}.json" \
     "$file"

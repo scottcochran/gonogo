@@ -44,12 +44,11 @@ resource "azurerm_federated_identity_credential" "ci_plan" {
     main         = "${local.github_subject}:ref:refs/heads/main"
   }
 
-  name                = "github-${each.key}"
-  resource_group_name = local.rg
-  parent_id           = azurerm_user_assigned_identity.ci_plan.id
-  issuer              = "https://token.actions.githubusercontent.com"
-  audience            = ["api://AzureADTokenExchange"]
-  subject             = each.value
+  name      = "github-${each.key}"
+  parent_id = azurerm_user_assigned_identity.ci_plan.id
+  issuer    = "https://token.actions.githubusercontent.com"
+  audience  = ["api://AzureADTokenExchange"]
+  subject   = each.value
 }
 
 resource "azurerm_role_assignment" "ci_plan_reader" {
