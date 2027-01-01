@@ -42,7 +42,7 @@ All three run the same Kubernetes minor version (`kubernetes_version`). To upgra
 
 ## Apply
 
-One cloud at a time. Each root's first apply runs on local state, because the bucket it would use does not exist yet. An override file (ignored by git) swaps the backend for that one apply; then the state moves into the bucket.
+One cloud at a time, each command in `bootstrap/<cloud>`. Each root's first apply runs on local state, because the bucket it would use does not exist yet. An override file (ignored by git) swaps the backend for that one apply; then the state moves into the bucket.
 
 ```sh
 cd bootstrap/<cloud>
@@ -50,20 +50,26 @@ printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
 tofu init
 tofu plan -out tfplan
 tofu apply tfplan
+cp backend.hcl.example backend.hcl
 rm backend_override.tf
-cp backend.hcl.example backend.hcl   # fill in from the state output
 tofu init -backend-config=backend.hcl -migrate-state
-tofu plan                            # expect no changes
-$(tofu output -raw kubeconfig_command)
+tofu plan
+eval "$(tofu output -raw kubeconfig_command)"
 kubectl get nodes
 ```
 
 | | AWS | GCP | Azure |
 |---|---|---|---|
-| Before | `aws login --profile multi-cloud` | `gcloud auth application-default login` | `az login`; `az group create -n gonogo-sandbox -l eastus2` |
-| kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin` | `brew install Azure/kubelogin/kubelogin` |
+| Before | `aws login --profile multi-cloud` | `gcloud auth login` and `gcloud auth application-default login`; `export GOOGLE_PROJECT=<project id>`, which `.env` sets | `az login`; `az group create --name gonogo-sandbox --location eastus2 --tags project=gonogo managed-by=hand layer=bootstrap`; `export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"` |
+| kubectl needs | AWS CLI | `gcloud components install gke-gcloud-auth-plugin`, with the SDK's `bin` on `PATH`: `source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"` | `brew install Azure/kubelogin/kubelogin` |
 
 On an Azure Free Trial (4 vCPUs per region), plan and apply with `-var apps_node_count=1 -var node_upgrade_max_unavailable=1`. Upgrades of the system pool need a fifth vCPU and fail on the trial.
+
+`eval` is needed because the GCP and Azure commands are two commands joined by `&&`, which `$(...)` alone passes to the first as arguments. Commands pasted into zsh do not treat `#` as a comment unless `setopt interactivecomments` is on, so keep comments out of pasted lines.
+
+Fill in `backend.hcl` from `tofu output state_bucket` before removing the override file. Once it is gone, `tofu output` looks for the state in the bucket, where it is not yet, and prints nothing. The last plan should show no changes.
+
+In phase 2 and later, plan and apply with `-var kafka_nodes_per_zone=1`, every time: a plan without it removes the Kafka nodes.
 
 The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. To tear a cloud down, remove that line first.
 
@@ -74,6 +80,27 @@ The egress IPs have `prevent_destroy`: the other clouds' allowlists name them. T
 | Before `tofu destroy` | Set `prevent_destroy = false` on the state bucket and the Elastic IP | Set `prevent_destroy = false` on the state bucket and the egress address. Keep the Workload Identity pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`, because a deleted pool's ID stays reserved for 30 days | Set `prevent_destroy = false` on the state account and the public IP. Use `tofu destroy`, not only `az group delete`: the custom role `gonogo-ci-plan-refresh` lives at subscription level and survives the group |
 | After | Nothing left but the budget | APIs stay enabled (`disable_on_destroy = false`); the pool and the budget stay | `az group delete -n gonogo-sandbox` removes the empty group. Key Vault stays soft-deleted for 7 days; the next apply recovers it. The budget stays |
 | Rebuild | Apply as above | Import the kept pool first: `tofu import google_iam_workload_identity_pool.github projects/<project>/locations/global/workloadIdentityPools/gonogo-github` and `tofu import google_iam_workload_identity_pool_provider.github projects/<project>/locations/global/workloadIdentityPools/gonogo-github/providers/github` | Apply as above |
+
+The state lives in the bucket that `tofu destroy` deletes, and the bucket is versioned, so it cannot be deleted while it holds any version. Move the state back first, check it arrived, then empty the bucket:
+
+```sh
+cd bootstrap/<cloud>
+printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
+tofu init -migrate-state
+tofu output state_bucket
+```
+
+`init` copies the state from the bucket to local. `output` must print the bucket's name; stop if it does not, because the next step deletes every copy in the bucket.
+
+Then empty the bucket, every version, and destroy:
+
+| | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| Empty | `B="$(tofu output -raw state_bucket)"`, then `aws s3api delete-objects --bucket "$B" --delete "$(aws s3api list-object-versions --bucket "$B" --query '{Objects: [Versions, DeleteMarkers][][].{Key: Key, VersionId: VersionId}}' --output json)"` | First keep the pool: `tofu state rm google_iam_workload_identity_pool_provider.github google_iam_workload_identity_pool.github`. Then `gcloud storage rm --all-versions "gs://<bucket>/**"` | Nothing: deleting the storage account deletes every version in it |
+| Destroy | `tofu destroy -var kafka_nodes_per_zone=1`: 50 resources | The same: 28 resources | The same: 30 resources |
+| Then | `git checkout main.tf network.tf` | `git checkout main.tf network.tf` | `git checkout main.tf network.tf`; the resource group stays for the next build, or `az group delete --name gonogo-sandbox --yes` |
+
+The override file and the empty local state stay, ready for the next build. Before any of this, delete Kafka's disks ([platform/kafka](../platform/kafka/README.md#tearing-down)): the cluster made them, not OpenTofu, so `tofu destroy` would leave them, billed.
 
 Turn `prevent_destroy` back on before committing.
 
@@ -86,7 +113,7 @@ The project was named `langchain-cloud` when phase 1 was applied and torn down (
 | | AWS | GCP | Azure |
 |---|---|---|---|
 | Left | Budget `langchain-cloud-monthly` | Budget `langchain-cloud-monthly`; Workload Identity pool `langchain-cloud-github` | Budget `langchain-cloud-monthly`; resource group `langchain-cloud-sandbox`, if it was not deleted |
-| Then | `scripts/set-budget.sh aws <usd>` | `scripts/set-budget.sh gcp <usd>`. The pool `gonogo-github` is new, so the Rebuild row's import does not apply the first time | `scripts/set-budget.sh azure <usd>`; `az group create -n gonogo-sandbox -l eastus2` |
+| Then | `scripts/set-budget.sh aws <usd>` | `scripts/set-budget.sh gcp <usd>`. The pool `gonogo-github` was made on 2026-12-27 and kept through that teardown, so every rebuild from then on imports it first, as the Rebuild row says | `scripts/set-budget.sh azure <usd>`; `az group create -n gonogo-sandbox -l eastus2` |
 
 ## When nodes do not start
 

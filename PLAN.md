@@ -20,7 +20,7 @@ Updated 2026-12-26. Phases are described under [Phases](#phases). A phase is **b
 | --- | --- | --- | --- |
 | 0 | Design and skeleton | Done | None: committed before pull requests were used |
 | 1 | Networks and clusters | Done: applied and verified, then torn down | #1, #2 |
-| 2 | Kafka in each cloud | In progress, from 2026-12-26: built offline first, then applied by hand one cloud at a time | |
+| 2 | Kafka in each cloud | Done, 2026-12-27: applied and tested in each cloud, then torn down | #58 to #61, and this one |
 | 3 | The mesh | Not started | |
 | 4 | The app in the clouds | Not started | |
 | 5 | State and models | Not started | |
@@ -42,8 +42,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | 1 | Confirm 0013; pin Strimzi 1.4.0 and Kafka 4.4.0; `helm lint`, `helm template` and `kubeconform` in `check.sh` | Merged | #58 |
 | 2 | The topic spec: `schema/topic.schema.json`, `shared.test.ping.v1`, its check | Merged | #59 |
 | 3 | The `platform/kafka` chart: `Kafka`, `KafkaNodePool`, the internal TLS listener, a `KafkaTopic` per topic file, the test client's `KafkaUser`, values per cloud | Merged | #60 |
-| 4 | `scripts/deploy.sh <cloud> kafka` and `scripts/kafka-ping.sh <cloud>`, run first on a local cluster in Docker | In progress | |
-| 5 | Applied by hand in each cloud; the test client produces and consumes in each. Phase 2 done | Not started | |
+| 4 | `scripts/deploy.sh <cloud> kafka` and `scripts/kafka-ping.sh <cloud>`, run first on a local cluster in Docker | Merged | #61 |
+| 5 | Applied by hand in each cloud; the test client produces and consumes in each. Phase 2 done | Passed in AWS, GCP and Azure on 2026-12-27, each torn down after | |
 
 **Phase 11 pull requests.**
 
@@ -109,6 +109,7 @@ Status snapshot, 2026-12-11:
 
 - Phase 0 is done: the ADRs and the repository skeleton.
 - Phase 1 is done: the three `bootstrap/<cloud>` layers were applied and verified, then torn down.
+- Phase 2 is done, on 2026-12-27. One cloud at a time, `bootstrap/<cloud>` was applied with a Kafka node per zone, Strimzi 1.4.0 and the Kafka chart were deployed, and `scripts/kafka-ping.sh` read its record back over TLS, in AWS, GCP and Azure. Each was torn down after; nothing is deployed ([platform/kafka](platform/kafka/README.md#applying-in-a-cloud)). Azure's vCPU quota in eastus2 was raised for it, to 30 regional and 20 for the Dsv7 family.
 - Nothing is deployed. Checked on 2026-12-10: no cluster, instance, NAT gateway or reserved address in any of the three clouds. The budgets remain, and in GCP the Workload Identity pool ([bootstrap](bootstrap/README.md)). The budgets were replaced on 2026-12-13 by `gonogo-monthly` in each cloud, at 25 dollars a month, made by `scripts/set-budget.sh`; the GCP pool still carries the project's old name, `langchain-cloud` ([0042](docs/adr/0042-the-project-is-named-gonogo.md)).
 - ADRs 0001 to 0009, 0013, 0015, 0041 and 0042 are Accepted; 0010 to 0012 and 0014 are Proposed and are to be confirmed before their phase. 0008 and 0009 were accepted on 2026-12-11, for phase 9, and 0013 on 2026-12-26, for phase 2.
 - ADRs 0016 to 0040, added 2026-12-10, define the advisory application. 0017, 0019, 0020 and 0026 to 0031 were accepted the same day, for phase 7, and 0021, 0022, 0023 and 0025 for phase 8, after each candidate source had been asked once. 0016, 0018, 0039 and 0040 were accepted on 2026-12-11 for phase 9, after the gaps the graph needs were settled in them. 0032, 0034, 0036, 0037 and 0038 were accepted on 2026-12-13 for phase 11, the same way; 0033 stays Proposed until the cloud test, and its client part is built. The rest are Proposed, and are to be confirmed before their phase. 0043, added and accepted 2026-12-11, keeps the weather zones' outlines in the repository and narrows 0021. 0044, added and accepted the same day, builds the graph and the web app on one machine next, pauses the rest of phase 8, and moves speech to a last phase, 13. 0045, added and accepted the same day, lets a local run ask the live sources by a switch, and narrows 0044. 0046, added and accepted 2026-12-15, sets the retention period 0039 left open at seven days.
@@ -205,7 +206,7 @@ Status snapshot, 2026-12-11:
 
 0. **Design and skeleton.** Done. ADRs 0001 to 0014, the repository layout, and the conventions in CLAUDE.md.
 1. **Networks and clusters.** Done. Applied and verified in all three clouds, then torn down. Found on the way: GKE could not start nodes in `us-east5`, so GCP moved to `us-east1` ([0015](docs/adr/0015-gcp-in-us-east1.md)); node types were fitted to what each account can launch; Kubernetes is pinned to 1.36 in all three. `bootstrap/<cloud>` for all three: state, registry, network with a fixed egress IP, cluster with `system`, `kafka` and `apps` node pools, CI identity. Done when `kubectl get nodes` works in all three contexts and each egress IP is an output. Confirm the cost estimate first.
-2. **Kafka in each cloud.** Strimzi and a KRaft `Kafka` in each cluster, internal TLS listener, topic spec and schema, `KafkaTopic` rendering. Done when a test client in each cloud produces to and consumes from `shared.test.ping.v1`.
+2. **Kafka in each cloud.** Done, on 2026-12-27: applied in each cloud one at a time, tested, then torn down. Strimzi and a KRaft `Kafka` in each cluster, internal TLS listener, topic spec and schema, `KafkaTopic` rendering. Done when a test client in each cloud produces to and consumes from `shared.test.ping.v1`.
 3. **The mesh.** External listeners with allowlists, `KafkaUser mm2-<target>` on each source, `sync-mm2-certs.sh`, `KafkaMirrorMaker2` in each cloud. Done when a record produced to `shared.test.ping.v1` in each cloud appears as `<alias>.shared.test.ping.v1` in the other two, no doubly prefixed topic exists, and the rotation runbook has been run once.
 4. **The app.** `app/` with the supervisor graph, api and worker; image push to three registries; `charts/agents`. Confirm 0008 and 0009 first, and 0016, 0018 and 0039, which change what events may carry. Done when a run started in each cloud is visible in the read model of all three.
 5. **State and models.** CloudNativePG with backups; model access per cloud through workload identity. Confirm 0010 and 0011 first, including the Bedrock Region question. Done when an interrupted run survives a worker restart, and each cloud calls Claude without an API key.
