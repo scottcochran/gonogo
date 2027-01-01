@@ -51,3 +51,8 @@ output "ci_workload_identity_provider" {
   description = "Workload Identity Federation provider that GitHub Actions authenticates through."
   value       = google_iam_workload_identity_pool_provider.github.name
 }
+
+output "external_secrets_service_account" {
+  description = "The Google service account External Secrets acts as. Its Kubernetes service account is annotated with it."
+  value       = google_service_account.external_secrets.email
+}

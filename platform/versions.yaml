@@ -26,8 +26,10 @@
 # version the rendered resources are checked against, the clusters' minor
 # (bootstrap/README.md). kubernetes-json-schema is the commit of the
 # repository kubeconform reads Kubernetes' own schemas from, so the check
-# cannot change under a run. CloudNativePG, External Secrets and the AWS Load
-# Balancer Controller join here in their phases.
+# cannot change under a run. external-secrets and aws-load-balancer-controller
+# are the operators of phase 3 (ADR 0012); the controller's IAM policy in
+# bootstrap/aws/policies is named after its version, so move the two together.
+# CloudNativePG joins in its phase.
 
 tools:
   opa: 1.23.2
@@ -39,6 +41,8 @@ tools:
 
 charts:
   strimzi: 1.4.0
+  external-secrets: 3.0.0
+  aws-load-balancer-controller: 3.8.0
   kafka: 4.4.0
   kubernetes: 1.36.0
   kubernetes-json-schema: d1c4696e4196b30341bd6831f1eaead0585ce936
@@ -85,4 +89,8 @@ checksums:
   kind-darwin-amd64: 5a99f26f57246dc9319dd294803313197a0f34d33c525b3ea8b655db5916ece0
   kind-linux-amd64: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
   kind-linux-arm64: 20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2
+  # The other charts' are the digests in their Helm repositories' index.yaml,
+  # checked against the archives on 2027-01-01.
+  external-secrets-3.0.0.tgz: 94fd12937d82a2c26b809b1bf4b1d1425f89ee10d9e9ff420d45891f3cbed56a
+  aws-load-balancer-controller-3.8.0.tgz: a221ea52eecf64f9a9006b608c029fc8c263c2a289af035d267a9c57a116aa79
   strimzi-kafka-operator-helm-3-chart-1.4.0.tgz: 945a43e45448aa345fdc9046630df6a320204923df756d1bee4af7502f073c25

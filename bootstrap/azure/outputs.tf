@@ -67,3 +67,8 @@ output "ci_plan_client_id" {
   description = "Client ID of the identity that GitHub Actions signs in as to plan."
   value       = azurerm_user_assigned_identity.ci_plan.client_id
 }
+
+output "external_secrets_client_id" {
+  description = "The client id of the identity External Secrets acts as. Its Kubernetes service account is annotated with it."
+  value       = azurerm_user_assigned_identity.external_secrets.client_id
+}

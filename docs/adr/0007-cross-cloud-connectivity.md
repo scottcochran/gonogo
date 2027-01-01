@@ -1,6 +1,6 @@
 # 0007. Cross-cloud connectivity: public TLS listeners, mTLS and allowlists
 
-- Status: Accepted
+- Status: Accepted; load balancer addresses superseded by 0058
 - Date: 2026-12-09
 
 ## Context
