@@ -64,6 +64,40 @@ scripts/local-cluster.sh down
 
 First run on 2026-12-26: Kafka 4.4.0 was ready in four minutes, each broker on its own Kafka worker in its own zone, and the ping read its record back in the group `aws-ping`. The same user was refused in any other group (`GroupAuthorizationException`).
 
+### The mesh, locally
+
+Two local clusters, `local` playing AWS and `local-gcp` playing GCP, both on Docker's network `kind`. Docker needs 12 GiB for both. They have no load balancers, so the external listener is a node port, and each reaches the other's nodes, with no allowlist. Strimzi does not put node addresses in the brokers' certificates, so there MirrorMaker 2 does not check the broker's name; it still checks the CA and presents its certificate. Their store is Kubernetes secrets in the namespace `secret-store` ([platform/secret-store](../secret-store/README.md)). Everything else is as in the clouds, and the same scripts run:
+
+```sh
+scripts/local-cluster.sh up local
+scripts/local-cluster.sh up local-gcp
+scripts/render-values.sh --local
+kubectl config use-context kind-gonogo
+scripts/deploy.sh local
+kubectl config use-context kind-gonogo-gcp
+scripts/deploy.sh local-gcp
+scripts/render-values.sh --local
+scripts/sync-mm2-certs.sh --local
+scripts/deploy.sh local-gcp kafka
+kubectl config use-context kind-gonogo
+scripts/deploy.sh local kafka
+scripts/kafka-ping.sh local
+kubectl config use-context kind-gonogo-gcp
+scripts/kafka-ping.sh local-gcp
+scripts/local-cluster.sh down local
+scripts/local-cluster.sh down local-gcp
+```
+
+First run on 2027-01-01:
+
+- Both Kafkas were ready with their external listener, `mm2` and the other's `mm2-<target>` user.
+- The synced CA, certificate and key were the same, byte for byte, as Strimzi's. MirrorMaker 2 was ready in each, with two tasks per source connector.
+- Each ping's record arrived in the other cluster, as `aws.shared.test.ping.v1` and `gcp.shared.test.ping.v1`, in about a minute.
+- Each cluster held only the other's `shared.*` as a copy, and MirrorMaker 2's own topics. There was no `aws.gcp.*` or `gcp.aws.*`: nothing came back or took a second hop.
+- Syncing again made External Secrets read the new values at once.
+
+The checkpoint connectors had no tasks, because no group named after a cloud existed yet. Group offset sync waits for the app's consumers in phase 4.
+
 ## Applying in a cloud
 
 One cloud at a time, by hand. The cluster first: in `bootstrap/<cloud>`, apply with `kafka_nodes_per_zone = 1` ([bootstrap](../../bootstrap/README.md)), then add its context with `eval "$(tofu output -raw kubeconfig_command)"`. Then:
@@ -76,6 +110,21 @@ scripts/kafka-ping.sh <cloud>
 ```
 
 Then tear it down as below before the next cloud, unless the mesh of phase 3 is next.
+
+### The mesh, in the clouds
+
+All three clouds at once, since every flow needs two. After `bootstrap/<cloud>` is applied in all three, and with each context added:
+
+```sh
+scripts/render-values.sh
+scripts/deploy.sh <cloud>
+scripts/render-values.sh
+scripts/sync-mm2-certs.sh
+scripts/deploy.sh <cloud> kafka
+scripts/kafka-ping.sh <cloud>
+```
+
+The first `render-values.sh` writes the egress addresses; `deploy.sh <cloud>` in each cloud then makes Kafka with its external listener and the users. The second writes the bootstraps the load balancers got. `sync-mm2-certs.sh` copies the six flows' certificates, and `deploy.sh <cloud> kafka` in each cloud adds MirrorMaker 2. `kafka-ping.sh` in each cloud covers its two flows out. Switch the context to each cloud before its `deploy.sh` and `kafka-ping.sh`.
 
 | | AWS | GCP | Azure |
 | --- | --- | --- | --- |

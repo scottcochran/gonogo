@@ -249,6 +249,14 @@ if [ -f platform/kafka/Chart.yaml ]; then
     fi
   done
   echo "the mesh: each cloud reads the other two"
+
+  # The local clusters' mesh: node ports and the Kubernetes store, rendered
+  # for kubeconform below.
+  "$helm" template kafka platform/kafka -f platform/kafka/values-aws.yaml -f platform/kafka/values-local.yaml \
+    -f platform/kafka/values-check.yaml 2>"$scratch/template.log" >"$rendered/kafka-local-mesh.yaml" || {
+    cat "$scratch/template.log"
+    exit 1
+  }
 fi
 
 # The operators' kinds are checked against their own CRDs, Kubernetes' kinds

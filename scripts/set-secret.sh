@@ -10,8 +10,8 @@
 # prefix.
 #
 # Usage:
-#   scripts/set-secret.sh <scope> <NAME> [aws] [gcp] [azure] < value
-#   scripts/set-secret.sh --delete <scope> <NAME> [aws] [gcp] [azure]
+#   scripts/set-secret.sh <scope> <NAME> [aws] [gcp] [azure] [local] [local-gcp] < value
+#   scripts/set-secret.sh --delete <scope> <NAME> [aws] [gcp] [azure] [local] [local-gcp]
 #
 # Examples:
 #   scripts/set-secret.sh agents ANTHROPIC_API_KEY aws
@@ -22,6 +22,12 @@
 #   aws    Parameter Store SecureString  /gonogo/agents/API_KEY
 #   gcp    Secret Manager secret         gonogo-agents-API_KEY
 #   azure  Key Vault secret              agents-api-key
+#   local  Kubernetes secret "agents", key API_KEY, in namespace
+#          secret-store of kind-gonogo (local-gcp: of kind-gonogo-gcp)
+#
+# The two local clusters of scripts/local-cluster.sh play the store with
+# Kubernetes secrets (platform/secret-store), so the mesh is tried there
+# with the same scripts. They are named only when asked for.
 #
 # The stores differ in how long a secret lasts. Parameter Store and Secret
 # Manager outlive the cluster: a secret stays after bootstrap/<cloud> is
@@ -73,9 +79,9 @@ case "$NAME" in
 esac
 for cloud in $CLOUDS; do
   case "$cloud" in
-    aws | gcp | azure) ;;
+    aws | gcp | azure | local | local-gcp) ;;
     *)
-      echo "unknown cloud: $cloud (expected aws, gcp or azure)" >&2
+      echo "unknown cloud: $cloud (expected aws, gcp, azure, local or local-gcp)" >&2
       exit 2
       ;;
   esac
@@ -88,7 +94,13 @@ if [ "$delete" -eq 0 ]; then
     IFS= read -rs VALUE
     printf '\n' >&2
   else
-    VALUE="$(cat)"
+    # Byte for byte: $(cat) alone would drop a final newline, which a
+    # certificate file has.
+    VALUE="$(
+      cat
+      printf x
+    )"
+    VALUE="${VALUE%x}"
   fi
   if [ -z "$VALUE" ]; then
     echo "empty value; nothing stored" >&2
@@ -175,6 +187,37 @@ azure_secret() {
   echo "azure  $secret"
 }
 
+# kube_secret <context>: the secret <scope> in namespace secret-store, with
+# one key per NAME. The value goes in a patch read from standard input, not
+# on the command line.
+kube_secret() {
+  local context="$1" namespace=secret-store encoded
+  local k=(kubectl --context "$context" --namespace "$namespace")
+  if [ "$delete" -eq 1 ]; then
+    if "${k[@]}" patch secret "$SCOPE" --type json \
+      --patch "[{\"op\": \"remove\", \"path\": \"/data/$NAME\"}]" >/dev/null 2>&1; then
+      echo "$context  deleted $SCOPE/$NAME"
+    else
+      echo "$context  $SCOPE/$NAME was not there"
+    fi
+    return
+  fi
+  if ! "${k[@]}" get secret "$SCOPE" >/dev/null 2>&1; then
+    "${k[@]}" create secret generic "$SCOPE" >/dev/null
+    "${k[@]}" label secret "$SCOPE" project=gonogo managed-by=set-secret layer=secrets >/dev/null
+  fi
+  encoded="$(printf '%s' "$VALUE" | base64 | tr -d '\n')"
+  printf '{"data": {"%s": "%s"}}' "$NAME" "$encoded" |
+    "${k[@]}" patch secret "$SCOPE" --type merge --patch-file /dev/stdin >/dev/null
+  echo "$context  $SCOPE/$NAME"
+}
+
 for cloud in $CLOUDS; do
-  "${cloud}_secret"
+  case "$cloud" in
+    aws) aws_secret ;;
+    gcp) gcp_secret ;;
+    azure) azure_secret ;;
+    local) kube_secret kind-gonogo ;;
+    local-gcp) kube_secret kind-gonogo-gcp ;;
+  esac
 done

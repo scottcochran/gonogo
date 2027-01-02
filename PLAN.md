@@ -51,8 +51,8 @@ Order of work from 2026-12-11: 9, then 11; then the project owner chooses among 
 | --- | --- | --- | --- |
 | 1 | Confirm 0012, 0058 and 0059; the operators' identities in `bootstrap/<cloud>`; pin External Secrets 3.0.0 and the AWS Load Balancer Controller 3.8.0, with their checks | Merged | #63 |
 | 2 | `scripts/set-secret.sh`, a `ClusterSecretStore` per cloud, the operators in `deploy.sh`, `scripts/secret-ping.sh`, run first on a local cluster in Docker | Merged | #64 |
-| 3 | The chart's mesh: external listener and allowlist, `mm2-<target>` users, `KafkaMirrorMaker2`, its `ExternalSecret`s; confirm 0060 | In progress | |
-| 4 | `scripts/render-values.sh`, `scripts/sync-mm2-certs.sh` and the mesh ping, run first between two clusters in Docker | Not started | |
+| 3 | The chart's mesh: external listener and allowlist, `mm2-<target>` users, `KafkaMirrorMaker2`, its `ExternalSecret`s; confirm 0060 | Merged | #65 |
+| 4 | `scripts/render-values.sh`, `scripts/sync-mm2-certs.sh` and the mesh ping, run first between two clusters in Docker | In progress: passed between two local clusters on 2027-01-01 | |
 | 5 | Applied by hand in all three clouds; a record crosses each of the six flows; the rotation runbook run once. Phase 3 done | Not started | |
 
 **Phase 11 pull requests.**

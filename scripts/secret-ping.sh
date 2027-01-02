@@ -12,12 +12,13 @@
 # ExternalSecret, its secret, and the value in the cloud's store. So it tests
 # the store's name, the controller's cloud identity and its grant at once.
 #
-# "local" is the cluster of scripts/local-cluster.sh. Its store is a fake
-# one that already holds the value (platform/secret-store/values-local.yaml),
-# so it writes nothing and needs no cloud.
+# "local" and "local-gcp" are the clusters of scripts/local-cluster.sh. Their
+# store is Kubernetes secrets in the same cluster
+# (platform/secret-store/values-local.yaml), written the same way, so they
+# need no cloud.
 #
 # Usage:
-#   scripts/secret-ping.sh <aws|gcp|azure|local>
+#   scripts/secret-ping.sh <aws|gcp|azure|local|local-gcp>
 #
 # Requires kubectl and the cloud's context, and what set-secret.sh needs.
 # Written for bash 3.2.
@@ -32,22 +33,23 @@ cloud="${1:-}"
 case "$cloud" in
   aws)
     context=gonogo-aws
-    key=/gonogo/test/PING
+    ref="key: /gonogo/test/PING"
     ;;
   gcp)
     context=gonogo-gcp
-    key=gonogo-test-PING
+    ref="key: gonogo-test-PING"
     ;;
   azure)
     context=gonogo-azure
-    key=test-ping
+    ref="key: test-ping"
     ;;
-  local)
-    context=kind-gonogo
-    key=/gonogo/test/PING
+  local | local-gcp)
+    if [ "$cloud" = local ]; then context=kind-gonogo; else context=kind-gonogo-gcp; fi
+    ref="key: test
+        property: PING"
     ;;
   *)
-    echo "usage: scripts/secret-ping.sh <aws|gcp|azure|local>" >&2
+    echo "usage: scripts/secret-ping.sh <aws|gcp|azure|local|local-gcp>" >&2
     exit 1
     ;;
 esac
@@ -63,18 +65,12 @@ k() { kubectl --context "$context" --namespace "$NAMESPACE" "$@"; }
 
 cleanup() {
   k delete externalsecret "$NAME" --ignore-not-found --wait=false >/dev/null || true
-  if [ "$cloud" != local ]; then
-    "$ROOT/scripts/set-secret.sh" --delete test PING "$cloud" || true
-  fi
+  "$ROOT/scripts/set-secret.sh" --delete test PING "$cloud" || true
 }
 trap cleanup EXIT
 
-if [ "$cloud" = local ]; then
-  expected=local-ping
-else
-  expected="ping $cloud $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  printf '%s' "$expected" | "$ROOT/scripts/set-secret.sh" test PING "$cloud"
-fi
+expected="ping $cloud $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+printf '%s' "$expected" | "$ROOT/scripts/set-secret.sh" test PING "$cloud"
 
 # The secret it makes belongs to the ExternalSecret, and goes with it.
 k apply -f - <<EOF
@@ -97,10 +93,10 @@ spec:
   data:
     - secretKey: ping
       remoteRef:
-        key: $key
+        $ref
 EOF
 
-echo "waiting for External Secrets to read $key"
+echo "waiting for External Secrets to read the test value"
 if ! k wait "externalsecret/$NAME" --for=condition=Ready --timeout=2m; then
   k describe "externalsecret/$NAME" | sed -n '/^Status:/,$p' >&2
   exit 1
