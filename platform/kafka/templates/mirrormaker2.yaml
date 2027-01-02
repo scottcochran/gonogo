@@ -68,6 +68,10 @@ spec:
             secretName: mm2-from-{{ $source }}
             certificate: user.crt
             key: user.key
+        {{- if not $mm2.verifyHostnames }}
+        config:
+          ssl.endpoint.identification.algorithm: ""
+        {{- end }}
       # Only topics that start in {{ $source }}: a copy such as
       # {{ $cluster }}.shared.x does not match, so nothing travels two hops.
       topicsPattern: "shared\\..*"

@@ -3,7 +3,7 @@
 # nothing that names an account: scripts/deploy.sh sets the GCP project and
 # the Azure vault from bootstrap/<cloud>'s outputs.
 
-# aws, gcp, azure, or fake on the local cluster.
+# aws, gcp, azure, or kubernetes on a local cluster.
 provider: ""
 
 # The store's name. Every ExternalSecret names it.
@@ -30,9 +30,10 @@ azure:
   # controller's service account, exchanged through Workload Identity.
   vaultUrl: ""
 
-fake:
-  # Fixed key and value pairs, for the local cluster only.
-  data: []
+kubernetes:
+  # On a local cluster only: the namespace whose secrets play the store.
+  # This chart makes it.
+  namespace: secret-store
 
 # Labels on every resource this chart makes (CLAUDE.md).
 labels:

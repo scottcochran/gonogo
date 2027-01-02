@@ -16,3 +16,12 @@ nodes:
     limits:
       memory: 1Gi
   heap: 512m
+# The mesh between the two local clusters (scripts/local-cluster.sh), when
+# scripts/render-values.sh --local has written values-mesh-local.yaml.
+mesh:
+  listener:
+    type: nodeport
+    preferredNodePortAddressType: InternalIP
+  storeNaming: kubernetes
+  mirrorMaker:
+    verifyHostnames: false

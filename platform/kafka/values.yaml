@@ -65,6 +65,12 @@ mesh:
 
   listener:
     port: 9094
+    # loadbalancer in the clouds (ADR 0007). nodeport on the local
+    # clusters, which have no load balancers: each reaches the other's
+    # nodes over Docker's network, and there is no allowlist.
+    type: loadbalancer
+    # For nodeport only: which of a node's addresses a broker names.
+    preferredNodePortAddressType: ""
     # The Service's loadBalancerClass. values-aws.yaml names the AWS Load
     # Balancer Controller's; GKE and AKS use their own controller.
     class: ""
@@ -74,10 +80,21 @@ mesh:
     bootstrapAnnotations: {}
     brokerAnnotations: {}
 
+  # How this cloud's store names a secret: aws, gcp or azure, as
+  # scripts/set-secret.sh writes it. Empty: the cloud's own. kubernetes on
+  # the local clusters, whose store is Kubernetes secrets.
+  storeNaming: ""
+
   mirrorMaker:
     replicas: 1
     # Each mirror's source and checkpoint connectors (ADR 0006).
     tasksMax: 2
+    # Whether MirrorMaker 2 checks that another cloud's broker is the one its
+    # address names. Always in the clouds, where Strimzi puts each load
+    # balancer's address in the brokers' certificates. Off only on the local
+    # clusters, whose node ports Strimzi does not; the CA and the client
+    # certificates are still checked there.
+    verifyHostnames: true
     resources:
       requests:
         cpu: 250m

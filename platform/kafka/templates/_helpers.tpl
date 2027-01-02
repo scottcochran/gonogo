@@ -39,7 +39,9 @@ in mesh.clouds but this cluster's own. Returned as YAML, for fromYaml.
 {{- fail (printf "mesh.clouds has %q; the aliases are aws, gcp and azure" $alias) -}}
 {{- end -}}
 {{- if ne $alias $cluster -}}
+{{- if eq $.Values.mesh.listener.type "loadbalancer" -}}
 {{- $_ := required (printf "mesh.clouds.%s.egressIP: render-values.sh writes it" $alias) $peer.egressIP -}}
+{{- end -}}
 {{- $_ := set $peers $alias $peer -}}
 {{- end -}}
 {{- end -}}
@@ -47,18 +49,24 @@ in mesh.clouds but this cluster's own. Returned as YAML, for fromYaml.
 {{- end -}}
 
 {{/*
-The name of a secret in this cloud's store, as scripts/set-secret.sh writes
-it (ADR 0012). Takes a list: the cluster, the scope and the NAME.
+Where a secret is in this cloud's store, as scripts/set-secret.sh writes it
+(ADR 0012): an ExternalSecret's remoteRef. Takes a list: the naming (aws,
+gcp, azure or kubernetes), the scope and the NAME.
 */}}
-{{- define "kafka.storeKey" -}}
-{{- $cluster := index . 0 -}}
+{{- define "kafka.storeRef" -}}
+{{- $naming := index . 0 -}}
 {{- $scope := index . 1 -}}
 {{- $name := index . 2 -}}
-{{- if eq $cluster "aws" -}}
-/gonogo/{{ $scope }}/{{ $name }}
-{{- else if eq $cluster "gcp" -}}
-gonogo-{{ $scope }}-{{ $name }}
+{{- if eq $naming "aws" -}}
+key: /gonogo/{{ $scope }}/{{ $name }}
+{{- else if eq $naming "gcp" -}}
+key: gonogo-{{ $scope }}-{{ $name }}
+{{- else if eq $naming "azure" -}}
+key: {{ printf "%s-%s" $scope $name | lower | replace "_" "-" }}
+{{- else if eq $naming "kubernetes" -}}
+key: {{ $scope }}
+property: {{ $name }}
 {{- else -}}
-{{ printf "%s-%s" $scope $name | lower | replace "_" "-" }}
+{{- fail (printf "mesh.storeNaming is aws, gcp, azure or kubernetes, not %q" $naming) -}}
 {{- end -}}
 {{- end -}}

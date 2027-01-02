@@ -29,11 +29,12 @@ spec:
       {{- if $peers }}
       - name: external
         port: {{ $listener.port }}
-        type: loadbalancer
+        type: {{ $listener.type }}
         tls: true
         authentication:
           type: tls
         configuration:
+          {{- if eq $listener.type "loadbalancer" }}
           {{- with $listener.class }}
           class: {{ . }}
           {{- end }}
@@ -41,6 +42,11 @@ spec:
             {{- range $alias, $peer := $peers }}
             - {{ $peer.egressIP }}/32
             {{- end }}
+          {{- else if eq $listener.type "nodeport" }}
+          preferredNodePortAddressType: {{ required "mesh.listener.preferredNodePortAddressType: values-local.yaml gives it" $listener.preferredNodePortAddressType }}
+          {{- else }}
+          {{- fail (printf "mesh.listener.type is loadbalancer or nodeport, not %q" $listener.type) }}
+          {{- end }}
           {{- with $listener.bootstrapAnnotations }}
           bootstrap:
             annotations:

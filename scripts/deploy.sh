@@ -28,11 +28,13 @@
 #
 # "local" is the cluster of scripts/local-cluster.sh, context kind-gonogo. It
 # plays the AWS cluster, with each chart's values-local.yaml laid over
-# values-aws.yaml. It has no load balancer controller, and its secret store
-# is a fake one. It needs no cloud.
+# values-aws.yaml. "local-gcp", context kind-gonogo-gcp, plays the GCP one
+# the same way, for the mesh. They have no load balancer controller, and
+# their secret store is Kubernetes secrets in the same cluster. They need no
+# cloud.
 #
 # Usage:
-#   scripts/deploy.sh [--yes] <aws|gcp|azure|local> [layer|all]
+#   scripts/deploy.sh [--yes] <aws|gcp|azure|local|local-gcp> [layer|all]
 #
 # Without --yes, it asks before applying each layer. The layer is "all" when
 # none is named. Requires kubectl, and the cloud's context in your kubeconfig
@@ -46,7 +48,7 @@ NAMESPACE=kafka
 LAYERS="lb-controller external-secrets secret-store strimzi kafka"
 
 usage() {
-  echo "usage: scripts/deploy.sh [--yes] <aws|gcp|azure|local> [${LAYERS// /|}|all]" >&2
+  echo "usage: scripts/deploy.sh [--yes] <aws|gcp|azure|local|local-gcp> [${LAYERS// /|}|all]" >&2
   exit 1
 }
 
@@ -63,12 +65,19 @@ case "$cloud" in
     values=(-f "$ROOT/platform/kafka/values-$cloud.yaml")
     store_values=(-f "$ROOT/platform/secret-store/values-$cloud.yaml")
     cluster="$cloud"
+    mesh="$ROOT/platform/kafka/values-mesh.yaml"
     ;;
-  local)
-    context="kind-gonogo"
-    values=(-f "$ROOT/platform/kafka/values-aws.yaml" -f "$ROOT/platform/kafka/values-local.yaml")
+  local | local-gcp)
+    if [ "$cloud" = local ]; then
+      context="kind-gonogo"
+      cluster=aws
+    else
+      context="kind-gonogo-gcp"
+      cluster=gcp
+    fi
+    values=(-f "$ROOT/platform/kafka/values-$cluster.yaml" -f "$ROOT/platform/kafka/values-local.yaml")
     store_values=(-f "$ROOT/platform/secret-store/values-local.yaml")
-    cluster=aws
+    mesh="$ROOT/platform/kafka/values-mesh-local.yaml"
     ;;
   *) usage ;;
 esac
@@ -227,14 +236,14 @@ if applying kafka; then
     echo "Strimzi is not installed in $context; deploy the strimzi layer first" >&2
     exit 1
   fi
-  # The mesh's addresses, from scripts/render-values.sh. Without them Kafka
-  # has no external listener and no MirrorMaker 2.
-  mesh="$ROOT/platform/kafka/values-mesh.yaml"
-  if [ "$cloud" != local ] && [ -f "$mesh" ]; then
+  # The mesh's addresses, from scripts/render-values.sh: values-mesh.yaml in
+  # the clouds, values-mesh-local.yaml on the local clusters. Without them
+  # Kafka has no external listener and no MirrorMaker 2.
+  if [ -f "$mesh" ]; then
     values+=(-f "$mesh")
-    echo "with the mesh values in platform/kafka/values-mesh.yaml"
+    echo "with the mesh values in platform/kafka/$(basename "$mesh")"
   fi
-  if [ "$cloud" != local ] && [ -f "$mesh" ] && ! has_crd externalsecrets.external-secrets.io; then
+  if [ -f "$mesh" ] && ! has_crd externalsecrets.external-secrets.io; then
     echo "External Secrets is not installed in $context; deploy the external-secrets layer first" >&2
     exit 1
   fi

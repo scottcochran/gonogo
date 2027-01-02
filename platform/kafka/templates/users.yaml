@@ -4,7 +4,9 @@ is a KafkaUser with a client certificate and only the ACLs it needs. The
 app's users come with its chart (ADR 0013).
 
 ping: the test client of phases 2 and 3. It writes to shared.test.ping.v1 and
-reads it back, in a consumer group named after the cloud (ADR 0006).
+reads it back, in a consumer group named after the cloud (ADR 0006). With the
+mesh it also reads the copies from the other clouds, <alias>.shared.test.ping.v1,
+to see that their records arrived (scripts/kafka-ping.sh).
 
 With the mesh (ADR 0007):
 mm2-<peer>: one for each other cloud's MirrorMaker 2, read-only. Its
@@ -35,6 +37,15 @@ spec:
           - Describe
           - Read
           - Write
+      {{- range $source, $_ := $peers }}
+      - resource:
+          type: topic
+          name: {{ $source }}.shared.test.ping.v1
+          patternType: literal
+        operations:
+          - Describe
+          - Read
+      {{- end }}
       - resource:
           type: group
           name: {{ $cluster }}-ping

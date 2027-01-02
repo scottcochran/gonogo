@@ -10,19 +10,31 @@
 # kafka node pool is (bootstrap/README.md), and a control plane that also
 # runs ordinary pods, as the system and apps pools do. Its context is
 # kind-gonogo, which scripts/deploy.sh and scripts/kafka-ping.sh accept as
-# "local".
+# "local"; it plays the AWS cluster.
+#
+# The mesh needs a second cluster to mirror from, "local-gcp", which plays
+# the GCP cluster, with the context kind-gonogo-gcp. Both are on Docker's
+# network "kind", so each reaches the other's nodes, as the clouds reach each
+# other's load balancers (platform/kafka).
 #
 # Usage:
-#   scripts/local-cluster.sh up      make the cluster, if it is not there
-#   scripts/local-cluster.sh down    delete it, and its volumes with it
+#   scripts/local-cluster.sh up [local|local-gcp]     make it, if it is not there
+#   scripts/local-cluster.sh down [local|local-gcp]   delete it, and its volumes
 #
-# Requires: Docker, with about 6 GiB of memory for it. kind is fetched at its
+# Requires: Docker, with about 6 GiB of memory for it, 12 GiB for both. kind is fetched at its
 # pinned version by scripts/get-chart-tools.sh --kind. Written for bash 3.2.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-NAME=gonogo
+case "${2:-local}" in
+  local) NAME=gonogo ;;
+  local-gcp) NAME=gonogo-gcp ;;
+  *)
+    echo "usage: scripts/local-cluster.sh up | down [local|local-gcp]" >&2
+    exit 1
+    ;;
+esac
 
 pin() { awk -v key="$1:" '$1 == key { print $2; exit }' "$ROOT/platform/versions.yaml"; }
 
@@ -81,7 +93,7 @@ EOF
     "$kind" delete cluster --name "$NAME"
     ;;
   *)
-    echo "usage: scripts/local-cluster.sh up | down" >&2
+    echo "usage: scripts/local-cluster.sh up | down [local|local-gcp]" >&2
     exit 1
     ;;
 esac

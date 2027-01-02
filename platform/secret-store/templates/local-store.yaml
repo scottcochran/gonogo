@@ -1,0 +1,14 @@
+{{- /*
+local-store.yaml: on a local cluster only, the namespace whose secrets play
+the cloud's store. External Secrets reads them as its own service account,
+which its chart already lets read secrets in every namespace, so no Role is
+added here.
+*/ -}}
+{{- if eq .Values.provider "kubernetes" }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.kubernetes.namespace }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+{{- end }}
