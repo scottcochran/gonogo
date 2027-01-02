@@ -58,3 +58,7 @@ web/node_modules/
 web/dist/
 web/test-results/
 web/playwright-report/
+
+# The mesh values scripts/render-values.sh writes: the clouds' egress and
+# load balancer addresses, which name the accounts (platform/kafka).
+platform/kafka/values-mesh.yaml

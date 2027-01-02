@@ -5,8 +5,15 @@ app's users come with its chart (ADR 0013).
 
 ping: the test client of phases 2 and 3. It writes to shared.test.ping.v1 and
 reads it back, in a consumer group named after the cloud (ADR 0006).
+
+With the mesh (ADR 0007):
+mm2-<peer>: one for each other cloud's MirrorMaker 2, read-only. Its
+certificate and this cluster's CA are copied to that cloud by
+scripts/sync-mm2-certs.sh.
+mm2: this cloud's own MirrorMaker 2, which writes the copies here.
 */ -}}
 {{- $cluster := include "kafka.cluster" . -}}
+{{- $peers := include "kafka.peers" . | fromYaml -}}
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaUser
 metadata:
@@ -34,3 +41,117 @@ spec:
           patternType: literal
         operations:
           - Read
+{{- range $target, $_ := $peers }}
+---
+# What the MirrorMaker 2 in {{ $target }} may do here: read the shared topics,
+# their configs, and the offsets of this cloud's groups; no heartbeats, since
+# none are made (ADR 0060). Its source connector
+# assigns partitions itself, so it needs no group here, and it keeps its
+# offset syncs in {{ $target }} (ADR 0006), so it writes nothing here.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: mm2-{{ $target }}
+  labels:
+    strimzi.io/cluster: {{ $cluster }}
+    {{- include "kafka.labels" $ | nindent 4 }}
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: topic
+          name: shared.
+          patternType: prefix
+        operations:
+          - Read
+          - Describe
+          - DescribeConfigs
+      - resource:
+          type: group
+          name: {{ $cluster }}.
+          patternType: prefix
+        operations:
+          - Describe
+      - resource:
+          type: cluster
+        operations:
+          - Describe
+{{- end }}
+{{- if $peers }}
+---
+# This cloud's MirrorMaker 2, over the internal listener. It runs on Kafka
+# Connect, whose group and topics are mm2-connect*, and writes, for each
+# other cloud: the copies <alias>.shared.*, the checkpoints
+# <alias>.checkpoints.internal, the offset syncs mm2-offset-syncs.*, and the
+# translated offsets of the groups <alias>.* (ADR 0006). These names carry
+# neither local. nor shared., as ADR 0005 says of internal topics.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: mm2
+  labels:
+    strimzi.io/cluster: {{ $cluster }}
+    {{- include "kafka.labels" . | nindent 4 }}
+spec:
+  authentication:
+    type: tls
+  authorization:
+    type: simple
+    acls:
+      - resource:
+          type: group
+          name: mm2-connect
+          patternType: literal
+        operations:
+          - Read
+          - Describe
+      - resource:
+          type: topic
+          name: mm2-connect-
+          patternType: prefix
+        operations:
+          - Read
+          - Write
+          - Create
+          - Describe
+          - DescribeConfigs
+      - resource:
+          type: topic
+          name: mm2-offset-syncs.
+          patternType: prefix
+        operations:
+          - Read
+          - Write
+          - Create
+          - Describe
+          - DescribeConfigs
+      {{- range $source, $_ := $peers }}
+      - resource:
+          type: topic
+          name: {{ $source }}.
+          patternType: prefix
+        operations:
+          - Read
+          - Write
+          - Create
+          - Describe
+          - DescribeConfigs
+          - AlterConfigs
+          - Alter
+      - resource:
+          type: group
+          name: {{ $source }}.
+          patternType: prefix
+        operations:
+          - Read
+          - Describe
+      {{- end }}
+      - resource:
+          type: cluster
+        operations:
+          - Describe
+          - DescribeConfigs
+{{- end }}

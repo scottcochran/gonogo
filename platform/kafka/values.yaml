@@ -1,5 +1,7 @@
 # values.yaml: what the Kafka platform is in every cloud. values-<cloud>.yaml
-# names the cloud and its disks; nothing else differs (ADR 0004). No secrets.
+# names the cloud, its disks and how its load balancers are named; nothing
+# else differs (ADR 0004). The mesh's addresses come from values-mesh.yaml,
+# which is not committed. No secrets.
 
 # The cloud this cluster is in: aws, gcp or azure. The Kafka resource is
 # named after it, and so is each MirrorMaker 2 alias (ADR 0004, 0006).
@@ -40,3 +42,46 @@ labels:
   project: gonogo
   managed-by: helm
   layer: kafka
+
+# The mesh (ADR 0006, 0007, 0058). Each cloud's Kafka gets an external
+# listener that only the other clouds' egress addresses may reach, a
+# read-only user for each other cloud's MirrorMaker 2, and a MirrorMaker 2 of
+# its own that reads the other two and writes here.
+mesh:
+  # All three clouds, by alias. This cluster uses the other two and leaves
+  # out its own entry, so one file serves every cloud. scripts/render-values.sh
+  # writes it, as values-mesh.yaml, which is not committed: the addresses name
+  # the accounts and change with every rebuild. Empty, as on the local
+  # cluster: no external listener and no MirrorMaker 2, as in phase 2.
+  clouds: {}
+  #   gcp:
+  #     # bootstrap/gcp's egress_ip: the one address the GCP cluster's
+  #     # MirrorMaker 2 connects from.
+  #     egressIP: 203.0.113.20
+  #     # The GCP Kafka's external bootstrap, host:port, read after it is
+  #     # deployed. Empty until then: nothing reads from GCP, and its
+  #     # certificates are not asked for.
+  #     bootstrap: ""
+
+  listener:
+    port: 9094
+    # The Service's loadBalancerClass. values-aws.yaml names the AWS Load
+    # Balancer Controller's; GKE and AKS use their own controller.
+    class: ""
+    # On the bootstrap Service, and on each broker's. In a broker's, {id} is
+    # its node id. values-<cloud>.yaml gives the load balancers their names
+    # and tags, where the cloud allows.
+    bootstrapAnnotations: {}
+    brokerAnnotations: {}
+
+  mirrorMaker:
+    replicas: 1
+    # Each mirror's source and checkpoint connectors (ADR 0006).
+    tasksMax: 2
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        memory: 1Gi
+    heap: 512m

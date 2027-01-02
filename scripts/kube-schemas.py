@@ -63,12 +63,15 @@ CATALOGUE = "https://raw.githubusercontent.com/yannh/kubernetes-json-schema"
 TRIES = 6
 
 
-def strict(node: Any) -> Any:
+def strict(node: Any, close: bool = True) -> Any:
     """Close every object that lists its properties, in place.
 
     It follows the schema's own keywords, not every mapping in it: under
     "properties" the keys are field names, and a CRD may have a field named
-    "properties" (External Secrets' does), which is not a schema keyword.
+    "properties" (External Secrets' does), which is not a schema keyword. A
+    branch of oneOf, anyOf, allOf or not is a constraint on the object
+    around it, often naming one field to require it (Strimzi's
+    trustedCertificates), so it is left open; its fields are still closed.
     """
     if not isinstance(node, dict):
         return node
@@ -76,20 +79,21 @@ def strict(node: Any) -> Any:
         node.pop("type", None)
         node["oneOf"] = [{"type": "string"}, {"type": "integer"}]
     keeps_unknown = node.get("x-kubernetes-preserve-unknown-fields", False)
-    if "properties" in node and "additionalProperties" not in node and not keeps_unknown:
+    if close and "properties" in node and "additionalProperties" not in node and not keeps_unknown:
         node["additionalProperties"] = False
     for field in node.get("properties", {}).values():
         strict(field)
-    for keyword in ("items", "additionalProperties", "not"):
+    for keyword in ("items", "additionalProperties"):
         child = node.get(keyword)
         if isinstance(child, list):
             for value in child:
                 strict(value)
         else:
             strict(child)
+    strict(node.get("not"), close=False)
     for keyword in ("allOf", "anyOf", "oneOf"):
         for value in node.get(keyword, []):
-            strict(value)
+            strict(value, close=False)
     return node
 
 

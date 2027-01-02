@@ -9,8 +9,8 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0003](0003-run-on-managed-kubernetes-in-each-cloud.md) | Run on managed Kubernetes in each cloud | Accepted; node pool list extended by 0035 |
 | [0004](0004-kafka-per-cloud-with-strimzi-kraft.md) | Kafka per cloud with Strimzi in KRaft mode | Accepted |
 | [0005](0005-topic-classes-local-and-shared.md) | Topic classes: local and shared, from one spec | Accepted |
-| [0006](0006-three-way-active-active-mm2-mesh.md) | Three-way active/active MirrorMaker 2 mesh | Accepted |
-| [0007](0007-cross-cloud-connectivity.md) | Cross-cloud connectivity: public TLS listeners, mTLS and allowlists | Accepted; load balancer addresses superseded by 0058 |
+| [0006](0006-three-way-active-active-mm2-mesh.md) | Three-way active/active MirrorMaker 2 mesh | Accepted; heartbeats superseded by 0060 |
+| [0007](0007-cross-cloud-connectivity.md) | Cross-cloud connectivity: public TLS listeners, mTLS and allowlists | Accepted; load balancer addresses superseded by 0058, heartbeat grants by 0060 |
 | [0008](0008-event-envelope-cloudevents-json.md) | Event envelope: CloudEvents JSON, no schema registry in v1 | Accepted |
 | [0009](0009-langgraph-app-shape.md) | LangGraph app shape: one image, api and worker roles | Accepted |
 | [0010](0010-agent-state-per-cloud-checkpointer.md) | Agent state: a Postgres checkpointer per cloud, threads homed in one cloud | Proposed |
@@ -63,11 +63,12 @@ Each significant decision is one file here. Why and how: [0001](0001-record-arch
 | [0057](0057-what-is-happening-now-is-required-as-far-as-it-lasts.md) | What is happening now is required only as far ahead as it lasts | Accepted |
 | [0058](0058-kafka-load-balancer-addresses-are-assigned.md) | Kafka's load balancer addresses are assigned by each cloud | Accepted |
 | [0059](0059-operator-identities-live-in-bootstrap.md) | The platform operators' identities live in bootstrap | Accepted |
+| [0060](0060-no-heartbeat-connector.md) | No heartbeat flows in the mesh | Accepted |
 
 ## How the decisions fit together
 
 - **Platform.** 0002, 0003 and 0015 decide where things run.
-- **Data plane.** 0004 to 0008: Kafka in each cloud, which topics cross clouds, how they cross, over what network, and in what format. 0058: the addresses of Kafka's load balancers.
+- **Data plane.** 0004 to 0008: Kafka in each cloud, which topics cross clouds, how they cross, over what network, and in what format. 0058: the addresses of Kafka's load balancers. 0060: no heartbeat flows.
 - **Application.** 0009 to 0011: the app, its state and its model.
 - **Operations.** 0012 to 0014: identity, delivery and monitoring. 0059: where the operators' identities are made. 0039 and 0040 add privacy and evaluation. 0046 sets how long a plan and its briefing are kept.
 - **Advisory application.** 0016 to 0020: what the app does, the plan and its envelope, the graph, and the two data contracts (findings and the briefing).

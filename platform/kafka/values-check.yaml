@@ -1,0 +1,16 @@
+# values-check.yaml: a stand-in for values-mesh.yaml, which
+# scripts/render-values.sh writes and which is not committed, so that
+# scripts/check.sh renders the mesh for every cloud. The addresses are
+# documentation addresses (RFC 5737) and names, not real ones. Laid over
+# each cloud's values in the check only.
+mesh:
+  clouds:
+    aws:
+      egressIP: 203.0.113.10
+      bootstrap: gonogo-kafka-bootstrap-0123456789abcdef.elb.us-east-2.amazonaws.com:9094
+    gcp:
+      egressIP: 203.0.113.20
+      bootstrap: 198.51.100.20:9094
+    azure:
+      egressIP: 203.0.113.30
+      bootstrap: 198.51.100.30:9094

@@ -6,3 +6,13 @@ storage:
   provisioner: disk.csi.azure.com
   parameters:
     skuName: Premium_LRS
+# The external listener's addresses are public IPs that AKS makes in the
+# node resource group, named and tagged here (ADR 0007, 0058).
+mesh:
+  listener:
+    bootstrapAnnotations:
+      service.beta.kubernetes.io/azure-pip-name: gonogo-kafka-bootstrap
+      service.beta.kubernetes.io/azure-pip-tags: project=gonogo,managed-by=aks,layer=kafka
+    brokerAnnotations:
+      service.beta.kubernetes.io/azure-pip-name: gonogo-kafka-{id}
+      service.beta.kubernetes.io/azure-pip-tags: project=gonogo,managed-by=aks,layer=kafka

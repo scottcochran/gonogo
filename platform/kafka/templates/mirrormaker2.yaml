@@ -1,0 +1,97 @@
+{{- /*
+mirrormaker2.yaml: this cloud's MirrorMaker 2 (ADR 0006). It runs next to
+its target, this cluster, and holds one mirror from each other cloud whose
+bootstrap is known: it consumes across the internet and produces locally.
+The settings are ADR 0006's. Strimzi 1.x runs no heartbeat connector (ADR
+0060).
+*/ -}}
+{{- $cluster := include "kafka.cluster" . -}}
+{{- $peers := include "kafka.peers" . | fromYaml -}}
+{{- $mm2 := .Values.mesh.mirrorMaker -}}
+{{- $sources := list -}}
+{{- range $source, $peer := $peers -}}
+{{- if $peer.bootstrap -}}
+{{- $sources = append $sources $source -}}
+{{- end -}}
+{{- end -}}
+{{- if $sources }}
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaMirrorMaker2
+metadata:
+  name: mm2
+  labels:
+    {{- include "kafka.labels" . | nindent 4 }}
+spec:
+  version: {{ .Values.kafka.version }}
+  replicas: {{ $mm2.replicas }}
+  resources:
+    {{- toYaml $mm2.resources | nindent 4 }}
+  jvmOptions:
+    -Xms: {{ $mm2.heap }}
+    -Xmx: {{ $mm2.heap }}
+  target:
+    alias: {{ $cluster }}
+    bootstrapServers: {{ $cluster }}-kafka-bootstrap:9093
+    # Kafka Connect's own group and topics. Neither local. nor shared., and
+    # not of the form <alias>.*, so no mirror copies or checkpoints them.
+    groupId: mm2-connect
+    configStorageTopic: mm2-connect-configs
+    offsetStorageTopic: mm2-connect-offsets
+    statusStorageTopic: mm2-connect-status
+    tls:
+      trustedCertificates:
+        - secretName: {{ $cluster }}-cluster-ca-cert
+          certificate: ca.crt
+    authentication:
+      type: tls
+      certificateAndKey:
+        secretName: mm2
+        certificate: user.crt
+        key: user.key
+    config:
+      config.storage.replication.factor: 3
+      offset.storage.replication.factor: 3
+      status.storage.replication.factor: 3
+  mirrors:
+    {{- range $source := $sources }}
+    {{- $peer := index $peers $source }}
+    - source:
+        alias: {{ $source }}
+        bootstrapServers: {{ $peer.bootstrap }}
+        tls:
+          trustedCertificates:
+            - secretName: mm2-from-{{ $source }}
+              certificate: ca.crt
+        authentication:
+          type: tls
+          certificateAndKey:
+            secretName: mm2-from-{{ $source }}
+            certificate: user.crt
+            key: user.key
+      # Only topics that start in {{ $source }}: a copy such as
+      # {{ $cluster }}.shared.x does not match, so nothing travels two hops.
+      topicsPattern: "shared\\..*"
+      groupsPattern: "(aws|gcp|azure)\\..*"
+      sourceConnector:
+        tasksMax: {{ $mm2.tasksMax }}
+        config:
+          replication.policy.class: org.apache.kafka.connect.mirror.DefaultReplicationPolicy
+          replication.policy.separator: "."
+          replication.factor: 3
+          offset-syncs.topic.location: target
+          offset-syncs.topic.replication.factor: 3
+          sync.topic.configs.enabled: true
+          sync.topic.acls.enabled: false
+          refresh.topics.interval.seconds: 60
+      checkpointConnector:
+        tasksMax: {{ $mm2.tasksMax }}
+        config:
+          replication.policy.class: org.apache.kafka.connect.mirror.DefaultReplicationPolicy
+          replication.policy.separator: "."
+          offset-syncs.topic.location: target
+          checkpoints.topic.replication.factor: 3
+          emit.checkpoints.enabled: true
+          sync.group.offsets.enabled: true
+          refresh.groups.interval.seconds: 60
+    {{- end }}
+{{- end }}
