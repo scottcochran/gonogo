@@ -6,3 +6,7 @@ storage:
   provisioner: pd.csi.storage.gke.io
   parameters:
     type: pd-balanced
+# The external listener's load balancers are GKE's passthrough network load
+# balancers. GKE names their forwarding rules and firewall rules itself and
+# takes no labels for them, so they carry neither the gonogo prefix nor the
+# project's labels; each rule's description names its Service.

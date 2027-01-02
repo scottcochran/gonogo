@@ -1,6 +1,6 @@
 # platform/kafka
 
-Helm chart for the Kafka platform in one cluster. Built in phase 2; MirrorMaker 2 and the external listener join in phase 3. It is installed after the Strimzi operator, into namespace `kafka`, one cloud at a time.
+Helm chart for the Kafka platform in one cluster. Built in phase 2; the mesh, with the external listener and MirrorMaker 2, joins in phase 3. It is installed after the Strimzi operator, into namespace `kafka`, one cloud at a time.
 
 | Resource | What it is | From |
 | --- | --- | --- |
@@ -9,17 +9,34 @@ Helm chart for the Kafka platform in one cluster. Built in phase 2; MirrorMaker 
 | `KafkaNodePool` `nodes` | 3 nodes, each controller and broker, one per zone on the `kafka` node pool, 20 GiB each | [0004](../../docs/adr/0004-kafka-per-cloud-with-strimzi-kraft.md) |
 | `KafkaTopic` | One for each file in [`topics/`](../../topics/README.md) | [0005](../../docs/adr/0005-topic-classes-local-and-shared.md) |
 | `KafkaUser` `ping` | The test client: writes and reads `shared.test.ping.v1`, in the group `<cloud>-ping` | [0006](../../docs/adr/0006-three-way-active-active-mm2-mesh.md) |
-| `Kafka` external listener, `KafkaUser mm2-<target>`, `KafkaMirrorMaker2` | Phase 3 | [0006](../../docs/adr/0006-three-way-active-active-mm2-mesh.md), [0007](../../docs/adr/0007-cross-cloud-connectivity.md) |
+| `Kafka` listener `external` | With the mesh. Port 9094, TLS with client certificates. A load balancer for bootstrap and one per broker, reachable only from the other two clouds' egress addresses | [0007](../../docs/adr/0007-cross-cloud-connectivity.md), [0058](../../docs/adr/0058-kafka-load-balancer-addresses-are-assigned.md) |
+| `KafkaUser` `mm2-<target>` | With the mesh, one for each other cloud's MirrorMaker 2: reads `shared.*` and their configs, and describes the groups `<this cloud>.*`. Nothing else | [0007](../../docs/adr/0007-cross-cloud-connectivity.md), [0060](../../docs/adr/0060-no-heartbeat-connector.md) |
+| `KafkaUser` `mm2` | With the mesh: this cloud's MirrorMaker 2, over the internal listener. Writes the copies `<alias>.shared.*`, its checkpoints and offset syncs, the translated offsets of the groups `<alias>.*`, and Kafka Connect's `mm2-connect*` | [0006](../../docs/adr/0006-three-way-active-active-mm2-mesh.md) |
+| `ExternalSecret` `mm2-from-<source>` | For each other cloud whose bootstrap is known: its cluster CA and the certificate of its user `mm2-<this cloud>`, from this cloud's store | [0007](../../docs/adr/0007-cross-cloud-connectivity.md), [0012](../../docs/adr/0012-identity-and-secrets.md) |
+| `KafkaMirrorMaker2` `mm2` | For the same clouds: one mirror from each, into this cluster, with 0006's settings. Only `shared.*` is copied, so nothing travels two hops | [0006](../../docs/adr/0006-three-way-active-active-mm2-mesh.md), [0060](../../docs/adr/0060-no-heartbeat-connector.md) |
 
 ## Values
 
-`values.yaml` is what Kafka is in every cloud. `values-<cloud>.yaml` names the cloud and its disks, and nothing else. No secrets. `values-local.yaml` is laid over `values-aws.yaml` on the local cluster, which plays AWS: kind's own disks of 2 GiB, and brokers of 1 GiB with a 512 MiB heap, because Docker has a few GiB in all.
+`values.yaml` is what Kafka is in every cloud. `values-<cloud>.yaml` names the cloud, its disks and how its load balancers are named and tagged, and nothing else. No secrets. `values-local.yaml` is laid over `values-aws.yaml` on the local cluster, which plays AWS: kind's own disks of 2 GiB, and brokers of 1 GiB with a 512 MiB heap, because Docker has a few GiB in all.
 
 | | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | `cluster` | `aws` | `gcp` | `azure` |
 | Disk | gp3, encrypted | pd-balanced | Premium SSD (`Premium_LRS`) |
 | Provisioner | `ebs.csi.aws.com`, installed by `bootstrap/aws` | `pd.csi.storage.gke.io` | `disk.csi.azure.com` |
+
+The mesh's addresses are not in these files. [`scripts/render-values.sh`](../../scripts/README.md) writes them to `values-mesh.yaml`, which is not committed, because they name the accounts and change with every rebuild. It lists all three clouds, each with its egress address and, once its Kafka is up, its external bootstrap; each cloud's chart uses the other two. `deploy.sh` lays it over a cloud's values when it exists. So a session goes in two passes ([0058](../../docs/adr/0058-kafka-load-balancer-addresses-are-assigned.md)):
+
+1. With the egress addresses only: Kafka gets its external listener and the `mm2-<target>` users, and the load balancers get their addresses.
+2. With the bootstraps too, after `scripts/sync-mm2-certs.sh`: the `ExternalSecret`s and MirrorMaker 2.
+
+Without `values-mesh.yaml`, as on the local cluster, the chart is phase 2's: no external listener and no MirrorMaker 2. [`values-check.yaml`](values-check.yaml) is its stand-in in `scripts/check.sh`, with documentation addresses.
+
+| | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| External load balancers | Network load balancers from the AWS Load Balancer Controller, public, sending to the broker pods | GKE's passthrough network load balancers | Public IPs on the AKS load balancer |
+| Allowlist becomes | Rules of the load balancers' security group | Firewall rules | Network security group rules |
+| Names and tags | `gonogo-kafka-bootstrap`, `gonogo-kafka-<id>`, with the project's tags | Named by GKE, with no labels: GKE takes none for them | `gonogo-kafka-bootstrap`, `gonogo-kafka-<id>`, with the project's tags |
 
 The disks are the ones ADR 0004 names. The chart makes its own class for them, under one name in every cloud, because EKS makes no gp3 class and GKE names its pd-balanced class `standard-rwo`. The Kafka version in `values.yaml` must equal the `kafka` pin in [`../versions.yaml`](../versions.yaml); `scripts/check.sh` fails when it does not.
 
@@ -70,12 +87,15 @@ Then tear it down as below before the next cloud, unless the mesh of phase 3 is 
 
 ## Tearing down
 
-A volume outlives the `Kafka` resource (`deleteClaim: false`), so deleting Kafka keeps its data. A cluster destroyed with its claims still bound can leave its disks behind, billed. Before `tofu destroy` in a cloud:
+A volume outlives the `Kafka` resource (`deleteClaim: false`), so deleting Kafka keeps its data. A cluster destroyed with its claims still bound can leave its disks behind, billed. The mesh's load balancers are made by controllers in the cluster, not by OpenTofu: destroyed with the cluster, they stay, billed, and in AWS they stop the VPC from being deleted. Before `tofu destroy` in a cloud:
 
 ```sh
 helm uninstall kafka --namespace kafka
+kubectl get service --namespace kafka
 kubectl delete pvc --namespace kafka --selector strimzi.io/cluster=<cloud>
-kubectl get pv   # wait until no volume of gonogo-kafka is left
+kubectl get pv
 ```
 
-Governed by [0004](../../docs/adr/0004-kafka-per-cloud-with-strimzi-kraft.md), [0005](../../docs/adr/0005-topic-classes-local-and-shared.md) and [0013](../../docs/adr/0013-delivery-one-image-one-chart-manual-helm.md).
+Wait until `get service` lists no `LoadBalancer` and `get pv` no volume of `gonogo-kafka`. In AWS, keep the Load Balancer Controller running until then: it is what deletes the load balancers.
+
+Governed by [0004](../../docs/adr/0004-kafka-per-cloud-with-strimzi-kraft.md), [0005](../../docs/adr/0005-topic-classes-local-and-shared.md), [0006](../../docs/adr/0006-three-way-active-active-mm2-mesh.md), [0007](../../docs/adr/0007-cross-cloud-connectivity.md), [0013](../../docs/adr/0013-delivery-one-image-one-chart-manual-helm.md), [0058](../../docs/adr/0058-kafka-load-balancer-addresses-are-assigned.md) and [0060](../../docs/adr/0060-no-heartbeat-connector.md).

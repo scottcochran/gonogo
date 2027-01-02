@@ -1,6 +1,6 @@
 # 0006. Three-way active/active MirrorMaker 2 mesh
 
-- Status: Accepted
+- Status: Accepted; heartbeats superseded by 0060
 - Date: 2026-12-09
 
 ## Context

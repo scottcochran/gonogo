@@ -230,6 +230,25 @@ if [ -f platform/kafka/Chart.yaml ]; then
     fi
   done
   echo "Kafka $chart_kafka, $specs topics in each cloud"
+
+  # The mesh, from values-check.yaml, which lists all three clouds: each
+  # cloud reads the other two and never itself (ADR 0006, 0007).
+  for cloud in aws gcp azure; do
+    file="$rendered/kafka-$cloud.yaml"
+    own="$(awk -v c="$cloud:" '$1 == c { inside = 1; next } inside && $1 == "egressIP:" { print $2; exit }' platform/kafka/values-check.yaml)"
+    mirrors="$(grep -c '^    - source:$' "$file" || true)"
+    secrets="$(grep -c '^kind: ExternalSecret$' "$file" || true)"
+    users="$(grep -Ec '^  name: mm2-(aws|gcp|azure)$' "$file" || true)"
+    if [ "$mirrors" != 2 ] || [ "$secrets" != 2 ] || [ "$users" != 2 ]; then
+      echo "the mesh in $cloud has $mirrors mirrors, $secrets external secrets and $users mm2 users; each should be 2" >&2
+      exit 1
+    fi
+    if grep -q "^  name: mm2-$cloud\$" "$file" || grep -q "alias: $cloud\$" <(sed -n '/^  mirrors:/,$p' "$file") || grep -qF -- "- $own/32" "$file"; then
+      echo "the mesh in $cloud reads from or admits $cloud itself" >&2
+      exit 1
+    fi
+  done
+  echo "the mesh: each cloud reads the other two"
 fi
 
 # The operators' kinds are checked against their own CRDs, Kubernetes' kinds

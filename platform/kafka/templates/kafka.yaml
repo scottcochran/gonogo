@@ -1,11 +1,15 @@
 {{- /*
 kafka.yaml: the Kafka cluster, named after the cloud (ADR 0004). KRaft, with
-its nodes in kafkanodepool.yaml. One listener for now, internal, with TLS and
-client certificates; the external listener for the other clouds comes with the
-mesh in phase 3 (ADR 0007). No plaintext listener. Every client is a
-KafkaUser with its own ACLs.
+its nodes in kafkanodepool.yaml. The internal listener, with TLS and client
+certificates, for the clients in this cluster. With the mesh, an external
+one for the other clouds' MirrorMaker 2: a load balancer for bootstrap and
+one per broker, reachable only from the other clouds' egress addresses, with
+TLS and client certificates (ADR 0007). No plaintext listener. Every client
+is a KafkaUser with its own ACLs.
 */ -}}
 {{- $cluster := include "kafka.cluster" . -}}
+{{- $peers := include "kafka.peers" . | fromYaml -}}
+{{- $listener := .Values.mesh.listener -}}
 apiVersion: kafka.strimzi.io/v1
 kind: Kafka
 metadata:
@@ -22,6 +26,39 @@ spec:
         tls: true
         authentication:
           type: tls
+      {{- if $peers }}
+      - name: external
+        port: {{ $listener.port }}
+        type: loadbalancer
+        tls: true
+        authentication:
+          type: tls
+        configuration:
+          {{- with $listener.class }}
+          class: {{ . }}
+          {{- end }}
+          loadBalancerSourceRanges:
+            {{- range $alias, $peer := $peers }}
+            - {{ $peer.egressIP }}/32
+            {{- end }}
+          {{- with $listener.bootstrapAnnotations }}
+          bootstrap:
+            annotations:
+              {{- toYaml . | nindent 14 }}
+          {{- end }}
+          {{- with $listener.brokerAnnotations }}
+          # One entry per broker. Strimzi numbers a new cluster's nodes from
+          # 0, so these are the ids of the node pool's nodes.
+          brokers:
+            {{- range $id := until (int $.Values.nodes.replicas) }}
+            - broker: {{ $id }}
+              annotations:
+                {{- range $key, $value := $listener.brokerAnnotations }}
+                {{ $key }}: {{ $value | replace "{id}" (toString $id) | quote }}
+                {{- end }}
+            {{- end }}
+          {{- end }}
+      {{- end }}
     authorization:
       type: simple
     rack:

@@ -6,3 +6,19 @@ storage:
   parameters:
     type: gp3
     encrypted: "true"
+# The external listener's load balancers are network load balancers made by
+# the AWS Load Balancer Controller (ADR 0007), public, sending to the broker
+# pods directly. Names are at most 32 characters.
+mesh:
+  listener:
+    class: service.k8s.aws/nlb
+    bootstrapAnnotations:
+      service.beta.kubernetes.io/aws-load-balancer-name: gonogo-kafka-bootstrap
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+      service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: project=gonogo,managed-by=aws-load-balancer-controller,layer=kafka
+    brokerAnnotations:
+      service.beta.kubernetes.io/aws-load-balancer-name: gonogo-kafka-{id}
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+      service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: project=gonogo,managed-by=aws-load-balancer-controller,layer=kafka

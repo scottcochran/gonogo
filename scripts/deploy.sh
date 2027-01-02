@@ -17,8 +17,10 @@
 #                     until External Secrets can read the cloud's store
 #   strimzi           the Strimzi operator, from its pinned chart, in
 #                     namespace kafka
-#   kafka             platform/kafka with values-<cloud>.yaml; waits for the
-#                     Kafka, its topics and its users to be ready
+#   kafka             platform/kafka with values-<cloud>.yaml, and in a cloud
+#                     values-mesh.yaml when it exists; waits for the Kafka,
+#                     its topics and its users to be ready, and then for
+#                     MirrorMaker 2 and its secrets, if the mesh has any
 #
 # What names an account (the VPC, the GCP project, the Azure identity and
 # vault) is read from bootstrap/<cloud>'s outputs when its layer is applied,
@@ -225,6 +227,17 @@ if applying kafka; then
     echo "Strimzi is not installed in $context; deploy the strimzi layer first" >&2
     exit 1
   fi
+  # The mesh's addresses, from scripts/render-values.sh. Without them Kafka
+  # has no external listener and no MirrorMaker 2.
+  mesh="$ROOT/platform/kafka/values-mesh.yaml"
+  if [ "$cloud" != local ] && [ -f "$mesh" ]; then
+    values+=(-f "$mesh")
+    echo "with the mesh values in platform/kafka/values-mesh.yaml"
+  fi
+  if [ "$cloud" != local ] && [ -f "$mesh" ] && ! has_crd externalsecrets.external-secrets.io; then
+    echo "External Secrets is not installed in $context; deploy the external-secrets layer first" >&2
+    exit 1
+  fi
   diff_release kafka "$NAMESPACE" "$ROOT/platform/kafka" "${values[@]}"
   confirm "the kafka chart"
   quiet_helm upgrade --install kafka "$ROOT/platform/kafka" "${values[@]}" \
@@ -235,4 +248,13 @@ if applying kafka; then
   kubectl --context "$context" --namespace "$NAMESPACE" wait "kafka/$cluster" --for=condition=Ready --timeout=20m
   kubectl --context "$context" --namespace "$NAMESPACE" wait kafkatopic,kafkauser --all --for=condition=Ready --timeout=5m
   kubectl --context "$context" --namespace "$NAMESPACE" get kafka,kafkanodepool,kafkatopic,kafkauser
+  # MirrorMaker 2 starts once its certificates from the other clouds are here
+  # (scripts/sync-mm2-certs.sh); its first start takes a few minutes.
+  if [ -n "$(kubectl --context "$context" --namespace "$NAMESPACE" get kafkamirrormaker2 -o name 2>/dev/null)" ]; then
+    echo "waiting for the certificates from the other clouds"
+    kubectl --context "$context" --namespace "$NAMESPACE" wait externalsecret --all --for=condition=Ready --timeout=5m
+    echo "waiting for MirrorMaker 2 to be ready"
+    kubectl --context "$context" --namespace "$NAMESPACE" wait kafkamirrormaker2/mm2 --for=condition=Ready --timeout=15m
+    kubectl --context "$context" --namespace "$NAMESPACE" get kafkamirrormaker2,externalsecret
+  fi
 fi
