@@ -1,0 +1,17 @@
+# aws-load-balancer-controller.yaml: values for the pinned AWS Load
+# Balancer Controller chart, AWS only. It makes the network load balancers
+# of Kafka's external listener (ADR 0007, 0058). Its service account is the
+# one bootstrap/aws's Pod Identity association names (ADR 0059).
+# scripts/deploy.sh sets vpcId from bootstrap/aws.
+clusterName: gonogo
+region: us-east-2
+serviceAccount:
+  name: aws-load-balancer-controller
+# A Service gets a load balancer from this controller only when it asks,
+# with loadBalancerClass service.k8s.aws/nlb. Without the webhook, a
+# Service is never refused because the controller is down.
+enableServiceMutatorWebhook: false
+# No Ingress in this phase; the public entry is phase 4 (ADR 0033).
+createIngressClassResource: false
+ingressClassParams:
+  create: false

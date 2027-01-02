@@ -56,3 +56,8 @@ output "external_secrets_service_account" {
   description = "The Google service account External Secrets acts as. Its Kubernetes service account is annotated with it."
   value       = google_service_account.external_secrets.email
 }
+
+output "project_id" {
+  description = "The project this layer is in. The ClusterSecretStore reads Secret Manager in it."
+  value       = local.project_id
+}

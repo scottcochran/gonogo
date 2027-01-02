@@ -64,18 +64,31 @@ TRIES = 6
 
 
 def strict(node: Any) -> Any:
-    """Close every object that lists its properties, in place."""
-    if isinstance(node, dict):
-        if node.pop("x-kubernetes-int-or-string", False):
-            node.pop("type", None)
-            node["oneOf"] = [{"type": "string"}, {"type": "integer"}]
-        keeps_unknown = node.get("x-kubernetes-preserve-unknown-fields", False)
-        if "properties" in node and "additionalProperties" not in node and not keeps_unknown:
-            node["additionalProperties"] = False
-        for value in node.values():
-            strict(value)
-    elif isinstance(node, list):
-        for value in node:
+    """Close every object that lists its properties, in place.
+
+    It follows the schema's own keywords, not every mapping in it: under
+    "properties" the keys are field names, and a CRD may have a field named
+    "properties" (External Secrets' does), which is not a schema keyword.
+    """
+    if not isinstance(node, dict):
+        return node
+    if node.pop("x-kubernetes-int-or-string", False):
+        node.pop("type", None)
+        node["oneOf"] = [{"type": "string"}, {"type": "integer"}]
+    keeps_unknown = node.get("x-kubernetes-preserve-unknown-fields", False)
+    if "properties" in node and "additionalProperties" not in node and not keeps_unknown:
+        node["additionalProperties"] = False
+    for field in node.get("properties", {}).values():
+        strict(field)
+    for keyword in ("items", "additionalProperties", "not"):
+        child = node.get(keyword)
+        if isinstance(child, list):
+            for value in child:
+                strict(value)
+        else:
+            strict(child)
+    for keyword in ("allOf", "anyOf", "oneOf"):
+        for value in node.get(keyword, []):
             strict(value)
     return node
 

@@ -1,0 +1,9 @@
+# values-local.yaml: the local cluster (scripts/local-cluster.sh) has no
+# cloud store, so External Secrets reads a fake one that holds the test
+# value scripts/secret-ping.sh looks for, under the name it has in AWS,
+# which the local cluster plays. It is a test value, not a secret.
+provider: fake
+fake:
+  data:
+    - key: /gonogo/test/PING
+      value: local-ping

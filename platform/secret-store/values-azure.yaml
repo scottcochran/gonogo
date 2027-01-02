@@ -1,0 +1,3 @@
+# values-azure.yaml: the store is the Key Vault (ADR 0012). deploy.sh sets
+# azure.vaultUrl.
+provider: azure

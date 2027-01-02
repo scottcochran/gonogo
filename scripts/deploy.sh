@@ -9,29 +9,42 @@
 # anything, and waits until each layer is ready before the next.
 #
 # Layers, in order:
-#   strimzi  the Strimzi operator, from its pinned chart, in namespace kafka
-#   kafka    platform/kafka with values-<cloud>.yaml; waits for the Kafka,
-#            its topics and its users to be ready
+#   lb-controller     AWS only: the AWS Load Balancer Controller, from its
+#                     pinned chart, in kube-system (ADR 0007, 0059)
+#   external-secrets  External Secrets, from its pinned chart, in namespace
+#                     external-secrets, tied to its cloud identity (ADR 0012)
+#   secret-store      platform/secret-store: the ClusterSecretStore; waits
+#                     until External Secrets can read the cloud's store
+#   strimzi           the Strimzi operator, from its pinned chart, in
+#                     namespace kafka
+#   kafka             platform/kafka with values-<cloud>.yaml; waits for the
+#                     Kafka, its topics and its users to be ready
+#
+# What names an account (the VPC, the GCP project, the Azure identity and
+# vault) is read from bootstrap/<cloud>'s outputs when its layer is applied,
+# not kept in a values file (platform/operators).
 #
 # "local" is the cluster of scripts/local-cluster.sh, context kind-gonogo. It
-# plays the AWS cluster, with platform/kafka/values-local.yaml laid over
-# values-aws.yaml.
+# plays the AWS cluster, with each chart's values-local.yaml laid over
+# values-aws.yaml. It has no load balancer controller, and its secret store
+# is a fake one. It needs no cloud.
 #
 # Usage:
-#   scripts/deploy.sh [--yes] <aws|gcp|azure|local> [strimzi|kafka|all]
+#   scripts/deploy.sh [--yes] <aws|gcp|azure|local> [layer|all]
 #
 # Without --yes, it asks before applying each layer. The layer is "all" when
 # none is named. Requires kubectl, and the cloud's context in your kubeconfig
-# (bootstrap/<cloud>: tofu output -raw kubeconfig_command). Written for bash
-# 3.2.
+# (bootstrap/<cloud>: tofu output -raw kubeconfig_command); for a cloud's
+# operators, tofu and bootstrap/<cloud>'s state. Written for bash 3.2.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NAMESPACE=kafka
+LAYERS="lb-controller external-secrets secret-store strimzi kafka"
 
 usage() {
-  echo "usage: scripts/deploy.sh [--yes] <aws|gcp|azure|local> [strimzi|kafka|all]" >&2
+  echo "usage: scripts/deploy.sh [--yes] <aws|gcp|azure|local> [${LAYERS// /|}|all]" >&2
   exit 1
 }
 
@@ -46,19 +59,30 @@ case "$cloud" in
   aws | gcp | azure)
     context="gonogo-$cloud"
     values=(-f "$ROOT/platform/kafka/values-$cloud.yaml")
+    store_values=(-f "$ROOT/platform/secret-store/values-$cloud.yaml")
     cluster="$cloud"
     ;;
   local)
     context="kind-gonogo"
     values=(-f "$ROOT/platform/kafka/values-aws.yaml" -f "$ROOT/platform/kafka/values-local.yaml")
+    store_values=(-f "$ROOT/platform/secret-store/values-local.yaml")
     cluster=aws
     ;;
   *) usage ;;
 esac
-case "$layer" in
-  strimzi | kafka | all) ;;
+case " $LAYERS all " in
+  *" $layer "*) ;;
   *) usage ;;
 esac
+if [ "$layer" = lb-controller ] && [ "$cloud" != aws ]; then
+  echo "the lb-controller layer is for AWS only" >&2
+  exit 1
+fi
+
+# applying <layer>: whether this run applies it.
+applying() {
+  [ "$layer" = "$1" ] || [ "$layer" = all ]
+}
 
 current="$(kubectl config current-context 2>/dev/null || true)"
 if [ "$current" != "$context" ]; then
@@ -71,6 +95,24 @@ fi
 helm="$ROOT/.tools/bin/helm"
 pin() { awk -v key="$1:" '$1 == key { print $2; exit }' "$ROOT/platform/versions.yaml"; }
 strimzi_chart="$ROOT/.tools/charts/strimzi-kafka-operator-helm-3-chart-$(pin strimzi).tgz"
+eso_chart="$ROOT/.tools/charts/external-secrets-$(pin external-secrets).tgz"
+lbc_chart="$ROOT/.tools/charts/aws-load-balancer-controller-$(pin aws-load-balancer-controller).tgz"
+operators="$ROOT/platform/operators"
+
+# output <name>: one of bootstrap/<cloud>'s outputs.
+output() {
+  local value
+  if ! value="$(tofu -chdir="$ROOT/bootstrap/$cloud" output -raw "$1")" || [ -z "$value" ]; then
+    echo "could not read output $1 of bootstrap/$cloud; is it applied, and its backend set up?" >&2
+    exit 1
+  fi
+  printf '%s' "$value"
+}
+
+# has_crd <name>: whether the cluster serves it.
+has_crd() {
+  kubectl --context "$context" get crd "$1" >/dev/null 2>&1
+}
 
 # confirm <what>: ask, unless --yes.
 confirm() {
@@ -97,23 +139,77 @@ quiet_helm() {
   "$helm" "$@" 2> >(grep -v 'found symbolic link in path' >&2)
 }
 
-# diff_release <release> <chart> [args]: what Helm would change, from the
-# cluster's own view. A first install shows everything as new.
+# diff_release <release> <namespace> <chart> [args]: what Helm would change,
+# from the cluster's own view. A first install shows everything as new. In a
+# namespace not made yet, the cluster cannot say, so it only says so.
 diff_release() {
-  local release="$1" status=0
-  shift
+  local release="$1" namespace="$2" status=0
+  shift 2
+  if ! kubectl --context "$context" get namespace "$namespace" >/dev/null 2>&1; then
+    echo "== $release: first install, in a new namespace $namespace =="
+    return
+  fi
   echo "== what would change: $release =="
-  quiet_helm template "$release" "$@" --namespace "$NAMESPACE" >"$rendered"
+  quiet_helm template "$release" "$@" --namespace "$namespace" >"$rendered"
   # kubectl diff exits 1 when there are differences, and more on an error.
-  kubectl --context "$context" diff --namespace "$NAMESPACE" -f "$rendered" || status=$?
+  kubectl --context "$context" diff --namespace "$namespace" -f "$rendered" || status=$?
   if [ "$status" -gt 1 ]; then
     exit "$status"
   fi
 }
 
-if [ "$layer" = strimzi ] || [ "$layer" = all ]; then
-  if kubectl --context "$context" get crd kafkas.kafka.strimzi.io >/dev/null 2>&1; then
-    diff_release strimzi "$strimzi_chart"
+if applying lb-controller && [ "$cloud" = aws ]; then
+  lbc_args=(-f "$operators/aws-load-balancer-controller.yaml" --set "vpcId=$(output vpc_id)")
+  diff_release aws-load-balancer-controller kube-system "$lbc_chart" "${lbc_args[@]}"
+  confirm "the AWS Load Balancer Controller $(pin aws-load-balancer-controller)"
+  "$helm" upgrade --install aws-load-balancer-controller "$lbc_chart" "${lbc_args[@]}" \
+    --kube-context "$context" --namespace kube-system --wait --timeout 5m
+  kubectl --context "$context" --namespace kube-system rollout status deployment/aws-load-balancer-controller --timeout=5m
+fi
+
+if applying external-secrets; then
+  eso_args=(-f "$operators/external-secrets.yaml")
+  case "$cloud" in
+    gcp)
+      eso_args+=(--set-string "serviceAccount.annotations.iam\.gke\.io/gcp-service-account=$(output external_secrets_service_account)")
+      ;;
+    azure)
+      eso_args+=(--set-string "serviceAccount.annotations.azure\.workload\.identity/client-id=$(output external_secrets_client_id)")
+      eso_args+=(--set-string "serviceAccount.annotations.azure\.workload\.identity/tenant-id=$(output tenant_id)")
+      ;;
+  esac
+  diff_release external-secrets external-secrets "$eso_chart" "${eso_args[@]}"
+  confirm "External Secrets $(pin external-secrets)"
+  "$helm" upgrade --install external-secrets "$eso_chart" "${eso_args[@]}" \
+    --kube-context "$context" --namespace external-secrets --create-namespace \
+    --wait --timeout 5m
+fi
+
+if applying secret-store; then
+  if ! has_crd clustersecretstores.external-secrets.io; then
+    echo "External Secrets is not installed in $context; deploy the external-secrets layer first" >&2
+    exit 1
+  fi
+  case "$cloud" in
+    gcp) store_values+=(--set-string "gcp.projectID=$(output project_id)") ;;
+    azure) store_values+=(--set-string "azure.vaultUrl=$(output key_vault_uri)") ;;
+  esac
+  diff_release secret-store external-secrets "$ROOT/platform/secret-store" "${store_values[@]}"
+  confirm "the secret store"
+  "$helm" upgrade --install secret-store "$ROOT/platform/secret-store" "${store_values[@]}" \
+    --kube-context "$context" --namespace external-secrets
+  # Ready means External Secrets reached the cloud's store with its own
+  # identity. When it is not, the store's status says why.
+  echo "waiting for the secret store to be ready"
+  if ! kubectl --context "$context" wait clustersecretstore/gonogo --for=condition=Ready --timeout=2m; then
+    kubectl --context "$context" describe clustersecretstore/gonogo | sed -n '/^Status:/,$p' >&2
+    exit 1
+  fi
+fi
+
+if applying strimzi; then
+  if has_crd kafkas.kafka.strimzi.io; then
+    diff_release strimzi "$NAMESPACE" "$strimzi_chart"
   else
     echo "== strimzi $(pin strimzi): first install, with its CRDs =="
   fi
@@ -124,12 +220,12 @@ if [ "$layer" = strimzi ] || [ "$layer" = all ]; then
   kubectl --context "$context" --namespace "$NAMESPACE" rollout status deployment/strimzi-cluster-operator --timeout=5m
 fi
 
-if [ "$layer" = kafka ] || [ "$layer" = all ]; then
-  if ! kubectl --context "$context" get crd kafkas.kafka.strimzi.io >/dev/null 2>&1; then
+if applying kafka; then
+  if ! has_crd kafkas.kafka.strimzi.io; then
     echo "Strimzi is not installed in $context; deploy the strimzi layer first" >&2
     exit 1
   fi
-  diff_release kafka "$ROOT/platform/kafka" "${values[@]}"
+  diff_release kafka "$NAMESPACE" "$ROOT/platform/kafka" "${values[@]}"
   confirm "the kafka chart"
   quiet_helm upgrade --install kafka "$ROOT/platform/kafka" "${values[@]}" \
     --kube-context "$context" --namespace "$NAMESPACE"

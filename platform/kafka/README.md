@@ -39,7 +39,8 @@ On the cluster of [`scripts/local-cluster.sh`](../../scripts/local-cluster.sh), 
 
 ```sh
 scripts/local-cluster.sh up      # about a minute; sets the context kind-gonogo
-scripts/deploy.sh local          # Strimzi, then Kafka: about four minutes
+scripts/deploy.sh local          # the operators, then Kafka: about five minutes
+scripts/secret-ping.sh local     # reads a value through External Secrets
 scripts/kafka-ping.sh local      # sends one record and reads it back
 scripts/local-cluster.sh down
 ```
@@ -53,6 +54,7 @@ One cloud at a time, by hand. The cluster first: in `bootstrap/<cloud>`, apply w
 ```sh
 kubectl config use-context gonogo-<cloud>
 scripts/deploy.sh <cloud>        # shows each change and asks first
+scripts/secret-ping.sh <cloud>
 scripts/kafka-ping.sh <cloud>
 ```
 

@@ -1,0 +1,8 @@
+# Chart.yaml: the one ClusterSecretStore in a cluster (ADR 0012, 0013).
+# Applied by hand with scripts/deploy.sh, after External Secrets. It points
+# at the cloud's own secret store; the values files say which.
+apiVersion: v2
+name: secret-store
+description: The ClusterSecretStore that External Secrets reads this cloud's secret store through.
+type: application
+version: 0.1.0

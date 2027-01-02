@@ -1,0 +1,41 @@
+# values.yaml: the store External Secrets reads, the same in every cloud but
+# for the provider. values-<cloud>.yaml names the provider. No secrets, and
+# nothing that names an account: scripts/deploy.sh sets the GCP project and
+# the Azure vault from bootstrap/<cloud>'s outputs.
+
+# aws, gcp, azure, or fake on the local cluster.
+provider: ""
+
+# The store's name. Every ExternalSecret names it.
+name: gonogo
+
+# Only these namespaces may read through the store. Each ExternalSecret in
+# them names the secrets one workload needs (ADR 0012).
+namespaces:
+  - external-secrets
+  - kafka
+
+aws:
+  # Parameter Store in the project's Region. Credentials are the
+  # controller's own, through EKS Pod Identity.
+  region: us-east-2
+
+gcp:
+  # Secret Manager in this project. Credentials are the controller's own,
+  # through Workload Identity for GKE.
+  projectID: ""
+
+azure:
+  # The Key Vault of bootstrap/azure. Credentials are a token for the
+  # controller's service account, exchanged through Workload Identity.
+  vaultUrl: ""
+
+fake:
+  # Fixed key and value pairs, for the local cluster only.
+  data: []
+
+# Labels on every resource this chart makes (CLAUDE.md).
+labels:
+  project: gonogo
+  managed-by: helm
+  layer: secrets

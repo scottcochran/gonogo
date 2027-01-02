@@ -1,0 +1,7 @@
+# values-check.yaml: stand-ins for what scripts/deploy.sh sets from
+# bootstrap/<cloud>'s outputs, so that scripts/check.sh can render the chart
+# for every cloud. Laid over each cloud's values in the check only.
+gcp:
+  projectID: gonogo-check
+azure:
+  vaultUrl: https://gonogo-check.vault.azure.net/
